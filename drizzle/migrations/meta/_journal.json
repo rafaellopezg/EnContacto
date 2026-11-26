@@ -36,6 +36,27 @@
       "when": 1795725465218,
       "tag": "0004_solo_admin_director_reasignan_cuentas",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795726519211,
+      "tag": "0005_cuentas_personas_unicidad",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795726550352,
+      "tag": "0006_alta_rapida_grupos",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795726567108,
+      "tag": "0007_analista_relaciones_internas",
+      "breakpoints": true
     }
   ]
 }

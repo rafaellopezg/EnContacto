@@ -16,12 +16,19 @@ import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdministracionRouteImport } from './routes/_authenticated/administracion'
-import { Route as AuthenticatedCuentasRouteImport } from './routes/_authenticated/cuentas'
+import { Route as AuthenticatedCoberturasRouteImport } from './routes/_authenticated/coberturas'
+import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedMiPerfilRouteImport } from './routes/_authenticated/mi-perfil'
 import { Route as AuthenticatedNotasRouteImport } from './routes/_authenticated/notas'
 import { Route as AuthenticatedTableroRouteImport } from './routes/_authenticated/tablero'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
+import { Route as AuthenticatedCuentasIndexRouteImport } from './routes/_authenticated/cuentas.index'
+import { Route as AuthenticatedCuentasCuentaIdRouteImport } from './routes/_authenticated/cuentas.$cuentaId'
+import { Route as AuthenticatedCuentasNuevaRouteImport } from './routes/_authenticated/cuentas.nueva'
+import { Route as AuthenticatedPersonasPersonaIdRouteImport } from './routes/_authenticated/personas.$personaId'
+import { Route as AuthenticatedPersonasNuevaRouteImport } from './routes/_authenticated/personas.nueva'
+import { Route as AuthenticatedCuentasCuentaIdEditarRouteImport } from './routes/_authenticated/cuentas.$cuentaId_.editar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,9 +65,14 @@ const AuthenticatedAdministracionRoute =
     path: '/administracion',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedCuentasRoute = AuthenticatedCuentasRouteImport.update({
-  id: '/cuentas',
-  path: '/cuentas',
+const AuthenticatedCoberturasRoute = AuthenticatedCoberturasRouteImport.update({
+  id: '/coberturas',
+  path: '/coberturas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedImportarRoute = AuthenticatedImportarRouteImport.update({
+  id: '/importar',
+  path: '/importar',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
@@ -88,6 +100,42 @@ const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   path: '/usuarios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCuentasIndexRoute =
+  AuthenticatedCuentasIndexRouteImport.update({
+    id: '/cuentas/',
+    path: '/cuentas/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCuentasCuentaIdRoute =
+  AuthenticatedCuentasCuentaIdRouteImport.update({
+    id: '/cuentas/$cuentaId',
+    path: '/cuentas/$cuentaId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCuentasNuevaRoute =
+  AuthenticatedCuentasNuevaRouteImport.update({
+    id: '/cuentas/nueva',
+    path: '/cuentas/nueva',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPersonasPersonaIdRoute =
+  AuthenticatedPersonasPersonaIdRouteImport.update({
+    id: '/personas/$personaId',
+    path: '/personas/$personaId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPersonasNuevaRoute =
+  AuthenticatedPersonasNuevaRouteImport.update({
+    id: '/personas/nueva',
+    path: '/personas/nueva',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCuentasCuentaIdEditarRoute =
+  AuthenticatedCuentasCuentaIdEditarRouteImport.update({
+    id: '/cuentas/$cuentaId_/editar',
+    path: '/cuentas/$cuentaId/editar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -96,12 +144,19 @@ export interface FileRoutesByFullPath {
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
   '/administracion': typeof AuthenticatedAdministracionRoute
-  '/cuentas': typeof AuthenticatedCuentasRoute
+  '/coberturas': typeof AuthenticatedCoberturasRoute
+  '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/notas': typeof AuthenticatedNotasRoute
   '/tablero': typeof AuthenticatedTableroRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/cuentas/$cuentaId': typeof AuthenticatedCuentasCuentaIdRoute
+  '/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
+  '/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
+  '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
+  '/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,12 +165,19 @@ export interface FileRoutesByTo {
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
   '/administracion': typeof AuthenticatedAdministracionRoute
-  '/cuentas': typeof AuthenticatedCuentasRoute
+  '/coberturas': typeof AuthenticatedCoberturasRoute
+  '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/notas': typeof AuthenticatedNotasRoute
   '/tablero': typeof AuthenticatedTableroRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/cuentas/$cuentaId': typeof AuthenticatedCuentasCuentaIdRoute
+  '/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
+  '/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
+  '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
+  '/cuentas': typeof AuthenticatedCuentasIndexRoute
+  '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -126,12 +188,19 @@ export interface FileRoutesById {
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/administracion': typeof AuthenticatedAdministracionRoute
-  '/_authenticated/cuentas': typeof AuthenticatedCuentasRoute
+  '/_authenticated/coberturas': typeof AuthenticatedCoberturasRoute
+  '/_authenticated/importar': typeof AuthenticatedImportarRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/_authenticated/notas': typeof AuthenticatedNotasRoute
   '/_authenticated/tablero': typeof AuthenticatedTableroRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
+  '/_authenticated/cuentas/$cuentaId': typeof AuthenticatedCuentasCuentaIdRoute
+  '/_authenticated/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
+  '/_authenticated/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
+  '/_authenticated/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
+  '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/_authenticated/cuentas/$cuentaId_/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -142,12 +211,19 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/reset-password'
     | '/administracion'
-    | '/cuentas'
+    | '/coberturas'
+    | '/importar'
     | '/inicio'
     | '/mi-perfil'
     | '/notas'
     | '/tablero'
     | '/usuarios'
+    | '/cuentas/$cuentaId'
+    | '/cuentas/nueva'
+    | '/personas/$personaId'
+    | '/personas/nueva'
+    | '/cuentas/'
+    | '/cuentas/$cuentaId/editar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -156,12 +232,19 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/reset-password'
     | '/administracion'
-    | '/cuentas'
+    | '/coberturas'
+    | '/importar'
     | '/inicio'
     | '/mi-perfil'
     | '/notas'
     | '/tablero'
     | '/usuarios'
+    | '/cuentas/$cuentaId'
+    | '/cuentas/nueva'
+    | '/personas/$personaId'
+    | '/personas/nueva'
+    | '/cuentas'
+    | '/cuentas/$cuentaId/editar'
   id:
     | '__root__'
     | '/'
@@ -171,12 +254,19 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/reset-password'
     | '/_authenticated/administracion'
-    | '/_authenticated/cuentas'
+    | '/_authenticated/coberturas'
+    | '/_authenticated/importar'
     | '/_authenticated/inicio'
     | '/_authenticated/mi-perfil'
     | '/_authenticated/notas'
     | '/_authenticated/tablero'
     | '/_authenticated/usuarios'
+    | '/_authenticated/cuentas/$cuentaId'
+    | '/_authenticated/cuentas/nueva'
+    | '/_authenticated/personas/$personaId'
+    | '/_authenticated/personas/nueva'
+    | '/_authenticated/cuentas/'
+    | '/_authenticated/cuentas/$cuentaId_/editar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -239,11 +329,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdministracionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/cuentas': {
-      id: '/_authenticated/cuentas'
-      path: '/cuentas'
-      fullPath: '/cuentas'
-      preLoaderRoute: typeof AuthenticatedCuentasRouteImport
+    '/_authenticated/coberturas': {
+      id: '/_authenticated/coberturas'
+      path: '/coberturas'
+      fullPath: '/coberturas'
+      preLoaderRoute: typeof AuthenticatedCoberturasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/importar': {
+      id: '/_authenticated/importar'
+      path: '/importar'
+      fullPath: '/importar'
+      preLoaderRoute: typeof AuthenticatedImportarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/inicio': {
@@ -281,27 +378,84 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsuariosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/cuentas/': {
+      id: '/_authenticated/cuentas/'
+      path: '/cuentas'
+      fullPath: '/cuentas/'
+      preLoaderRoute: typeof AuthenticatedCuentasIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cuentas/$cuentaId': {
+      id: '/_authenticated/cuentas/$cuentaId'
+      path: '/cuentas/$cuentaId'
+      fullPath: '/cuentas/$cuentaId'
+      preLoaderRoute: typeof AuthenticatedCuentasCuentaIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cuentas/nueva': {
+      id: '/_authenticated/cuentas/nueva'
+      path: '/cuentas/nueva'
+      fullPath: '/cuentas/nueva'
+      preLoaderRoute: typeof AuthenticatedCuentasNuevaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/personas/$personaId': {
+      id: '/_authenticated/personas/$personaId'
+      path: '/personas/$personaId'
+      fullPath: '/personas/$personaId'
+      preLoaderRoute: typeof AuthenticatedPersonasPersonaIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/personas/nueva': {
+      id: '/_authenticated/personas/nueva'
+      path: '/personas/nueva'
+      fullPath: '/personas/nueva'
+      preLoaderRoute: typeof AuthenticatedPersonasNuevaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/cuentas/$cuentaId_/editar': {
+      id: '/_authenticated/cuentas/$cuentaId_/editar'
+      path: '/cuentas/$cuentaId/editar'
+      fullPath: '/cuentas/$cuentaId/editar'
+      preLoaderRoute: typeof AuthenticatedCuentasCuentaIdEditarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdministracionRoute: typeof AuthenticatedAdministracionRoute
-  AuthenticatedCuentasRoute: typeof AuthenticatedCuentasRoute
+  AuthenticatedCoberturasRoute: typeof AuthenticatedCoberturasRoute
+  AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedMiPerfilRoute: typeof AuthenticatedMiPerfilRoute
   AuthenticatedNotasRoute: typeof AuthenticatedNotasRoute
   AuthenticatedTableroRoute: typeof AuthenticatedTableroRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
+  AuthenticatedCuentasCuentaIdRoute: typeof AuthenticatedCuentasCuentaIdRoute
+  AuthenticatedCuentasNuevaRoute: typeof AuthenticatedCuentasNuevaRoute
+  AuthenticatedPersonasPersonaIdRoute: typeof AuthenticatedPersonasPersonaIdRoute
+  AuthenticatedPersonasNuevaRoute: typeof AuthenticatedPersonasNuevaRoute
+  AuthenticatedCuentasIndexRoute: typeof AuthenticatedCuentasIndexRoute
+  AuthenticatedCuentasCuentaIdEditarRoute: typeof AuthenticatedCuentasCuentaIdEditarRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdministracionRoute: AuthenticatedAdministracionRoute,
-  AuthenticatedCuentasRoute: AuthenticatedCuentasRoute,
+  AuthenticatedCoberturasRoute: AuthenticatedCoberturasRoute,
+  AuthenticatedImportarRoute: AuthenticatedImportarRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedMiPerfilRoute: AuthenticatedMiPerfilRoute,
   AuthenticatedNotasRoute: AuthenticatedNotasRoute,
   AuthenticatedTableroRoute: AuthenticatedTableroRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
+  AuthenticatedCuentasCuentaIdRoute: AuthenticatedCuentasCuentaIdRoute,
+  AuthenticatedCuentasNuevaRoute: AuthenticatedCuentasNuevaRoute,
+  AuthenticatedPersonasPersonaIdRoute: AuthenticatedPersonasPersonaIdRoute,
+  AuthenticatedPersonasNuevaRoute: AuthenticatedPersonasNuevaRoute,
+  AuthenticatedCuentasIndexRoute: AuthenticatedCuentasIndexRoute,
+  AuthenticatedCuentasCuentaIdEditarRoute:
+    AuthenticatedCuentasCuentaIdEditarRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
