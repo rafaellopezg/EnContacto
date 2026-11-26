@@ -35,3 +35,6 @@ use the editor.
 - Enforce organization boundaries and business permissions in database policies and validation triggers, not just navigation, so direct API requests remain protected.
 - Keep protected pages under the pathless `_authenticated` layout and load data through Query-backed server functions; public login, invitation and recovery pages must remain reachable without a prior session.
 - All user deactivations and role changes use the transactional `gestionar_usuario` function so account reassignment cannot leave partially deactivated owners.
+- Validate ids with `z.guid()`, not `z.uuid()`: demo rows use non-RFC-4122 ids that strict UUID validation rejects.
+- Import validation lives in the pure `validarImportacion` (src/lib/cuentas.ts) and runs again on the server before saving, so the preview and the save cannot disagree.
+- "Mis cuentas" uses `esMiCuenta`, which mirrors the database `puede_editar_cuenta` rule (titular, respaldo or current coverage in America/Mexico_City); change both together.
