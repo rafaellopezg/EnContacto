@@ -7,4 +7,4 @@
 - [ ] Completar verificación del enlace recibido y definición de contraseña: depende de que Rafael acepte su invitación; no se cambia su contraseña en su nombre.
 - [x] Revisión profunda completada: advierte invitaciones administrativas sin restricción de dominio y reasignación de titulares por analistas; la advertencia de consultas dinámicas corresponde a una versión anterior y ya está corregida.
 - [x] Cuentas y personas: lista Mis/Todas con filtros, alta/edición, ficha con pestañas, ficha de persona con "Quién la conoce", coberturas e importación con vista previa; las 5 verificaciones pedidas pasaron.
-- [ ] Interacciones, Notas, Bitácora, Adjuntos y alta/edición de transacciones: siguiente prompt.
+- [x] Captura de conocimiento: Razones para contactar, Registrar interacción (con nota de voz), compromisos, expediente, notas, uso de notas, bitácora y adjuntos; las 6 verificaciones pasaron.

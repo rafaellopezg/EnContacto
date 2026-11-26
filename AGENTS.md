@@ -38,3 +38,7 @@ use the editor.
 - Validate ids with `z.guid()`, not `z.uuid()`: demo rows use non-RFC-4122 ids that strict UUID validation rejects.
 - Import validation lives in the pure `validarImportacion` (src/lib/cuentas.ts) and runs again on the server before saving, so the preview and the save cannot disagree.
 - "Mis cuentas" uses `esMiCuenta`, which mirrors the database `puede_editar_cuenta` rule (titular, respaldo or current coverage in America/Mexico_City); change both together.
+- Multi-row captures (interactions, notes, note usage, commitment completion, note validation) go through SECURITY DEFINER RPCs (`registrar_interaccion`, `crear_nota`, `usar_nota`, `cumplir_compromiso`, `validar_nota`) that check permissions themselves; they set `contacto.sistema` so `validar_registro` skips the owner-only edit rule for the system updates they make (last contact, posture, states).
+- Overdue commitments: `estadoCompromiso` (src/lib/conocimiento.ts) and the `actualizar_vencidos` RPC (called on reads, no cron available) both mean "pending and limit date before today in America/Mexico_City"; change both together.
+- Transaction transitions and the required reason are enforced in the `validar_transaccion` trigger and mirrored by `errorTransaccion` for UI messages.
+- Storage paths are `<org>/<cuenta_id>/...` (or `<org>/notas/...`) because the storage insert policy checks the second folder against the executive's portfolio.
