@@ -10,6 +10,7 @@ import { savePersona, saveRelacion } from '@/lib/cuentas.functions';
 import { personaSchema, labels, rolesCompra, influencias, posturas, estadosPersona, meses } from '@/lib/cuentas';
 import { initials } from '@/lib/contacto';
 import { Section, Field } from './cuenta-form';
+import { PersonaExtras } from './persona-extras';
 
 const campos = ['cuenta_id', 'nombre', 'puesto', 'area', 'reporta_a_id', 'correo_laboral', 'telefono_laboral', 'linkedin_url', 'foto_url', 'institucion_estudios', 'dia_nacimiento', 'mes_nacimiento', 'rol_compra', 'influencia', 'postura', 'resultado_que_busca', 'ganancia_profesional', 'preferencias_trato', 'estado', 'fecha_ultimo_contacto'] as const;
 
@@ -63,6 +64,7 @@ export function PersonaForm({ id, cuentaId }: { id?: string; cuentaId?: string }
    </fieldset>
   </form>
   {id && <QuienLaConoce personaId={id} cuentaId={v['cuenta_id'] ?? ''} relaciones={data.relaciones} puede={data.permisos.relacionar} usuarios={cat.usuarios.filter(u => u.activo)} todos={cat.usuarios} />}
+  {id && <PersonaExtras personaId={id} cuentaId={v['cuenta_id'] ?? ''} nombre={String(p?.['nombre'] ?? '')} puede={data.permisos.relacionar} />}
  </>;
 }
 function QuienLaConoce({ personaId, cuentaId, relaciones, puede, usuarios, todos }: { personaId: string; cuentaId: string; relaciones: { id: string; perfil_id: string; fuerza: number | null }[]; puede: boolean; usuarios: { id: string; nombre: string }[]; todos: { id: string; nombre: string }[] }) {

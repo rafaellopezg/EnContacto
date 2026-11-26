@@ -1,0 +1,179 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { esMiCuenta, hoyMx } from './cuentas';
+import { construirRazones, interaccionSchema, notaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+
+type Db = { message: string; code?: string } | null;
+function falla(error: Db, fallback: string): never {
+ if (error?.code === 'P0001' && error.message) throw new Error(error.message);
+ if (error?.code === '42501') throw new Error('No tienes permiso para hacer este cambio.');
+ if (error?.code === '23514') throw new Error('Revisa los datos: alguno no tiene un valor válido.');
+ throw new Error(fallback);
+}
+const auth = createServerFn;
+async function rolesDe(sb: any, id: string) { const { data } = await sb.from('usuario_roles').select('rol').eq('perfil_id', id).eq('archivado', false); return new Set<string>((data ?? []).map((r: { rol: string }) => r.rol)); }
+async function firmar(sb: any, rutas: string[]) { if (!rutas.length) return new Map<string, string>(); const { data } = await sb.storage.from('adjuntos').createSignedUrls(rutas, 3600); return new Map<string, string>((data ?? []).filter((d: any) => d.signedUrl).map((d: any) => [d.path, d.signedUrl])); }
+
+export const getRazones = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+ const sb = context.supabase; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
+ const [cu, co] = await Promise.all([sb.from('cuentas').select('id,nombre,industria_id,dias_sin_contacto,titular_id,respaldo_id').eq('archivado', false), sb.from('coberturas').select('ausente_id,cubre_id,fecha_inicio,fecha_fin,archivado').eq('archivado', false)]);
+ if (cu.error || co.error) throw new Error('No fue posible cargar tus cuentas.');
+ const cuentas = cu.data.filter(c => esMiCuenta(c, context.userId, co.data, hoy)); const ids = cuentas.map(c => c.id);
+ if (!ids.length) return { razones: [], cuentas: [] };
+ const inds = [...new Set(cuentas.map(c => c.industria_id).filter((x): x is string => Boolean(x)))];
+ const [pe, cm, nc, ni, us] = await Promise.all([
+  sb.from('personas').select('id,nombre,cuenta_id,estado,fecha_ultimo_contacto,dia_nacimiento,mes_nacimiento,influencia,actualizado_en').in('cuenta_id', ids).eq('archivado', false),
+  sb.from('compromisos').select('id,descripcion,cuenta_id,persona_id,fecha_limite,estado').in('cuenta_id', ids).eq('archivado', false).neq('estado', 'cumplido'),
+  sb.from('nota_cuentas').select('nota_id,cuenta_id').in('cuenta_id', ids).eq('archivado', false),
+  inds.length ? sb.from('nota_industrias').select('nota_id,industria_id').in('industria_id', inds).eq('archivado', false) : Promise.resolve({ data: [] as { nota_id: string; industria_id: string }[], error: null }),
+  sb.from('usos_nota').select('nota_id').eq('perfil_id', context.userId),
+ ]);
+ if (pe.error || cm.error || nc.error || ni.error || us.error) throw new Error('No fue posible cargar tus razones para contactar.');
+ const pids = pe.data.map(p => p.id);
+ const np = pids.length ? await sb.from('nota_personas').select('nota_id,persona_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string; persona_id: string }[], error: null };
+ const nids = [...new Set([...nc.data, ...(ni.data ?? []), ...(np.data ?? [])].map(x => x.nota_id))];
+ const [no, vi] = await Promise.all([nids.length ? sb.from('notas').select('id,titulo,tipo,creado_en').in('id', nids).eq('archivado', false) : Promise.resolve({ data: [] as { id: string; titulo: string; tipo: string; creado_en: string }[], error: null }), sb.from('vistas_razones').select('clave').eq('perfil_id', context.userId)]);
+ const notas = (no.data ?? []).map(n => ({ ...n, cuentas: nc.data.filter(x => x.nota_id === n.id).map(x => x.cuenta_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id), industrias: (ni.data ?? []).filter(x => x.nota_id === n.id).map(x => x.industria_id) }));
+ const razones = construirRazones({ hoy, cuentas, personas: pe.data, notas, compromisos: cm.data, notasAtendidas: us.data.map(u => u.nota_id), vistas: (vi.data ?? []).map(v => v.clave) });
+ return { razones, cuentas: cuentas.map(c => ({ id: c.id, nombre: c.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre)) };
+});
+
+export const marcarVistas = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ claves: z.array(z.string().max(200)).max(500) }).parse(d)).handler(async ({ data, context }) => {
+ if (!data.claves.length) return { ok: true };
+ const sb = context.supabase; const { data: org } = await sb.rpc('mi_organizacion');
+ await sb.from('vistas_razones').upsert(data.claves.map(clave => ({ clave, perfil_id: context.userId, organizacion_id: org as string })), { onConflict: 'perfil_id,clave', ignoreDuplicates: true });
+ return { ok: true };
+});
+
+export const usarNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ nota_id: z.guid(), accion: z.enum(['usada', 'descartada']), persona_id: z.guid().nullable() }).parse(d)).handler(async ({ data, context }) => {
+ const { error } = await context.supabase.rpc('usar_nota', { _nota: data.nota_id, _accion: data.accion, _persona: data.persona_id as string });
+ if (error) falla(error, 'No se pudo registrar el uso de la nota.'); return { ok: true };
+});
+
+export const getContextoInteraccion = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ cuentaId: z.guid() }).parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase;
+ const [pe, pr, pu, cu] = await Promise.all([
+  sb.from('personas').select('id,nombre,puesto,postura,estado').eq('cuenta_id', data.cuentaId).eq('archivado', false).order('nombre'),
+  sb.from('preguntas').select('id,texto,origen,orden').eq('archivado', false).or(`origen.eq.plantilla,cuenta_id.eq.${data.cuentaId}`).order('orden'),
+  sb.rpc('puede_operar_cuenta', { _cuenta_id: data.cuentaId }), sb.from('cuentas').select('id,nombre').eq('id', data.cuentaId).maybeSingle(),
+ ]);
+ if (pe.error || pr.error || !cu.data) throw new Error('No fue posible preparar la interacción.');
+ return { cuenta: cu.data, personas: pe.data, preguntas: pr.data, puede: Boolean(pu.data) };
+});
+
+export const registrarInteraccion = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => interaccionSchema.parse(d)).handler(async ({ data, context }) => {
+ const { data: id, error } = await context.supabase.rpc('registrar_interaccion', { _datos: data as never });
+ if (error || !id) falla(error, 'No se pudo guardar la interacción.'); return { id: id as string };
+});
+
+export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ cuentaId: z.guid() }).parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase; const id = data.cuentaId; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
+ const { data: cuenta } = await sb.from('cuentas').select('id,industria_id,titular_id').eq('id', id).maybeSingle(); if (!cuenta) throw new Error('Cuenta no encontrada.');
+ const [it, ip, cm, pr, rs, nc, ni, pe, ra, lp, opera, roles, tx] = await Promise.all([
+  sb.from('interacciones').select('id,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
+  sb.from('interaccion_personas').select('interaccion_id,persona_id,interacciones!inner(cuenta_id)').eq('interacciones.cuenta_id', id).eq('archivado', false),
+  sb.from('compromisos').select('id,descripcion,responsable_id,fecha_limite,estado,interaccion_id').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
+  sb.from('preguntas').select('id,texto,origen,orden,cuenta_id').eq('archivado', false).or(`origen.eq.plantilla,cuenta_id.eq.${id}`).order('orden'),
+  sb.from('respuestas').select('id,pregunta_id,persona_id,contenido,autor_id,fecha').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
+  sb.from('nota_cuentas').select('nota_id').eq('cuenta_id', id).eq('archivado', false),
+  cuenta.industria_id ? sb.from('nota_industrias').select('nota_id').eq('industria_id', cuenta.industria_id).eq('archivado', false) : Promise.resolve({ data: [] as { nota_id: string }[], error: null }),
+  sb.from('personas').select('id').eq('cuenta_id', id),
+  sb.from('razones').select('id,nombre,aplica_a').eq('archivado', false).order('nombre'), sb.from('lineas_producto').select('id,nombre').eq('archivado', false).order('nombre'),
+  sb.rpc('puede_operar_cuenta', { _cuenta_id: id }), rolesDe(sb, context.userId),
+  sb.from('transacciones').select('id,tipo,linea_producto_id,descripcion,monto,fecha,estado,razon_id,por_que_creemos,que_mas_pudo_pasar,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
+ ]);
+ if (it.error || cm.error || pr.error || rs.error) throw new Error('No fue posible cargar la información de la cuenta.');
+ const pids = (pe.data ?? []).map(p => p.id);
+ const np = pids.length ? await sb.from('nota_personas').select('nota_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string }[] };
+ const nids = [...new Set([...(nc.data ?? []), ...(ni.data ?? []), ...(np.data ?? [])].map(n => n.nota_id))];
+ const notas = nids.length ? (await sb.from('notas').select('id,tipo,titulo,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').in('id', nids).eq('archivado', false).order('creado_en', { ascending: false })).data ?? [] : [];
+ const voces = await firmar(sb, (it.data ?? []).map(i => i.nota_voz_url).filter((x): x is string => Boolean(x)));
+ const gestor = roles.has('administrador') || roles.has('director');
+ return {
+  hoy,
+  interacciones: it.data.map(i => ({ ...i, personas: (ip.data ?? []).filter(x => x.interaccion_id === i.id).map(x => x.persona_id), voz: i.nota_voz_url ? voces.get(i.nota_voz_url) ?? null : null })),
+  compromisos: cm.data.map(c => ({ ...c, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta.titular_id === context.userId || gestor })),
+  preguntas: pr.data.map(p => ({ ...p, respuesta: rs.data.find(r => r.pregunta_id === p.id) ?? null })),
+  notas, transacciones: tx.data ?? [], yo: context.userId, razones: ra.data ?? [], lineas: lp.data ?? [],
+  permisos: { operar: Boolean(opera.data), plantilla: gestor, preguntaCuenta: gestor || Boolean(opera.data), notaRapida: gestor || roles.has('analista') || Boolean(opera.data), transacciones: Boolean(opera.data) },
+ };
+});
+
+export const cumplirCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d)).handler(async ({ data, context }) => {
+ const { error } = await context.supabase.rpc('cumplir_compromiso', { _id: data.id }); if (error) falla(error, 'No se pudo marcar como cumplido.'); return { ok: true };
+});
+
+export const saveTransaccion = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => transaccionSchema.parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase; const { id, ...campos } = data;
+ let anterior: EstadoTransaccion | null = null;
+ if (id) { const { data: t } = await sb.from('transacciones').select('estado').eq('id', id).maybeSingle(); if (!t) throw new Error('Transacción no encontrada.'); anterior = t.estado as EstadoTransaccion; }
+ const e = errorTransaccion(anterior, campos.estado, campos.razon_id); if (e) throw new Error(e);
+ if (id) { const { data: r, error } = await sb.from('transacciones').update(campos).eq('id', id).select('id').maybeSingle(); if (error) falla(error, 'No se pudo guardar la transacción.'); if (!r) throw new Error('Solo puedes editar transacciones que registraste.'); return { id }; }
+ const { data: org } = await sb.rpc('mi_organizacion');
+ const { data: r, error } = await sb.from('transacciones').insert({ ...campos, organizacion_id: org as string, creado_por: context.userId }).select('id').single();
+ if (error || !r) falla(error, 'No se pudo guardar la transacción.'); return { id: r.id };
+});
+
+export const crearNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => notaSchema.parse(d)).handler(async ({ data, context }) => {
+ const { data: id, error } = await context.supabase.rpc('crear_nota', { _datos: data as never }); if (error || !id) falla(error, 'No se pudo guardar la nota.'); return { id: id as string };
+});
+
+export const validarNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d)).handler(async ({ data, context }) => {
+ const { error } = await context.supabase.rpc('validar_nota', { _nota: data.id }); if (error) falla(error, 'No se pudo validar la nota.'); return { ok: true };
+});
+
+export const setRiesgo = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid(), estado: z.enum(estadosRiesgo) }).parse(d)).handler(async ({ data, context }) => {
+ const { data: r, error } = await context.supabase.from('notas').update({ estado_riesgo: data.estado }).eq('id', data.id).eq('tipo', 'riesgo').select('id').maybeSingle();
+ if (error) falla(error, 'No se pudo cambiar el estado.'); if (!r) throw new Error('Solo analistas, directores o quien creó la nota pueden cambiar su estado.'); return { ok: true };
+});
+
+export const listNotas = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+ const sb = context.supabase;
+ const [no, nc, ni, np, pe, roles] = await Promise.all([
+  sb.from('notas').select('id,tipo,titulo,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').eq('archivado', false).order('creado_en', { ascending: false }).limit(300),
+  sb.from('nota_cuentas').select('nota_id,cuenta_id').eq('archivado', false), sb.from('nota_industrias').select('nota_id,industria_id').eq('archivado', false), sb.from('nota_personas').select('nota_id,persona_id').eq('archivado', false),
+  sb.from('personas').select('id,nombre,cuenta_id').eq('archivado', false).order('nombre'), rolesDe(sb, context.userId),
+ ]);
+ if (no.error) throw new Error('No fue posible cargar las notas.');
+ return { hoy: hoyMx(), personas: pe.data ?? [], puedeCrear: ['administrador', 'director', 'analista'].some(r => roles.has(r)), notas: no.data.map(n => ({ ...n, cuentas: (nc.data ?? []).filter(x => x.nota_id === n.id).map(x => x.cuenta_id), industrias: (ni.data ?? []).filter(x => x.nota_id === n.id).map(x => x.industria_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) })) };
+});
+
+export const getUsoNotas = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+ const sb = context.supabase; const roles = await rolesDe(sb, context.userId);
+ if (!['administrador', 'director', 'analista'].some(r => roles.has(r))) throw new Error('Solo analistas y directores ven el uso de notas.');
+ const [us, no, pe] = await Promise.all([sb.from('usos_nota').select('id,nota_id,perfil_id,persona_id,accion,fecha').order('fecha', { ascending: false }).limit(500), sb.from('notas').select('id,titulo,tipo').eq('archivado', false), sb.from('personas').select('id,nombre')]);
+ if (us.error || no.error) throw new Error('No fue posible cargar el uso de notas.');
+ const usadas = new Set(us.data.filter(u => u.accion === 'usada').map(u => u.nota_id));
+ return { usos: us.data, notas: no.data, personas: pe.data ?? [], total: no.data.length, usadas: no.data.filter(n => usadas.has(n.id)).length };
+});
+
+const preguntaSchema = z.object({ id: z.guid().optional(), texto: z.string().trim().min(3, 'Escribe la pregunta').max(500), cuenta_id: z.guid().nullable(), archivar: z.boolean().default(false) });
+export const savePregunta = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => preguntaSchema.parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase;
+ if (data.id) { const { data: r, error } = await sb.from('preguntas').update({ texto: data.texto, archivado: data.archivar }).eq('id', data.id).select('id').maybeSingle(); if (error) falla(error, 'No se pudo guardar la pregunta.'); if (!r) throw new Error('No tienes permiso para editar esta pregunta.'); return { id: data.id }; }
+ const { data: org } = await sb.rpc('mi_organizacion'); const { count } = await sb.from('preguntas').select('id', { count: 'exact', head: true });
+ const { data: r, error } = await sb.from('preguntas').insert({ texto: data.texto, origen: data.cuenta_id ? 'cuenta' : 'plantilla', cuenta_id: data.cuenta_id, orden: (count ?? 0) + 1, organizacion_id: org as string, creado_por: context.userId }).select('id').single();
+ if (error || !r) falla(error, 'No se pudo guardar la pregunta.'); return { id: r.id };
+});
+
+export const responderPregunta = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ pregunta_id: z.guid(), cuenta_id: z.guid(), persona_id: z.guid().nullable(), contenido: z.string().trim().min(1, 'Escribe la respuesta').max(4000) }).parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase; const { data: org } = await sb.rpc('mi_organizacion');
+ const { error } = await sb.from('respuestas').insert({ ...data, autor_id: context.userId, fecha: new Date().toISOString(), organizacion_id: org as string, creado_por: context.userId });
+ if (error) falla(error, 'No se pudo guardar la respuesta.'); return { ok: true };
+});
+
+const entidad = z.enum(['cuentas', 'personas', 'notas', 'interacciones']);
+export const listAdjuntos = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ tipo: entidad, id: z.guid() }).parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase;
+ const { data: rows, error } = await sb.from('adjuntos').select('id,tipo,nombre,ruta_storage,enlace,fuente,tamano_bytes,creado_en').eq('entidad_tipo', data.tipo).eq('entidad_id', data.id).eq('archivado', false).order('creado_en', { ascending: false });
+ if (error) throw new Error('No fue posible cargar los adjuntos.');
+ const urls = await firmar(sb, rows.map(r => r.ruta_storage).filter((x): x is string => Boolean(x)));
+ return rows.map(r => ({ ...r, url: r.ruta_storage ? urls.get(r.ruta_storage) ?? null : r.enlace }));
+});
+
+export const addAdjunto = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ entidad_tipo: entidad, entidad_id: z.guid(), tipo: z.enum(['archivo', 'enlace', 'voz']), nombre: z.string().trim().min(1, 'Escribe el título').max(200), ruta_storage: z.string().max(500).nullable(), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]).nullable(), fuente: z.string().trim().max(200).nullable(), tamano_bytes: z.number().int().min(0).max(20 * 1024 * 1024, 'El archivo supera 20 MB').nullable() }).parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase; const { data: org } = await sb.rpc('mi_organizacion');
+ const { error } = await sb.from('adjuntos').insert({ ...data, enlace: data.enlace || null, fuente: data.fuente || null, organizacion_id: org as string, creado_por: context.userId });
+ if (error) falla(error, 'No se pudo guardar el adjunto.'); return { ok: true };
+});

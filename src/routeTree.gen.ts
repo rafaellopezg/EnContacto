@@ -22,6 +22,7 @@ import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedMiPerfilRouteImport } from './routes/_authenticated/mi-perfil'
 import { Route as AuthenticatedNotasRouteImport } from './routes/_authenticated/notas'
 import { Route as AuthenticatedTableroRouteImport } from './routes/_authenticated/tablero'
+import { Route as AuthenticatedUsoNotasRouteImport } from './routes/_authenticated/uso-notas'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedCuentasIndexRouteImport } from './routes/_authenticated/cuentas.index'
 import { Route as AuthenticatedCuentasCuentaIdRouteImport } from './routes/_authenticated/cuentas.$cuentaId'
@@ -95,6 +96,11 @@ const AuthenticatedTableroRoute = AuthenticatedTableroRouteImport.update({
   path: '/tablero',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedUsoNotasRoute = AuthenticatedUsoNotasRouteImport.update({
+  id: '/uso-notas',
+  path: '/uso-notas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/notas': typeof AuthenticatedNotasRoute
   '/tablero': typeof AuthenticatedTableroRoute
+  '/uso-notas': typeof AuthenticatedUsoNotasRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/cuentas/$cuentaId': typeof AuthenticatedCuentasCuentaIdRoute
   '/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/notas': typeof AuthenticatedNotasRoute
   '/tablero': typeof AuthenticatedTableroRoute
+  '/uso-notas': typeof AuthenticatedUsoNotasRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/cuentas/$cuentaId': typeof AuthenticatedCuentasCuentaIdRoute
   '/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
@@ -194,6 +202,7 @@ export interface FileRoutesById {
   '/_authenticated/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/_authenticated/notas': typeof AuthenticatedNotasRoute
   '/_authenticated/tablero': typeof AuthenticatedTableroRoute
+  '/_authenticated/uso-notas': typeof AuthenticatedUsoNotasRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/cuentas/$cuentaId': typeof AuthenticatedCuentasCuentaIdRoute
   '/_authenticated/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
     | '/mi-perfil'
     | '/notas'
     | '/tablero'
+    | '/uso-notas'
     | '/usuarios'
     | '/cuentas/$cuentaId'
     | '/cuentas/nueva'
@@ -238,6 +248,7 @@ export interface FileRouteTypes {
     | '/mi-perfil'
     | '/notas'
     | '/tablero'
+    | '/uso-notas'
     | '/usuarios'
     | '/cuentas/$cuentaId'
     | '/cuentas/nueva'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mi-perfil'
     | '/_authenticated/notas'
     | '/_authenticated/tablero'
+    | '/_authenticated/uso-notas'
     | '/_authenticated/usuarios'
     | '/_authenticated/cuentas/$cuentaId'
     | '/_authenticated/cuentas/nueva'
@@ -371,6 +383,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTableroRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/uso-notas': {
+      id: '/_authenticated/uso-notas'
+      path: '/uso-notas'
+      fullPath: '/uso-notas'
+      preLoaderRoute: typeof AuthenticatedUsoNotasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/usuarios': {
       id: '/_authenticated/usuarios'
       path: '/usuarios'
@@ -431,6 +450,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMiPerfilRoute: typeof AuthenticatedMiPerfilRoute
   AuthenticatedNotasRoute: typeof AuthenticatedNotasRoute
   AuthenticatedTableroRoute: typeof AuthenticatedTableroRoute
+  AuthenticatedUsoNotasRoute: typeof AuthenticatedUsoNotasRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedCuentasCuentaIdRoute: typeof AuthenticatedCuentasCuentaIdRoute
   AuthenticatedCuentasNuevaRoute: typeof AuthenticatedCuentasNuevaRoute
@@ -448,6 +468,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMiPerfilRoute: AuthenticatedMiPerfilRoute,
   AuthenticatedNotasRoute: AuthenticatedNotasRoute,
   AuthenticatedTableroRoute: AuthenticatedTableroRoute,
+  AuthenticatedUsoNotasRoute: AuthenticatedUsoNotasRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedCuentasCuentaIdRoute: AuthenticatedCuentasCuentaIdRoute,
   AuthenticatedCuentasNuevaRoute: AuthenticatedCuentasNuevaRoute,

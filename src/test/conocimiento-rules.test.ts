@@ -1,0 +1,29 @@
+import { describe, it, expect } from 'vitest';
+import { estadoCompromiso, errorTransaccion, construirRazones, proximoCumple, validacionNota, interaccionSchema, notaSchema, type RazonesInput } from '@/lib/conocimiento';
+const C1 = '10000000-0000-4000-8000-0000000000c1', C2 = '10000000-0000-4000-8000-0000000000c2', IND = '20000000-0000-4000-8000-000000000001', P1 = '30000000-0000-4000-8000-000000000001', N1 = '40000000-0000-4000-8000-000000000001', R = '50000000-0000-4000-8000-000000000001';
+const persona = (o: Partial<RazonesInput['personas'][number]> = {}) => ({ id: P1, nombre: 'Ana Ruiz', cuenta_id: C1, estado: 'activa', fecha_ultimo_contacto: '2026-11-20', dia_nacimiento: null, mes_nacimiento: null, influencia: 'alta', actualizado_en: '2026-01-01T00:00:00Z', ...o });
+const base = (o: Partial<RazonesInput> = {}): RazonesInput => ({ hoy: '2026-11-26', cuentas: [{ id: C1, nombre: 'Uno', industria_id: IND, dias_sin_contacto: 30 }, { id: C2, nombre: 'Dos', industria_id: IND, dias_sin_contacto: 30 }], personas: [persona()], notas: [], compromisos: [], notasAtendidas: [], vistas: [], ...o });
+
+describe('Compromisos', () => {
+ it('pasa a vencido solo al superar la fecha límite', () => { expect(estadoCompromiso('pendiente', '2026-11-26', '2026-11-26')).toBe('pendiente'); expect(estadoCompromiso('pendiente', '2026-11-25', '2026-11-26')).toBe('vencido'); expect(estadoCompromiso('cumplido', '2026-11-01', '2026-11-26')).toBe('cumplido'); });
+});
+describe('Transacciones', () => {
+ it('no permite marcar perdida o ganada sin razón', () => { expect(errorTransaccion('cotizada', 'perdida', null)).toMatch(/razón/); expect(errorTransaccion('cotizada', 'ganada', null)).toMatch(/razón/); expect(errorTransaccion('cotizada', 'perdida', R)).toBeNull(); });
+ it('solo permite cotizada→ganada/perdida y ganada→entregada', () => { expect(errorTransaccion('ganada', 'entregada', R)).toBeNull(); expect(errorTransaccion('perdida', 'ganada', R)).not.toBeNull(); expect(errorTransaccion('cotizada', 'entregada', R)).not.toBeNull(); expect(errorTransaccion('entregada', 'cotizada', R)).not.toBeNull(); });
+});
+describe('Razones para contactar', () => {
+ it('una nota ligada a una industria aparece en todas las cuentas de esa industria', () => { const r = construirRazones(base({ notas: [{ id: N1, titulo: 'Arancel', tipo: 'noticia_industria', creado_en: '2026-11-25T10:00:00Z', cuentas: [], personas: [], industrias: [IND] }] })).filter(x => x.tipo === 'nota'); expect(r.map(x => x.cuentaId).sort()).toEqual([C1, C2].sort()); });
+ it('una nota ya usada o descartada deja de aparecer', () => { expect(construirRazones(base({ notasAtendidas: [N1], notas: [{ id: N1, titulo: 'X', tipo: 'criterio', creado_en: '2026-11-25T10:00:00Z', cuentas: [C1], personas: [], industrias: [] }] })).some(x => x.tipo === 'nota')).toBe(false); });
+ it('persona sin contacto por más del umbral de su cuenta aparece; en el umbral no', () => { expect(construirRazones(base({ personas: [persona({ fecha_ultimo_contacto: '2026-10-26' })] })).some(x => x.tipo === 'sin_contacto')).toBe(true); expect(construirRazones(base({ personas: [persona({ fecha_ultimo_contacto: '2026-10-27' })] })).some(x => x.tipo === 'sin_contacto')).toBe(false); });
+ it('compromisos de los próximos 7 días o vencidos', () => { const cm = (f: string) => ({ id: f, descripcion: 'Enviar', cuenta_id: C1, persona_id: null, fecha_limite: f, estado: 'pendiente' }); const r = construirRazones(base({ compromisos: [cm('2026-11-20'), cm('2026-12-03'), cm('2026-12-04')] })).filter(x => x.tipo === 'compromiso'); expect(r.map(x => x.fecha)).toEqual(['2026-11-20', '2026-12-03']); });
+ it('cambio de puesto y cumpleaños en 7 días', () => { const r = construirRazones(base({ personas: [persona({ estado: 'cambio_puesto', actualizado_en: '2026-11-24T00:00:00Z', dia_nacimiento: 2, mes_nacimiento: 12 })] })); expect(r.some(x => x.tipo === 'cambio')).toBe(true); expect(r.some(x => x.tipo === 'cumpleanos')).toBe(true); });
+ it('marca nuevo solo si no se ha visto', () => { const r = construirRazones(base({ personas: [persona({ fecha_ultimo_contacto: null })] })); expect(r[0]?.nuevo).toBe(true); expect(construirRazones(base({ personas: [persona({ fecha_ultimo_contacto: null })], vistas: [r[0]!.clave] }))[0]?.nuevo).toBe(false); });
+});
+describe('Cumpleaños y validación', () => {
+ it('cumpleaños por día y mes sin año, cruzando fin de año', () => { expect(proximoCumple(2, 1, '2026-12-28')).toBe('2027-01-02'); expect(proximoCumple(10, 1, '2026-12-28')).toBeNull(); });
+ it('notas validables se desactualizan pasados 90 días', () => { expect(validacionNota('como_compra', '2026-08-28', '2026-11-26')?.desactualizada).toBe(false); expect(validacionNota('como_compra', '2026-08-27', '2026-11-26')?.desactualizada).toBe(true); expect(validacionNota('riesgo', '2026-01-01', '2026-11-26')).toBeNull(); });
+});
+describe('Captura', () => {
+ it('interacción exige persona, fecha no futura y qué pasó o nota de voz', () => { const ok = { cuenta_id: C1, personas: [P1], fecha: '2026-01-10', que_paso: 'Hablamos' }; expect(interaccionSchema.safeParse(ok).success).toBe(true); expect(interaccionSchema.safeParse({ ...ok, personas: [] }).success).toBe(false); expect(interaccionSchema.safeParse({ ...ok, que_paso: '' }).success).toBe(false); expect(interaccionSchema.safeParse({ ...ok, que_paso: '', nota_voz_url: 'org/c/voz.webm' }).success).toBe(true); expect(interaccionSchema.safeParse({ ...ok, fecha: '2999-01-01' }).success).toBe(false); });
+ it('nota exige al menos un vínculo', () => { expect(notaSchema.safeParse({ tipo: 'criterio', titulo: 'Compra en Q4' }).success).toBe(false); expect(notaSchema.safeParse({ tipo: 'criterio', titulo: 'Compra en Q4', industrias: [IND] }).success).toBe(true); });
+});

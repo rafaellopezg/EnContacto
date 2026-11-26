@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link } from '@tanstack/react-router';
-import { ExternalLink, Pencil, Plus, UserRoundCog, Eye } from 'lucide-react';
+import { ExternalLink, Pencil, Plus, UserRoundCog, Eye, MessageSquarePlus } from 'lucide-react';
+import { InteraccionDialog } from './interaccion-dialog';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -11,22 +12,22 @@ import { reasignarCuenta } from '@/lib/cuentas.functions';
 import { formatDate, initials } from '@/lib/contacto';
 import { labels } from '@/lib/cuentas';
 import { HealthDot } from './cuentas-list';
+import { InteraccionesTab, CompromisosTab, ExpedienteTab, NotasTab, BitacoraTab, AdjuntosTab } from './cuenta-conocimiento';
 
-const tabs = ['Resumen', 'Personas', 'Expediente', 'Interacciones', 'Notas', 'Bitácora', 'Adjuntos'] as const;
+const tabs = ['Resumen', 'Personas', 'Interacciones', 'Compromisos', 'Expediente', 'Notas', 'Bitácora', 'Adjuntos'] as const;
 const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const fecha = (d: string | null | undefined) => d ? formatDate(`${d}T12:00:00`) : 'Sin registro';
 
 export function CuentaFicha({ id }: { id: string }) {
  const { data } = useSuspenseQuery(cuentaQuery(id)); const { data: cat } = useSuspenseQuery(catalogosQuery);
- const [tab, setTab] = useState<typeof tabs[number]>('Resumen'); const [reasignar, setReasignar] = useState(false);
+ const [tab, setTab] = useState<typeof tabs[number]>('Resumen'); const [reasignar, setReasignar] = useState(false); const [inter, setInter] = useState(false);
  if (!data) return null;
- const { cuenta: c, personas, relaciones, transacciones, coberturas, permisos } = data;
+ const { cuenta: c, personas, relaciones, coberturas, permisos } = data;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre]));
  const nombreDe = (m: { id: string; nombre: string }[], v: string | null) => m.find(x => x.id === v)?.nombre ?? '—';
  const conRelacion = new Set(relaciones.map(r => r.persona_id));
- const estados = [...new Set(transacciones.map(t => t.estado))];
- return <>
-  <div className="page-heading"><div><div className="section-eyebrow"><Link to="/cuentas">Cuentas</Link> · {nombreDe(cat.industrias, c.industria_id)}</div><h1>{c.nombre}</h1><p className="flex items-center gap-3"><HealthDot value={c.estado_salud} motivo={c.motivo_salud} />{c.motivo_salud && <span>{c.motivo_salud}</span>}</p></div><div className="flex gap-2 flex-wrap">{permisos.reasignar && <Button variant="outline" onClick={() => setReasignar(true)}><UserRoundCog />Cambiar titular o respaldo</Button>}{permisos.editarCuenta && <Button variant="outline" asChild><Link to="/cuentas/$cuentaId/editar" params={{ cuentaId: c.id }}><Pencil />Editar cuenta</Link></Button>}</div></div>
+  return <>
+  <div className="page-heading"><div><div className="section-eyebrow"><Link to="/cuentas">Cuentas</Link> · {nombreDe(cat.industrias, c.industria_id)}</div><h1>{c.nombre}</h1><p className="flex items-center gap-3"><HealthDot value={c.estado_salud} motivo={c.motivo_salud} />{c.motivo_salud && <span>{c.motivo_salud}</span>}</p></div><div className="flex gap-2 flex-wrap">{(permisos.enCartera || permisos.reasignar) && <Button onClick={() => setInter(true)}><MessageSquarePlus />Registrar interacción</Button>}{permisos.reasignar && <Button variant="outline" onClick={() => setReasignar(true)}><UserRoundCog />Cambiar titular o respaldo</Button>}{permisos.editarCuenta && <Button variant="outline" asChild><Link to="/cuentas/$cuentaId/editar" params={{ cuentaId: c.id }}><Pencil />Editar cuenta</Link></Button>}</div></div>
   {!permisos.editarCuenta && !permisos.agregarPersona && <div className="read-only-note"><Eye size={14} />Estás viendo esta cuenta en modo lectura: no está en tu cartera ni en una cobertura vigente.</div>}
   <div className="tab-row" role="tablist" aria-label="Secciones de la cuenta">{tabs.map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}{t === 'Personas' && <span>{personas.length}</span>}</button>)}</div>
   {tab === 'Resumen' && <div className="detail-grid">
@@ -48,8 +49,13 @@ export function CuentaFicha({ id }: { id: string }) {
     {p.estado !== 'activa' && <small className="text-muted-foreground">{labels[p.estado]}</small>}
    </Link>)}{personas.length === 0 && <div className="empty-state col-span-full"><h2>Aún no hay personas</h2><p>Agrega a quienes deciden, usan o influyen en esta cuenta.</p></div>}</div>
   </>}
-  {tab === 'Expediente' && <>{transacciones.length === 0 ? <div className="empty-state"><h2>Sin transacciones</h2><p>Aquí aparecerán cotizaciones y ventas de esta cuenta.</p></div> : estados.map(e => <div key={e} className="mb-8"><h2 className="group-title">{e.charAt(0).toUpperCase() + e.slice(1)} <span>{transacciones.filter(t => t.estado === e).length}</span></h2><div className="table-wrap"><table className="user-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Monto</th></tr></thead><tbody>{transacciones.filter(t => t.estado === e).map(t => <tr key={t.id}><td>{fecha(t.fecha)}</td><td>{t.tipo === 'cotizacion' ? 'Cotización' : 'Venta'}</td><td className="whitespace-normal">{t.descripcion ?? '—'}</td><td>{mxn.format(Number(t.monto))}</td></tr>)}</tbody></table></div></div>)}</>}
-  {['Interacciones', 'Notas', 'Bitácora', 'Adjuntos'].includes(tab) && <div className="empty-state"><h2>{tab}</h2><p>Esta sección estará disponible muy pronto.</p></div>}
+  {tab === 'Interacciones' && <InteraccionesTab cuentaId={c.id} personas={personas} />}
+  {tab === 'Compromisos' && <CompromisosTab cuentaId={c.id} />}
+  {tab === 'Expediente' && <ExpedienteTab cuentaId={c.id} />}
+  {tab === 'Notas' && <NotasTab cuentaId={c.id} nombre={c.nombre} />}
+  {tab === 'Bitácora' && <BitacoraTab cuentaId={c.id} personas={personas} />}
+  {tab === 'Adjuntos' && <AdjuntosTab cuentaId={c.id} />}
+  <InteraccionDialog inicial={inter ? { cuentaId: c.id } : null} onClose={() => setInter(false)} />
   {permisos.reasignar && <ReasignarDialog open={reasignar} onClose={() => setReasignar(false)} cuenta={c} usuarios={cat.usuarios.filter(u => u.activo)} />}
  </>;
 }

@@ -57,6 +57,20 @@
       "when": 1795726567108,
       "tag": "0007_analista_relaciones_internas",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795735300756,
+      "tag": "0008_captura_conocimiento",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795735642598,
+      "tag": "0009_analista_adjuntos",
+      "breakpoints": true
     }
   ]
 }

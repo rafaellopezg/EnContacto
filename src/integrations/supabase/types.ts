@@ -23,6 +23,7 @@ export type Database = {
           enlace: string | null
           entidad_id: string
           entidad_tipo: string
+          fuente: string | null
           id: string
           nombre: string
           organizacion_id: string
@@ -38,6 +39,7 @@ export type Database = {
           enlace?: string | null
           entidad_id: string
           entidad_tipo: string
+          fuente?: string | null
           id?: string
           nombre: string
           organizacion_id: string
@@ -53,6 +55,7 @@ export type Database = {
           enlace?: string | null
           entidad_id?: string
           entidad_tipo?: string
+          fuente?: string | null
           id?: string
           nombre?: string
           organizacion_id?: string
@@ -1645,6 +1648,52 @@ export type Database = {
           },
         ]
       }
+      vistas_razones: {
+        Row: {
+          clave: string
+          creado_en: string
+          id: string
+          organizacion_id: string
+          perfil_id: string
+        }
+        Insert: {
+          clave: string
+          creado_en?: string
+          id?: string
+          organizacion_id: string
+          perfil_id: string
+        }
+        Update: {
+          clave?: string
+          creado_en?: string
+          id?: string
+          organizacion_id?: string
+          perfil_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vistas_razones_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vistas_razones_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vistas_razones_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       zonas: {
         Row: {
           actualizado_en: string
@@ -1737,11 +1786,14 @@ export type Database = {
       }
     }
     Functions: {
+      actualizar_vencidos: { Args: never; Returns: undefined }
       confirmar_password: { Args: never; Returns: undefined }
+      crear_nota: { Args: { _datos: Json }; Returns: string }
       cuenta_de_registro: {
         Args: { _registro: Json; _tabla: string }
         Returns: string
       }
+      cumplir_compromiso: { Args: { _id: string }; Returns: undefined }
       es_titular: { Args: { _cuenta_id: string }; Returns: boolean }
       gestionar_usuario: {
         Args: {
@@ -1752,13 +1804,21 @@ export type Database = {
         }
         Returns: undefined
       }
+      hoy_mx: { Args: never; Returns: string }
       mi_organizacion: { Args: never; Returns: string }
       puede_editar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
       puede_escribir: {
         Args: { _inserta: boolean; _registro: Json; _tabla: string }
         Returns: boolean
       }
+      puede_operar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
+      registrar_interaccion: { Args: { _datos: Json }; Returns: string }
       tiene_rol: { Args: { _rol: string }; Returns: boolean }
+      usar_nota: {
+        Args: { _accion: string; _nota: string; _persona: string }
+        Returns: undefined
+      }
+      validar_nota: { Args: { _nota: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
