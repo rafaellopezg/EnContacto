@@ -48,7 +48,7 @@ export const listCuentas = createServerFn({ method: 'GET' }).middleware([require
  return cu.data.map(c => ({ ...c, mia: esMiCuenta(c, context.userId, co.data, hoy) }));
 });
 
-export const getCuenta = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.uuid() }).parse(d)).handler(async ({ data, context }) => {
+export const getCuenta = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase;
  const { data: cuenta, error } = await sb.from('cuentas').select('*').eq('id', data.id).eq('archivado', false).maybeSingle();
  if (error) throw new Error('No fue posible cargar la cuenta.');
@@ -86,7 +86,7 @@ export const saveCuenta = createServerFn({ method: 'POST' }).middleware([require
  return { id: r.id };
 });
 
-export const reasignarCuenta = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.uuid(), titular_id: z.uuid(), respaldo_id: z.uuid().nullable() }).refine(v => v.titular_id !== v.respaldo_id, 'El respaldo debe ser distinto del titular').parse(d)).handler(async ({ data, context }) => {
+export const reasignarCuenta = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid(), titular_id: z.guid(), respaldo_id: z.guid().nullable() }).refine(v => v.titular_id !== v.respaldo_id, 'El respaldo debe ser distinto del titular').parse(d)).handler(async ({ data, context }) => {
  const { data: r, error } = await context.supabase.from('cuentas').update({ titular_id: data.titular_id, respaldo_id: data.respaldo_id }).eq('id', data.id).select('id').maybeSingle();
  if (error) amigable(error, 'No se pudo reasignar la cuenta.'); if (!r) throw new Error('No tienes permiso para reasignar esta cuenta.');
  return { ok: true };
@@ -99,7 +99,7 @@ export const crearGrupo = createServerFn({ method: 'POST' }).middleware([require
  return r;
 });
 
-export const getPersona = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.uuid().optional(), cuentaId: z.uuid().optional() }).parse(d)).handler(async ({ data, context }) => {
+export const getPersona = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid().optional(), cuentaId: z.guid().optional() }).parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase; const roles = await misRoles(sb, context.userId);
  let persona = null as null | Record<string, any>;
  if (data.id) { const { data: p, error } = await sb.from('personas').select('*').eq('id', data.id).eq('archivado', false).maybeSingle(); if (error) throw new Error('No fue posible cargar la persona.'); if (!p) return null; persona = p; }
@@ -123,7 +123,7 @@ export const savePersona = createServerFn({ method: 'POST' }).middleware([requir
  return { id: r.id };
 });
 
-export const saveRelacion = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.uuid().optional(), persona_id: z.uuid(), perfil_id: z.uuid(), fuerza: z.number().int().min(1).max(5), archivar: z.boolean().default(false) }).parse(d)).handler(async ({ data, context }) => {
+export const saveRelacion = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid().optional(), persona_id: z.guid(), perfil_id: z.guid(), fuerza: z.number().int().min(1).max(5), archivar: z.boolean().default(false) }).parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase;
  if (data.id) { const { data: r, error } = await sb.from('relaciones_internas').update(data.archivar ? { archivado: true } : { fuerza: data.fuerza, perfil_id: data.perfil_id }).eq('id', data.id).select('id').maybeSingle(); if (error) amigable(error, 'No se pudo guardar la relación.'); if (!r) throw new Error('No tienes permiso para cambiar esta relación.'); return { ok: true }; }
  const { data: dup } = await sb.from('relaciones_internas').select('id').eq('persona_id', data.persona_id).eq('perfil_id', data.perfil_id).eq('archivado', false).maybeSingle();
@@ -145,7 +145,7 @@ export const saveCobertura = createServerFn({ method: 'POST' }).middleware([requ
  if (error) amigable(error, 'No se pudo crear la cobertura. Solo directores y administradores pueden hacerlo.');
  return { ok: true };
 });
-export const archivarCobertura = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.uuid() }).parse(d)).handler(async ({ data, context }) => {
+export const archivarCobertura = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d)).handler(async ({ data, context }) => {
  const { data: r, error } = await context.supabase.from('coberturas').update({ archivado: true }).eq('id', data.id).select('id').maybeSingle();
  if (error || !r) amigable(error, 'No se pudo terminar la cobertura.');
  return { ok: true };

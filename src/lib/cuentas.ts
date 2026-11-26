@@ -10,18 +10,18 @@ export const etapas = ['Prospecto', 'En desarrollo', 'Relación consolidada', 'E
 export const labels: Record<string, string> = { alto: 'Alto', medio: 'Medio', bajo: 'Bajo', alta: 'Alta', media: 'Media', baja: 'Baja', verde: 'Sana', amarillo: 'En observación', rojo: 'En riesgo', decisor_economico: 'Decisor económico', tecnico: 'Técnico', usuario: 'Usuario', aliado: 'Aliado', bloqueador: 'Bloqueador', promotor: 'Promotor', neutral: 'Neutral', detractor: 'Detractor', activa: 'Activa', cambio_puesto: 'Cambió de puesto', salio_empresa: 'Salió de la empresa' };
 export const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const opt = (max: number) => z.string().trim().max(max).optional().transform(v => v ? v : null);
-const optUuid = z.union([z.uuid(), z.literal(''), z.null()]).optional().transform(v => v ? v : null);
+const optUuid = z.union([z.guid(), z.literal(''), z.null()]).optional().transform(v => v ? v : null);
 const url = (msg: string) => z.string().trim().max(500).optional().transform(v => v ? v : null).refine(v => v === null || /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v), msg);
 
 export const cuentaSchema = z.object({
- id: z.uuid().optional(),
+ id: z.guid().optional(),
  nombre: z.string().trim().min(2, 'Escribe el nombre de la cuenta').max(160),
  grupo_id: optUuid, id_erp: opt(60),
  rfc: z.string().trim().max(13).optional().transform(v => v ? v.toUpperCase() : null).refine(v => v === null || RFC_REGEX.test(v), 'El RFC no tiene el formato del SAT (12 o 13 caracteres)'),
  sitio_web: url('Escribe un sitio web válido que empiece con https://'),
- industria_id: z.uuid('Selecciona la industria'), giro_id: optUuid, zona_id: optUuid,
+ industria_id: z.guid('Selecciona la industria'), giro_id: optUuid, zona_id: optUuid,
  pais: z.string().trim().min(2).max(80).default('México'), estado: opt(80), municipio: opt(120),
- titular_id: z.uuid('Selecciona el titular'), respaldo_id: optUuid,
+ titular_id: z.guid('Selecciona el titular'), respaldo_id: optUuid,
  etapa_relacion: opt(80), valor_estimado_anual: z.number().nonnegative().max(1e13).nullable().optional().transform(v => v ?? null),
  potencial: opt(4000), potencial_rango: z.enum(rangos).default('medio'),
  dias_sin_contacto: z.number().int().min(1, 'Los días sin contacto deben ser al menos 1').max(3650).default(30),
@@ -29,7 +29,7 @@ export const cuentaSchema = z.object({
 export type CuentaInput = z.input<typeof cuentaSchema>;
 
 export const personaSchema = z.object({
- id: z.uuid().optional(), cuenta_id: z.uuid('Selecciona la cuenta'),
+ id: z.guid().optional(), cuenta_id: z.guid('Selecciona la cuenta'),
  nombre: z.string().trim().min(2, 'Escribe el nombre').max(160), puesto: z.string().trim().min(2, 'Escribe el puesto').max(160),
  area: opt(120), reporta_a_id: optUuid,
  correo_laboral: z.string().trim().max(254).optional().transform(v => v ? v.toLowerCase() : null).refine(v => v === null || z.email().safeParse(v).success, 'Escribe un correo laboral válido'),
@@ -41,7 +41,7 @@ export const personaSchema = z.object({
 });
 export type PersonaInput = z.input<typeof personaSchema>;
 
-export const coberturaSchema = z.object({ ausente_id: z.uuid('Selecciona a la persona ausente'), cubre_id: z.uuid('Selecciona quién cubre'), fecha_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha de inicio inválida'), fecha_fin: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha de fin inválida'), motivo: opt(300) })
+export const coberturaSchema = z.object({ ausente_id: z.guid('Selecciona a la persona ausente'), cubre_id: z.guid('Selecciona quién cubre'), fecha_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha de inicio inválida'), fecha_fin: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha de fin inválida'), motivo: opt(300) })
  .refine(c => c.fecha_fin >= c.fecha_inicio, { message: 'La fecha de fin debe ser igual o posterior al inicio', path: ['fecha_fin'] })
  .refine(c => c.ausente_id !== c.cubre_id, { message: 'Quien cubre debe ser distinto de la persona ausente', path: ['cubre_id'] });
 
