@@ -24,7 +24,7 @@ export function RazonesPage() {
  const lista = data.razones.filter(r => (!cuenta || r.cuentaId === cuenta) && (!tipo || r.tipo === tipo));
  async function accionNota(r: Razon, accion: 'usada' | 'descartada') {
   try { await usar({ data: { nota_id: r.notaId!, accion, persona_id: accion === 'usada' ? r.personaId : null } }); await client.invalidateQueries({ queryKey: ['razones'] });
-   if (accion === 'usada') setInter({ cuentaId: r.cuentaId, personaId: r.personaId, notaOrigenId: r.notaId, notaTitulo: r.titulo }); else toast.success('Nota descartada.');
+   if (accion === 'usada') setInter({ cuentaId: r.cuentaId, personaId: r.personaId, notaOrigenId: r.notaId ?? null, notaTitulo: r.titulo }); else toast.success('Nota descartada.');
   } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo registrar.'); }
  }
  return <>

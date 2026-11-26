@@ -17,7 +17,7 @@ import { AdjuntosPanel, subirArchivo, validarArchivo, ACEPTA } from './adjuntos-
 const fecha = (d: string) => formatDate(d.length === 10 ? `${d}T12:00:00` : d);
 export type NotaVista = { id: string; tipo: string; titulo: string; contenido: string | null; fuente: string | null; enlace: string | null; fecha_ultima_validacion: string | null; estado_riesgo: string | null; creado_por: string | null; creado_en: string; cuentas?: string[]; industrias?: string[]; personas?: string[] };
 
-function Picker({ label, opciones, valor, onChange }: { label: string; opciones: { id: string; nombre: string; extra?: string }[]; valor: string[]; onChange: (v: string[]) => void }) {
+function Picker({ label, opciones, valor, onChange }: { label: string; opciones: { id: string; nombre: string; extra?: string | undefined }[]; valor: string[]; onChange: (v: string[]) => void }) {
  const [q, setQ] = useState(''); const sel = new Set(valor);
  const vis = opciones.filter(o => !sel.has(o.id) && (`${o.nombre} ${o.extra ?? ''}`).toLowerCase().includes(q.toLowerCase())).slice(0, 6);
  return <div className="picker"><span className="mini-label">{label}</span><div className="chip-pick">{opciones.filter(o => sel.has(o.id)).map(o => <button type="button" key={o.id} className="on" onClick={() => onChange(valor.filter(v => v !== o.id))} aria-label={`Quitar ${o.nombre}`}>{o.nombre}<X size={11} /></button>)}</div>
