@@ -1,0 +1,1893 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      adjuntos: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          enlace: string | null
+          entidad_id: string
+          entidad_tipo: string
+          id: string
+          nombre: string
+          organizacion_id: string
+          ruta_storage: string | null
+          tamano_bytes: number | null
+          tipo: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          enlace?: string | null
+          entidad_id: string
+          entidad_tipo: string
+          id?: string
+          nombre: string
+          organizacion_id: string
+          ruta_storage?: string | null
+          tamano_bytes?: number | null
+          tipo: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          enlace?: string | null
+          entidad_id?: string
+          entidad_tipo?: string
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+          ruta_storage?: string | null
+          tamano_bytes?: number | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adjuntos_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coberturas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          ausente_id: string
+          creado_en: string
+          creado_por: string | null
+          cubre_id: string
+          fecha_fin: string
+          fecha_inicio: string
+          id: string
+          motivo: string | null
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          ausente_id: string
+          creado_en?: string
+          creado_por?: string | null
+          cubre_id: string
+          fecha_fin: string
+          fecha_inicio: string
+          id?: string
+          motivo?: string | null
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          ausente_id?: string
+          creado_en?: string
+          creado_por?: string | null
+          cubre_id?: string
+          fecha_fin?: string
+          fecha_inicio?: string
+          id?: string
+          motivo?: string | null
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coberturas_ausente_id_fkey"
+            columns: ["ausente_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coberturas_ausente_id_fkey"
+            columns: ["ausente_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coberturas_cubre_id_fkey"
+            columns: ["cubre_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coberturas_cubre_id_fkey"
+            columns: ["cubre_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coberturas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      compromisos: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          cuenta_id: string
+          descripcion: string
+          estado: string
+          fecha_limite: string
+          id: string
+          interaccion_id: string | null
+          organizacion_id: string
+          persona_id: string | null
+          responsable_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id: string
+          descripcion: string
+          estado?: string
+          fecha_limite: string
+          id?: string
+          interaccion_id?: string | null
+          organizacion_id: string
+          persona_id?: string | null
+          responsable_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string
+          descripcion?: string
+          estado?: string
+          fecha_limite?: string
+          id?: string
+          interaccion_id?: string | null
+          organizacion_id?: string
+          persona_id?: string | null
+          responsable_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compromisos_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromisos_interaccion_id_fkey"
+            columns: ["interaccion_id"]
+            isOneToOne: false
+            referencedRelation: "interacciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromisos_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromisos_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromisos_responsable_id_fkey"
+            columns: ["responsable_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromisos_responsable_id_fkey"
+            columns: ["responsable_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cuentas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          dias_sin_contacto: number
+          estado: string | null
+          estado_salud: string
+          etapa_relacion: string | null
+          fecha_ultimo_contacto: string | null
+          giro_id: string | null
+          grupo_id: string | null
+          id: string
+          id_erp: string | null
+          industria_id: string | null
+          motivo_salud: string | null
+          municipio: string | null
+          nombre: string
+          organizacion_id: string
+          pais: string | null
+          potencial: string | null
+          potencial_rango: string | null
+          respaldo_id: string | null
+          rfc: string | null
+          sitio_web: string | null
+          titular_id: string
+          valor_estimado_anual: number | null
+          zona_id: string | null
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          dias_sin_contacto?: number
+          estado?: string | null
+          estado_salud?: string
+          etapa_relacion?: string | null
+          fecha_ultimo_contacto?: string | null
+          giro_id?: string | null
+          grupo_id?: string | null
+          id?: string
+          id_erp?: string | null
+          industria_id?: string | null
+          motivo_salud?: string | null
+          municipio?: string | null
+          nombre: string
+          organizacion_id: string
+          pais?: string | null
+          potencial?: string | null
+          potencial_rango?: string | null
+          respaldo_id?: string | null
+          rfc?: string | null
+          sitio_web?: string | null
+          titular_id: string
+          valor_estimado_anual?: number | null
+          zona_id?: string | null
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          dias_sin_contacto?: number
+          estado?: string | null
+          estado_salud?: string
+          etapa_relacion?: string | null
+          fecha_ultimo_contacto?: string | null
+          giro_id?: string | null
+          grupo_id?: string | null
+          id?: string
+          id_erp?: string | null
+          industria_id?: string | null
+          motivo_salud?: string | null
+          municipio?: string | null
+          nombre?: string
+          organizacion_id?: string
+          pais?: string | null
+          potencial?: string | null
+          potencial_rango?: string | null
+          respaldo_id?: string | null
+          rfc?: string | null
+          sitio_web?: string | null
+          titular_id?: string
+          valor_estimado_anual?: number | null
+          zona_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cuentas_giro_id_fkey"
+            columns: ["giro_id"]
+            isOneToOne: false
+            referencedRelation: "giros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_grupo_id_fkey"
+            columns: ["grupo_id"]
+            isOneToOne: false
+            referencedRelation: "grupos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_industria_id_fkey"
+            columns: ["industria_id"]
+            isOneToOne: false
+            referencedRelation: "industrias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_respaldo_id_fkey"
+            columns: ["respaldo_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_respaldo_id_fkey"
+            columns: ["respaldo_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_titular_id_fkey"
+            columns: ["titular_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_titular_id_fkey"
+            columns: ["titular_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_zona_id_fkey"
+            columns: ["zona_id"]
+            isOneToOne: false
+            referencedRelation: "zonas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estados_mx: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estados_mx_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      giros: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          industria_id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          industria_id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          industria_id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "giros_industria_id_fkey"
+            columns: ["industria_id"]
+            isOneToOne: false
+            referencedRelation: "industrias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "giros_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      grupos: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grupos_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      industrias: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "industrias_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interaccion_personas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          interaccion_id: string
+          organizacion_id: string
+          persona_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          interaccion_id: string
+          organizacion_id: string
+          persona_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          interaccion_id?: string
+          organizacion_id?: string
+          persona_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interaccion_personas_interaccion_id_fkey"
+            columns: ["interaccion_id"]
+            isOneToOne: false
+            referencedRelation: "interacciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interaccion_personas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interaccion_personas_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interacciones: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          cuenta_id: string
+          fecha: string
+          id: string
+          nota_origen_id: string | null
+          nota_voz_url: string | null
+          organizacion_id: string
+          que_paso: string | null
+          tipo: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id: string
+          fecha: string
+          id?: string
+          nota_origen_id?: string | null
+          nota_voz_url?: string | null
+          organizacion_id: string
+          que_paso?: string | null
+          tipo: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string
+          fecha?: string
+          id?: string
+          nota_origen_id?: string | null
+          nota_voz_url?: string | null
+          organizacion_id?: string
+          que_paso?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interacciones_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interacciones_nota_origen_id_fkey"
+            columns: ["nota_origen_id"]
+            isOneToOne: false
+            referencedRelation: "notas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interacciones_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invitaciones: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          correo: string
+          creado_en: string
+          creado_por: string | null
+          estado: string
+          id: string
+          nombre: string
+          organizacion_id: string
+          roles: string[]
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          correo: string
+          creado_en?: string
+          creado_por?: string | null
+          estado?: string
+          id?: string
+          nombre: string
+          organizacion_id: string
+          roles: string[]
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          correo?: string
+          creado_en?: string
+          creado_por?: string | null
+          estado?: string
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+          roles?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitaciones_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lineas_producto: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lineas_producto_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nota_cuentas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          cuenta_id: string
+          id: string
+          nota_id: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id: string
+          id?: string
+          nota_id: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string
+          id?: string
+          nota_id?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nota_cuentas_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nota_cuentas_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nota_cuentas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nota_industrias: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          industria_id: string
+          nota_id: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          industria_id: string
+          nota_id: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          industria_id?: string
+          nota_id?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nota_industrias_industria_id_fkey"
+            columns: ["industria_id"]
+            isOneToOne: false
+            referencedRelation: "industrias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nota_industrias_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nota_industrias_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nota_personas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nota_id: string
+          organizacion_id: string
+          persona_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nota_id: string
+          organizacion_id: string
+          persona_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nota_id?: string
+          organizacion_id?: string
+          persona_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nota_personas_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nota_personas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nota_personas_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          contenido: string | null
+          creado_en: string
+          creado_por: string | null
+          enlace: string | null
+          estado_riesgo: string | null
+          fecha_ultima_validacion: string | null
+          fuente: string | null
+          id: string
+          organizacion_id: string
+          tipo: string
+          titulo: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          contenido?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          enlace?: string | null
+          estado_riesgo?: string | null
+          fecha_ultima_validacion?: string | null
+          fuente?: string | null
+          id?: string
+          organizacion_id: string
+          tipo: string
+          titulo: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          contenido?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          enlace?: string | null
+          estado_riesgo?: string | null
+          fecha_ultima_validacion?: string | null
+          fuente?: string | null
+          id?: string
+          organizacion_id?: string
+          tipo?: string
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizaciones: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          estado: string
+          id: string
+          nombre: string
+          organizacion_id: string | null
+          sector: string | null
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          estado?: string
+          id?: string
+          nombre: string
+          organizacion_id?: string | null
+          sector?: string | null
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          estado?: string
+          id?: string
+          nombre?: string
+          organizacion_id?: string | null
+          sector?: string | null
+        }
+        Relationships: []
+      }
+      personas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          area: string | null
+          correo_laboral: string | null
+          creado_en: string
+          creado_por: string | null
+          cuenta_id: string
+          dia_nacimiento: number | null
+          estado: string
+          fecha_ultimo_contacto: string | null
+          foto_url: string | null
+          ganancia_profesional: string | null
+          id: string
+          influencia: string | null
+          institucion_estudios: string | null
+          linkedin_url: string | null
+          mes_nacimiento: number | null
+          nombre: string
+          organizacion_id: string
+          postura: string | null
+          preferencias_trato: string | null
+          puesto: string | null
+          reporta_a_id: string | null
+          resultado_que_busca: string | null
+          rol_compra: string | null
+          telefono_laboral: string | null
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          area?: string | null
+          correo_laboral?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id: string
+          dia_nacimiento?: number | null
+          estado?: string
+          fecha_ultimo_contacto?: string | null
+          foto_url?: string | null
+          ganancia_profesional?: string | null
+          id?: string
+          influencia?: string | null
+          institucion_estudios?: string | null
+          linkedin_url?: string | null
+          mes_nacimiento?: number | null
+          nombre: string
+          organizacion_id: string
+          postura?: string | null
+          preferencias_trato?: string | null
+          puesto?: string | null
+          reporta_a_id?: string | null
+          resultado_que_busca?: string | null
+          rol_compra?: string | null
+          telefono_laboral?: string | null
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          area?: string | null
+          correo_laboral?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string
+          dia_nacimiento?: number | null
+          estado?: string
+          fecha_ultimo_contacto?: string | null
+          foto_url?: string | null
+          ganancia_profesional?: string | null
+          id?: string
+          influencia?: string | null
+          institucion_estudios?: string | null
+          linkedin_url?: string | null
+          mes_nacimiento?: number | null
+          nombre?: string
+          organizacion_id?: string
+          postura?: string | null
+          preferencias_trato?: string | null
+          puesto?: string | null
+          reporta_a_id?: string | null
+          resultado_que_busca?: string | null
+          rol_compra?: string | null
+          telefono_laboral?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personas_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "personas_reporta_a_id_fkey"
+            columns: ["reporta_a_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      preguntas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          cuenta_id: string | null
+          id: string
+          orden: number
+          organizacion_id: string
+          origen: string
+          texto: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string | null
+          id?: string
+          orden: number
+          organizacion_id: string
+          origen: string
+          texto: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string | null
+          id?: string
+          orden?: number
+          organizacion_id?: string
+          origen?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preguntas_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preguntas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          activo: boolean
+          actualizado_en: string
+          archivado: boolean
+          correo: string
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+          password_definida: boolean
+          recibe_resumen_diario: boolean
+        }
+        Insert: {
+          activo?: boolean
+          actualizado_en?: string
+          archivado?: boolean
+          correo: string
+          creado_en?: string
+          creado_por?: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+          password_definida?: boolean
+          recibe_resumen_diario?: boolean
+        }
+        Update: {
+          activo?: boolean
+          actualizado_en?: string
+          archivado?: boolean
+          correo?: string
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+          password_definida?: boolean
+          recibe_resumen_diario?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      razones: {
+        Row: {
+          actualizado_en: string
+          aplica_a: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          aplica_a?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          aplica_a?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "razones_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      relaciones_internas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          fuerza: number | null
+          id: string
+          organizacion_id: string
+          perfil_id: string
+          persona_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          fuerza?: number | null
+          id?: string
+          organizacion_id: string
+          perfil_id: string
+          persona_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          fuerza?: number | null
+          id?: string
+          organizacion_id?: string
+          perfil_id?: string
+          persona_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relaciones_internas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relaciones_internas_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relaciones_internas_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relaciones_internas_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      respuestas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          autor_id: string
+          contenido: string
+          creado_en: string
+          creado_por: string | null
+          cuenta_id: string
+          fecha: string
+          id: string
+          organizacion_id: string
+          persona_id: string | null
+          pregunta_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          autor_id: string
+          contenido: string
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id: string
+          fecha?: string
+          id?: string
+          organizacion_id: string
+          persona_id?: string | null
+          pregunta_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          autor_id?: string
+          contenido?: string
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string
+          fecha?: string
+          id?: string
+          organizacion_id?: string
+          persona_id?: string | null
+          pregunta_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "respuestas_autor_id_fkey"
+            columns: ["autor_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "respuestas_autor_id_fkey"
+            columns: ["autor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "respuestas_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "respuestas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "respuestas_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "respuestas_pregunta_id_fkey"
+            columns: ["pregunta_id"]
+            isOneToOne: false
+            referencedRelation: "preguntas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transacciones: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          cuenta_id: string
+          descripcion: string | null
+          estado: string
+          fecha: string
+          id: string
+          linea_producto_id: string | null
+          monto: number
+          organizacion_id: string
+          por_que_creemos: string | null
+          que_mas_pudo_pasar: string | null
+          razon_id: string | null
+          tipo: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id: string
+          descripcion?: string | null
+          estado: string
+          fecha: string
+          id?: string
+          linea_producto_id?: string | null
+          monto: number
+          organizacion_id: string
+          por_que_creemos?: string | null
+          que_mas_pudo_pasar?: string | null
+          razon_id?: string | null
+          tipo: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          cuenta_id?: string
+          descripcion?: string | null
+          estado?: string
+          fecha?: string
+          id?: string
+          linea_producto_id?: string | null
+          monto?: number
+          organizacion_id?: string
+          por_que_creemos?: string | null
+          que_mas_pudo_pasar?: string | null
+          razon_id?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transacciones_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transacciones_linea_producto_id_fkey"
+            columns: ["linea_producto_id"]
+            isOneToOne: false
+            referencedRelation: "lineas_producto"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transacciones_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transacciones_razon_id_fkey"
+            columns: ["razon_id"]
+            isOneToOne: false
+            referencedRelation: "razones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usos_nota: {
+        Row: {
+          accion: string | null
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          fecha: string
+          id: string
+          nota_id: string
+          organizacion_id: string
+          perfil_id: string
+          persona_id: string | null
+        }
+        Insert: {
+          accion?: string | null
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          fecha?: string
+          id?: string
+          nota_id: string
+          organizacion_id: string
+          perfil_id: string
+          persona_id?: string | null
+        }
+        Update: {
+          accion?: string | null
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          fecha?: string
+          id?: string
+          nota_id?: string
+          organizacion_id?: string
+          perfil_id?: string
+          persona_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usos_nota_nota_id_fkey"
+            columns: ["nota_id"]
+            isOneToOne: false
+            referencedRelation: "notas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usos_nota_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usos_nota_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usos_nota_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usos_nota_persona_id_fkey"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usuario_roles: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          organizacion_id: string
+          perfil_id: string
+          rol: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          organizacion_id: string
+          perfil_id: string
+          rol: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          organizacion_id?: string
+          perfil_id?: string
+          rol?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usuario_roles_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usuario_roles_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usuario_roles_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      zonas: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "zonas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      perfiles: {
+        Row: {
+          activo: boolean | null
+          actualizado_en: string | null
+          archivado: boolean | null
+          correo: string | null
+          creado_en: string | null
+          creado_por: string | null
+          id: string | null
+          nombre: string | null
+          organizacion_id: string | null
+          password_definida: boolean | null
+          recibe_resumen_diario: boolean | null
+        }
+        Insert: {
+          activo?: boolean | null
+          actualizado_en?: string | null
+          archivado?: boolean | null
+          correo?: string | null
+          creado_en?: string | null
+          creado_por?: string | null
+          id?: string | null
+          nombre?: string | null
+          organizacion_id?: string | null
+          password_definida?: boolean | null
+          recibe_resumen_diario?: boolean | null
+        }
+        Update: {
+          activo?: boolean | null
+          actualizado_en?: string | null
+          archivado?: boolean | null
+          correo?: string | null
+          creado_en?: string | null
+          creado_por?: string | null
+          id?: string | null
+          nombre?: string | null
+          organizacion_id?: string | null
+          password_definida?: boolean | null
+          recibe_resumen_diario?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      confirmar_password: { Args: never; Returns: undefined }
+      cuenta_de_registro: {
+        Args: { _registro: Json; _tabla: string }
+        Returns: string
+      }
+      es_titular: { Args: { _cuenta_id: string }; Returns: boolean }
+      gestionar_usuario: {
+        Args: {
+          _activo: boolean
+          _perfil_id: string
+          _reasignaciones?: Json
+          _roles: string[]
+        }
+        Returns: undefined
+      }
+      mi_organizacion: { Args: never; Returns: string }
+      puede_editar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
+      puede_escribir: {
+        Args: { _inserta: boolean; _registro: Json; _tabla: string }
+        Returns: boolean
+      }
+      tiene_rol: { Args: { _rol: string }; Returns: boolean }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
