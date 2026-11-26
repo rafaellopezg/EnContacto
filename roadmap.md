@@ -5,4 +5,4 @@
 - [x] Consultas directas: registro bloqueado, aislamiento en 27 tablas y archivos, edición denegada, baja bloqueada y ningún rol puede borrar.
 - [x] Invitar a rafael@strata.mx como administrador; formulario de contraseña verificado con su sesión autorizada.
 - [ ] Completar verificación del enlace recibido y definición de contraseña: depende de que Rafael acepte su invitación; no se cambia su contraseña en su nombre.
-- [ ] Revisión profunda: depende del resultado del análisis de seguridad en curso.
+- [x] Revisión profunda completada: advierte invitaciones administrativas sin restricción de dominio y reasignación de titulares por analistas; la advertencia de consultas dinámicas corresponde a una versión anterior y ya está corregida.
