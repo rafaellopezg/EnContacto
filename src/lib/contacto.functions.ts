@@ -31,6 +31,9 @@ export const inviteUser = createServerFn({ method: 'POST' }).middleware([require
  const request = getRequest();
  const requestOrigin = request.headers.get('origin');
  if (!requestOrigin || new URL(data.origen).origin !== requestOrigin || new URL(data.origen).pathname !== '/') throw new Error('Origen de invitación inválido.');
+ const { data: me } = await context.supabase.from('profiles').select('correo').eq('id', context.userId).single();
+ const ownDomain = me?.correo.split('@')[1]?.toLowerCase();
+ if (!ownDomain || data.correo.toLowerCase().split('@')[1] !== ownDomain) throw new Error(`Solo puedes invitar correos de tu organización (@${ownDomain ?? 'dominio'}).`);
  const { data: existing } = await context.supabase.from('profiles').select('id').ilike('correo', data.correo).maybeSingle();
  if (existing) throw new Error('Ese correo ya tiene acceso. Puedes editar sus roles.');
  const { data: pending } = await context.supabase.from('invitaciones').select('id').ilike('correo', data.correo).eq('estado', 'pendiente').eq('archivado', false).maybeSingle();

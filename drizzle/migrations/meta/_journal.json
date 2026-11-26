@@ -29,6 +29,13 @@
       "when": 1795722578996,
       "tag": "0003_contacto_resolucion_estatica",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795725465218,
+      "tag": "0004_solo_admin_director_reasignan_cuentas",
+      "breakpoints": true
     }
   ]
 }
