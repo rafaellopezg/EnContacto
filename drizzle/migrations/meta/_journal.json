@@ -15,6 +15,20 @@
       "when": 1795721715420,
       "tag": "0001_contacto_datos_validacion",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795722352882,
+      "tag": "0002_contacto_permisos_explicitos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795722578996,
+      "tag": "0003_contacto_resolucion_estatica",
+      "breakpoints": true
     }
   ]
 }
