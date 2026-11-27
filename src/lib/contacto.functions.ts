@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
+import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { inviteSchema, manageSchema, profileSchema, type Role } from './contacto';
 
@@ -56,5 +57,39 @@ export const manageUser = createServerFn({ method: 'POST' }).middleware([require
 export const saveProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => profileSchema.parse(input)).handler(async ({ data, context }) => {
  const { data: result, error } = await context.supabase.from('profiles').update(data).eq('id', context.userId).select('id').single();
  if (error || !result) throw new Error('No se pudo actualizar tu perfil.');
+ return { success: true };
+});
+
+const correoSchema = z.object({ id: z.guid(), correo: z.email('Escribe un correo válido').max(254), origen: z.url() });
+const resetSchema = z.object({ id: z.guid(), origen: z.url() });
+async function objetivoAdmin(context: { supabase: any; userId: string }, id: string, origen: string) {
+ const { data: isAdmin } = await context.supabase.rpc('tiene_rol', { _rol: 'administrador' });
+ if (!isAdmin) throw new Error('Solo un administrador puede hacer esto.');
+ const requestOrigin = getRequest().headers.get('origin');
+ if (!requestOrigin || new URL(origen).origin !== requestOrigin) throw new Error('Origen inválido.');
+ const { data: target } = await context.supabase.from('profiles').select('id,correo').eq('id', id).eq('archivado', false).maybeSingle();
+ if (!target) throw new Error('Usuario no encontrado en tu organización.');
+ return target as { id: string; correo: string };
+}
+export const cambiarCorreoUsuario = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => correoSchema.parse(input)).handler(async ({ data, context }) => {
+ await objetivoAdmin(context, data.id, data.origen);
+ const correo = data.correo.toLowerCase();
+ const { data: me } = await context.supabase.from('profiles').select('correo').eq('id', context.userId).single();
+ const ownDomain = me?.correo.split('@')[1]?.toLowerCase();
+ if (!ownDomain || correo.split('@')[1] !== ownDomain) throw new Error(`Solo puedes usar correos de tu organización (@${ownDomain ?? 'dominio'}).`);
+ const { data: existing } = await context.supabase.from('profiles').select('id').ilike('correo', correo).neq('id', data.id).maybeSingle();
+ if (existing) throw new Error('Ese correo ya lo usa otra persona.');
+ const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, { email: correo, email_confirm: true });
+ if (error) throw new Error('No se pudo cambiar el correo de acceso.');
+ const { error: pErr } = await supabaseAdmin.from('profiles').update({ correo }).eq('id', data.id);
+ if (pErr) throw new Error('Se cambió el acceso, pero no el perfil. Inténtalo de nuevo.');
+ return { success: true };
+});
+export const enviarResetUsuario = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => resetSchema.parse(input)).handler(async ({ data, context }) => {
+ const target = await objetivoAdmin(context, data.id, data.origen);
+ const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ const { error } = await supabaseAdmin.auth.resetPasswordForEmail(target.correo, { redirectTo: `${new URL(data.origen).origin}/reset-password` });
+ if (error) throw new Error('No se pudo enviar el correo de restablecimiento.');
  return { success: true };
 });
