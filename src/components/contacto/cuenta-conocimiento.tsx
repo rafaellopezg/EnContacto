@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { conocimientoQuery } from '@/lib/conocimiento.queries';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
+import { EditarInteraccion, EditarCompromiso, type InterEdit, type CompEdit } from './editar-registro';
 import { cumplirCompromiso, saveTransaccion, savePregunta, responderPregunta } from '@/lib/conocimiento.functions';
 import { compromisoLabel, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
 import { formatDate } from '@/lib/contacto';
@@ -23,24 +24,25 @@ function useCon(id: string) { return useQuery(conocimientoQuery(id)); }
 const Cargando = () => <p className="field-help">Cargando…</p>;
 
 export function InteraccionesTab({ cuentaId, personas }: { cuentaId: string; personas: Personas }) {
- const { data } = useCon(cuentaId); const [inter, setInter] = useState<InteraccionInicial | null>(null);
+ const { data } = useCon(cuentaId); const [inter, setInter] = useState<InteraccionInicial | null>(null); const [ed, setEd] = useState<InterEdit | null>(null);
  if (!data) return <Cargando />;
  const nombre = new Map(personas.map(p => [p.id, p.nombre])); const titulo = new Map(data.notas.map(n => [n.id, n.titulo]));
  return <>
   <div className="tab-actions"><p className="coverage-note">{data.interacciones.length} interacciones registradas.</p>{data.permisos.operar && <Button onClick={() => setInter({ cuentaId })}><MessageSquarePlus />Registrar interacción</Button>}</div>
   {data.interacciones.length === 0 ? <div className="empty-state"><h2>Sin interacciones</h2><p>Registra la primera conversación con esta cuenta: toma menos de 3 minutos.</p></div> :
-  <ol className="timeline">{data.interacciones.map(i => <li key={i.id}><div className="timeline-date">{f(i.fecha)}<small>{interaccionLabel[i.tipo]}</small></div><div className="min-w-0"><strong>{i.personas.map(p => nombre.get(p) ?? '—').join(', ')}</strong>{i.que_paso && <p className="whitespace-pre-line">{i.que_paso}</p>}{i.voz && <audio controls src={i.voz} className="h-8 mt-2" />}{i.nota_origen_id && <small className="block text-muted-foreground mt-1">A partir de la nota: {titulo.get(i.nota_origen_id) ?? 'nota'}</small>}{data.compromisos.filter(c => c.interaccion_id === i.id).map(c => <small key={c.id} className="block mt-1">Compromiso: {c.descripcion} · {f(c.fecha_limite)}</small>)}</div></li>)}</ol>}
+  <ol className="timeline">{data.interacciones.map(i => <li key={i.id}><div className="timeline-date">{f(i.fecha)}<small>{interaccionLabel[i.tipo]}</small></div><div className="min-w-0"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><span className="folio">I-{i.folio}</span> <strong>{i.personas.map(p => nombre.get(p) ?? '—').join(', ')}</strong></div>{(data.permisos.plantilla || i.creado_por === data.yo) && <Button size="sm" variant="ghost" className="shrink-0" aria-label={`Editar interacción I-${i.folio}`} onClick={() => setEd({ id: i.id, folio: i.folio, fecha: i.fecha, tipo: i.tipo, que_paso: i.que_paso })}><Pencil />Editar</Button>}</div>{i.que_paso && <p className="whitespace-pre-line">{i.que_paso}</p>}{i.voz && <audio controls src={i.voz} className="h-8 mt-2" />}{i.nota_origen_id && <small className="block text-muted-foreground mt-1">A partir de la nota: {titulo.get(i.nota_origen_id) ?? 'nota'}</small>}{data.compromisos.filter(c => c.interaccion_id === i.id).map(c => <small key={c.id} className="block mt-1"><span className="folio">C-{c.folio}</span> Compromiso: {c.descripcion} · {f(c.fecha_limite)}</small>)}</div></li>)}</ol>}
   <InteraccionDialog inicial={inter} onClose={() => setInter(null)} />
+  <EditarInteraccion i={ed} onClose={() => setEd(null)} />
  </>;
 }
 
 export function CompromisosTab({ cuentaId }: { cuentaId: string }) {
- const { data } = useCon(cuentaId); const { data: cat } = useSuspenseQuery(catalogosQuery); const client = useQueryClient(); const cumplir = useServerFn(cumplirCompromiso);
+ const { data } = useCon(cuentaId); const { data: cat } = useSuspenseQuery(catalogosQuery); const client = useQueryClient(); const cumplir = useServerFn(cumplirCompromiso); const [ed, setEd] = useState<CompEdit | null>(null);
  if (!data) return <Cargando />;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre]));
  async function go(id: string) { try { await cumplir({ data: { id } }); await Promise.all(['conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Compromiso cumplido.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo.'); } }
  return data.compromisos.length === 0 ? <div className="empty-state"><h2>Sin compromisos</h2><p>Los compromisos se agregan al registrar una interacción.</p></div> :
-  <div className="table-wrap"><table className="user-table"><thead><tr><th>Compromiso</th><th>Responsable</th><th>Fecha límite</th><th>Estado</th><th></th></tr></thead><tbody>{data.compromisos.map(c => <tr key={c.id}><td className="whitespace-normal">{c.descripcion}</td><td>{user.get(c.responsable_id) ?? '—'}</td><td>{f(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}</td></tr>)}</tbody></table></div>;
+  <><div className="table-wrap"><table className="user-table"><thead><tr><th>ID</th><th>Compromiso</th><th>Responsable</th><th>Fecha límite</th><th>Estado</th><th></th></tr></thead><tbody>{data.compromisos.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}</td><td>{user.get(c.responsable_id) ?? '—'}</td><td>{f(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}{(data.permisos.plantilla || c.creado_por === data.yo) && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}</tbody></table></div><EditarCompromiso c={ed} onClose={() => setEd(null)} /></>;
 }
 
 type Tx = { id: string; tipo: string; linea_producto_id: string | null; descripcion: string | null; monto: number; fecha: string; estado: string; razon_id: string | null; por_que_creemos: string | null; que_mas_pudo_pasar: string | null; creado_por: string | null };

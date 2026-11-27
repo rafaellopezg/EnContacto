@@ -161,6 +161,7 @@ export type Database = {
           descripcion: string
           estado: string
           fecha_limite: string
+          folio: number
           id: string
           interaccion_id: string | null
           organizacion_id: string
@@ -176,6 +177,7 @@ export type Database = {
           descripcion: string
           estado?: string
           fecha_limite: string
+          folio?: number
           id?: string
           interaccion_id?: string | null
           organizacion_id: string
@@ -191,6 +193,7 @@ export type Database = {
           descripcion?: string
           estado?: string
           fecha_limite?: string
+          folio?: number
           id?: string
           interaccion_id?: string | null
           organizacion_id?: string
@@ -670,6 +673,7 @@ export type Database = {
           creado_por: string | null
           cuenta_id: string
           fecha: string
+          folio: number
           id: string
           nota_origen_id: string | null
           nota_voz_url: string | null
@@ -684,6 +688,7 @@ export type Database = {
           creado_por?: string | null
           cuenta_id: string
           fecha: string
+          folio?: number
           id?: string
           nota_origen_id?: string | null
           nota_voz_url?: string | null
@@ -698,6 +703,7 @@ export type Database = {
           creado_por?: string | null
           cuenta_id?: string
           fecha?: string
+          folio?: number
           id?: string
           nota_origen_id?: string | null
           nota_voz_url?: string | null

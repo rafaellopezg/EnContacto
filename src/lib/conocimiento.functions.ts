@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
-import { interaccionSchema, notaSchema, tiposNota, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { editarInteraccionSchema, editarCompromisoSchema, interaccionSchema, notaSchema, tiposNota, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -52,9 +52,9 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
  const sb = context.supabase; const id = data.cuentaId; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
  const { data: cuenta } = await sb.from('cuentas').select('id,industria_id,titular_id').eq('id', id).maybeSingle(); if (!cuenta) throw new Error('Cuenta no encontrada.');
  const [it, ip, cm, pr, rs, nc, ni, pe, ra, lp, opera, roles, tx] = await Promise.all([
-  sb.from('interacciones').select('id,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
+  sb.from('interacciones').select('id,folio,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('interaccion_personas').select('interaccion_id,persona_id,interacciones!inner(cuenta_id)').eq('interacciones.cuenta_id', id).eq('archivado', false),
-  sb.from('compromisos').select('id,descripcion,responsable_id,fecha_limite,estado,interaccion_id').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
+  sb.from('compromisos').select('id,folio,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
   sb.from('preguntas').select('id,texto,origen,orden,cuenta_id').eq('archivado', false).or(`origen.eq.plantilla,cuenta_id.eq.${id}`).order('orden'),
   sb.from('respuestas').select('id,pregunta_id,persona_id,contenido,autor_id,fecha').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('nota_cuentas').select('nota_id').eq('cuenta_id', id).eq('archivado', false),
@@ -79,6 +79,19 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
   notas, transacciones: tx.data ?? [], yo: context.userId, razones: ra.data ?? [], lineas: lp.data ?? [],
   permisos: { operar: Boolean(opera.data), plantilla: gestor, preguntaCuenta: gestor || Boolean(opera.data), notaRapida: gestor || roles.has('analista') || Boolean(opera.data), transacciones: Boolean(opera.data) },
  };
+});
+
+export const editarInteraccion = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => editarInteraccionSchema.parse(d)).handler(async ({ data, context }) => {
+ if (data.fecha > hoyMx()) throw new Error('La fecha no puede ser futura.');
+ const { data: r, error } = await context.supabase.from('interacciones').update({ fecha: `${data.fecha}T12:00:00-06:00`, tipo: data.tipo, que_paso: data.que_paso }).eq('id', data.id).select('id').maybeSingle();
+ if (error) falla(error, 'No se pudo guardar la interacción.'); if (!r) throw new Error('Solo puedes editar interacciones que registraste.'); return { ok: true };
+});
+
+export const editarCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => editarCompromisoSchema.parse(d)).handler(async ({ data, context }) => {
+ const sb = context.supabase; const { data: c } = await sb.from('compromisos').select('estado').eq('id', data.id).maybeSingle(); if (!c) throw new Error('Compromiso no encontrado.');
+ const estado = c.estado === 'cumplido' ? 'cumplido' : data.fecha_limite < hoyMx() ? 'vencido' : 'pendiente';
+ const { data: r, error } = await sb.from('compromisos').update({ descripcion: data.descripcion, responsable_id: data.responsable_id, fecha_limite: data.fecha_limite, estado }).eq('id', data.id).select('id').maybeSingle();
+ if (error) falla(error, 'No se pudo guardar el compromiso.'); if (!r) throw new Error('Solo puedes editar compromisos que registraste.'); return { ok: true };
 });
 
 export const cumplirCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d)).handler(async ({ data, context }) => {

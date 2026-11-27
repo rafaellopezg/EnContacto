@@ -105,3 +105,7 @@ export function construirRazones(i: RazonesInput): Razon[] {
  }
  return out.map(r => ({ ...r, nuevo: !vistas.has(r.clave) })).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.titulo.localeCompare(b.titulo));
 }
+
+const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha');
+export const editarInteraccionSchema = z.object({ id: z.guid(), fecha: fechaIso, tipo: z.enum(tiposInteraccion), que_paso: z.string().trim().max(8000) });
+export const editarCompromisoSchema = z.object({ id: z.guid(), descripcion: z.string().trim().min(2, 'Describe el compromiso').max(500), responsable_id: z.guid(), fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha límite') });
