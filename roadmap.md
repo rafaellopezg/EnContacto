@@ -1,4 +1,4 @@
-# Contacto
+# En Contacto
 - [x] Esquema completo, permisos por organización, datos ficticios y Storage privado.
 - [x] Acceso por invitación, recuperación y aceptación con contraseña implementados.
 - [x] Navegación por rol, Inicio vacío, Usuarios y Mi perfil; acceso y perfil verificados con sesión real.

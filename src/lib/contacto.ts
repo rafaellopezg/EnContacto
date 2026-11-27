@@ -10,4 +10,4 @@ export function visibleSections(userRoles: readonly Role[]) {
 }
 export function formatDate(value: string | Date) { return new Intl.DateTimeFormat('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Mexico_City' }).format(new Date(value)); }
 export function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map(n => n[0] ?? '').join('').toUpperCase(); }
-export function pageHead(title: string, description: string) { return { meta: [{ title: `${title} | Contacto` }, { name: 'description', content: description }, { property: 'og:title', content: `${title} | Contacto` }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }; }
+export function pageHead(title: string, description: string) { return { meta: [{ title: `${title} | En Contacto` }, { name: 'description', content: description }, { property: 'og:title', content: `${title} | En Contacto` }, { property: 'og:description', content: description }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }; }

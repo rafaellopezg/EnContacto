@@ -8,7 +8,7 @@ export async function enviarResumen(input: { correo: string; nombre: string; raz
  const response = await fetch('https://api.resend.com/emails', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, 'Idempotency-Key': input.idempotencia },
-  body: JSON.stringify({ from, to: [input.correo], subject: 'Contacto · Tus razones para contactar hoy', html: correoResumen(input.nombre, input.razones, input.origen) }),
+  body: JSON.stringify({ from, to: [input.correo], subject: 'En Contacto · Tus razones para contactar hoy', html: correoResumen(input.nombre, input.razones, input.origen) }),
  });
  if (!response.ok) {
   const errorBody = await response.text();
