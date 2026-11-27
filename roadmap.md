@@ -9,3 +9,4 @@
 - [x] Cuentas y personas: lista Mis/Todas con filtros, alta/edición, ficha con pestañas, ficha de persona con "Quién la conoce", coberturas e importación con vista previa; las 5 verificaciones pedidas pasaron.
 - [x] Captura de conocimiento: Razones para contactar, Registrar interacción (con nota de voz), compromisos, expediente, notas, uso de notas, bitácora y adjuntos; las 6 verificaciones pasaron.
 - [ ] Tablero de exposición por cuenta, salud automática y resumen diario con Resend; verificar cinco casos.
+- [ ] Usar rafael@strata.mx como remitente verificado; clave de Resend guardada.

@@ -30,6 +30,7 @@ import { Route as AuthenticatedCuentasNuevaRouteImport } from './routes/_authent
 import { Route as AuthenticatedPersonasPersonaIdRouteImport } from './routes/_authenticated/personas.$personaId'
 import { Route as AuthenticatedPersonasNuevaRouteImport } from './routes/_authenticated/personas.nueva'
 import { Route as AuthenticatedCuentasCuentaIdEditarRouteImport } from './routes/_authenticated/cuentas.$cuentaId_.editar'
+import { Route as ApiPublicJobsResumenDiarioRouteImport } from './routes/api/public/jobs/resumen-diario'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -142,6 +143,12 @@ const AuthenticatedCuentasCuentaIdEditarRoute =
     path: '/cuentas/$cuentaId/editar',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicJobsResumenDiarioRoute =
+  ApiPublicJobsResumenDiarioRouteImport.update({
+    id: '/api/public/jobs/resumen-diario',
+    path: '/api/public/jobs/resumen-diario',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
   '/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
+  '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -186,6 +194,7 @@ export interface FileRoutesByTo {
   '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
   '/cuentas': typeof AuthenticatedCuentasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
+  '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -210,6 +219,7 @@ export interface FileRoutesById {
   '/_authenticated/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
   '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/_authenticated/cuentas/$cuentaId_/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
+  '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/personas/nueva'
     | '/cuentas/'
     | '/cuentas/$cuentaId/editar'
+    | '/api/public/jobs/resumen-diario'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '/personas/nueva'
     | '/cuentas'
     | '/cuentas/$cuentaId/editar'
+    | '/api/public/jobs/resumen-diario'
   id:
     | '__root__'
     | '/'
@@ -279,6 +291,7 @@ export interface FileRouteTypes {
     | '/_authenticated/personas/nueva'
     | '/_authenticated/cuentas/'
     | '/_authenticated/cuentas/$cuentaId_/editar'
+    | '/api/public/jobs/resumen-diario'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -288,6 +301,7 @@ export interface RootRouteChildren {
   InvitacionRoute: typeof InvitacionRoute
   PrivacidadRoute: typeof PrivacidadRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicJobsResumenDiarioRoute: typeof ApiPublicJobsResumenDiarioRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -439,6 +453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCuentasCuentaIdEditarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/jobs/resumen-diario': {
+      id: '/api/public/jobs/resumen-diario'
+      path: '/api/public/jobs/resumen-diario'
+      fullPath: '/api/public/jobs/resumen-diario'
+      preLoaderRoute: typeof ApiPublicJobsResumenDiarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -489,6 +510,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvitacionRoute: InvitacionRoute,
   PrivacidadRoute: PrivacidadRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicJobsResumenDiarioRoute: ApiPublicJobsResumenDiarioRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

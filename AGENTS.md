@@ -42,3 +42,7 @@ use the editor.
 - Overdue commitments: `estadoCompromiso` (src/lib/conocimiento.ts) and the `actualizar_vencidos` RPC (called on reads, no cron available) both mean "pending and limit date before today in America/Mexico_City"; change both together.
 - Transaction transitions and the required reason are enforced in the `validar_transaccion` trigger and mirrored by `errorTransaccion` for UI messages.
 - Storage paths are `<org>/<cuenta_id>/...` (or `<org>/notas/...`) because the storage insert policy checks the second folder against the executive's portfolio.
+- Account health is authoritative in database triggers and recalculated daily; pure health rules mirror it only for tests, never overwrite database health from UI.
+- Dashboard server functions authorize director/admin and query with the caller's RLS client; account exposure never aggregates by employee.
+- Home and daily emails share cargarRazones; service reads scope the portfolio by profile organization, and sent reason keys are independent of viewed keys.
+- Scheduled email routes verify authenticateCronRequest before dynamically loading the privileged client; successful sends alone enter envios_resumen, with daily provider idempotency keys.

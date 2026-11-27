@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { esMiCuenta, hoyMx } from './cuentas';
-import { construirRazones, interaccionSchema, notaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { hoyMx } from './cuentas';
+import { interaccionSchema, notaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -16,27 +16,8 @@ async function rolesDe(sb: any, id: string) { const { data } = await sb.from('us
 async function firmar(sb: any, rutas: string[]) { if (!rutas.length) return new Map<string, string>(); const { data } = await sb.storage.from('adjuntos').createSignedUrls(rutas, 3600); return new Map<string, string>((data ?? []).filter((d: any) => d.signedUrl).map((d: any) => [d.path, d.signedUrl])); }
 
 export const getRazones = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
- const sb = context.supabase; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
- const [cu, co] = await Promise.all([sb.from('cuentas').select('id,nombre,industria_id,dias_sin_contacto,titular_id,respaldo_id').eq('archivado', false), sb.from('coberturas').select('ausente_id,cubre_id,fecha_inicio,fecha_fin,archivado').eq('archivado', false)]);
- if (cu.error || co.error) throw new Error('No fue posible cargar tus cuentas.');
- const cuentas = cu.data.filter(c => esMiCuenta(c, context.userId, co.data, hoy)); const ids = cuentas.map(c => c.id);
- if (!ids.length) return { razones: [], cuentas: [] };
- const inds = [...new Set(cuentas.map(c => c.industria_id).filter((x): x is string => Boolean(x)))];
- const [pe, cm, nc, ni, us] = await Promise.all([
-  sb.from('personas').select('id,nombre,cuenta_id,estado,fecha_ultimo_contacto,dia_nacimiento,mes_nacimiento,influencia,actualizado_en').in('cuenta_id', ids).eq('archivado', false),
-  sb.from('compromisos').select('id,descripcion,cuenta_id,persona_id,fecha_limite,estado').in('cuenta_id', ids).eq('archivado', false).neq('estado', 'cumplido'),
-  sb.from('nota_cuentas').select('nota_id,cuenta_id').in('cuenta_id', ids).eq('archivado', false),
-  inds.length ? sb.from('nota_industrias').select('nota_id,industria_id').in('industria_id', inds).eq('archivado', false) : Promise.resolve({ data: [] as { nota_id: string; industria_id: string }[], error: null }),
-  sb.from('usos_nota').select('nota_id').eq('perfil_id', context.userId),
- ]);
- if (pe.error || cm.error || nc.error || ni.error || us.error) throw new Error('No fue posible cargar tus razones para contactar.');
- const pids = pe.data.map(p => p.id);
- const np = pids.length ? await sb.from('nota_personas').select('nota_id,persona_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string; persona_id: string }[], error: null };
- const nids = [...new Set([...nc.data, ...(ni.data ?? []), ...(np.data ?? [])].map(x => x.nota_id))];
- const [no, vi] = await Promise.all([nids.length ? sb.from('notas').select('id,titulo,tipo,creado_en').in('id', nids).eq('archivado', false) : Promise.resolve({ data: [] as { id: string; titulo: string; tipo: string; creado_en: string }[], error: null }), sb.from('vistas_razones').select('clave').eq('perfil_id', context.userId)]);
- const notas = (no.data ?? []).map(n => ({ ...n, cuentas: nc.data.filter(x => x.nota_id === n.id).map(x => x.cuenta_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id), industrias: (ni.data ?? []).filter(x => x.nota_id === n.id).map(x => x.industria_id) }));
- const razones = construirRazones({ hoy, cuentas, personas: pe.data, notas, compromisos: cm.data, notasAtendidas: us.data.map(u => u.nota_id), vistas: (vi.data ?? []).map(v => v.clave) });
- return { razones, cuentas: cuentas.map(c => ({ id: c.id, nombre: c.nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre)) };
+ const { cargarRazones } = await import('./razones.server');
+ return cargarRazones(context.supabase, context.userId);
 });
 
 export const marcarVistas = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ claves: z.array(z.string().max(200)).max(500) }).parse(d)).handler(async ({ data, context }) => {

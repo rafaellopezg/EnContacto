@@ -6,7 +6,7 @@ export const inviteSchema = z.object({ nombre: z.string().trim().min(2, 'Escribe
 export const manageSchema = z.object({ id: z.guid(), roles: z.array(z.enum(roles)).min(1), activo: z.boolean(), reasignaciones: z.record(z.guid(), z.guid()) });
 export const profileSchema = z.object({ nombre: z.string().trim().min(2).max(120), recibe_resumen_diario: z.boolean() });
 export function visibleSections(userRoles: readonly Role[]) {
- return { administracion: userRoles.some(r => r === 'administrador' || r === 'director'), usuarios: userRoles.includes('administrador'), cuentas: userRoles.length > 0, notas: userRoles.length > 0, tablero: userRoles.some(r => r === 'administrador' || r === 'director' || r === 'analista') };
+ return { administracion: userRoles.some(r => r === 'administrador' || r === 'director'), usuarios: userRoles.includes('administrador'), cuentas: userRoles.length > 0, notas: userRoles.length > 0, tablero: userRoles.some(r => r === 'administrador' || r === 'director') };
 }
 export function formatDate(value: string | Date) { return new Intl.DateTimeFormat('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Mexico_City' }).format(new Date(value)); }
 export function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map(n => n[0] ?? '').join('').toUpperCase(); }

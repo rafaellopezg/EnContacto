@@ -1859,6 +1859,7 @@ export type Database = {
       }
       hoy_mx: { Args: never; Returns: string }
       mi_organizacion: { Args: never; Returns: string }
+      notas_de_cuenta: { Args: { _id: string }; Returns: string[] }
       puede_editar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
       puede_escribir: {
         Args: { _inserta: boolean; _registro: Json; _tabla: string }

@@ -1,0 +1,23 @@
+import { describe,it,expect } from 'vitest';
+import { saludEsperada, nuevasParaResumen, sinContacto } from '@/lib/tablero';
+import { visibleSections } from '@/lib/contacto';
+import { correoResumen } from '@/lib/resumen';
+const sana={respaldo:true,diasSinInteraccion:0,umbral:30,riesgo:false,decisorSalioSinReemplazo:false,vencidos:false,conocimientoReciente:true,personasConRelacion:2};
+describe('Salud y exposición por cuenta',()=>{
+ it('sin respaldo es rojo',()=>expect(saludEsperada({...sana,respaldo:false})).toBe('rojo'));
+ it('más del doble del umbral es rojo, el doble exacto no',()=>{expect(saludEsperada({...sana,diasSinInteraccion:61})).toBe('rojo');expect(saludEsperada({...sana,diasSinInteraccion:60})).toBe('amarillo')});
+ it('riesgo abierto es rojo',()=>expect(saludEsperada({...sana,riesgo:true})).toBe('rojo'));
+ it('decisor salido sin reemplazo es rojo',()=>expect(saludEsperada({...sana,decisorSalioSinReemplazo:true})).toBe('rojo'));
+ it('más del umbral es amarillo',()=>{expect(saludEsperada({...sana,diasSinInteraccion:31})).toBe('amarillo');expect(saludEsperada({...sana,diasSinInteraccion:30})).toBe('verde')});
+ it('compromisos vencidos son amarillo',()=>expect(saludEsperada({...sana,vencidos:true})).toBe('amarillo'));
+ it('sin conocimiento validado reciente es amarillo',()=>expect(saludEsperada({...sana,conocimientoReciente:false})).toBe('amarillo'));
+ it('menos de dos personas con relación es amarillo',()=>{expect(saludEsperada({...sana,personasConRelacion:1})).toBe('amarillo');expect(saludEsperada(sana)).toBe('verde')});
+ it('sin interacción registrada es rojo',()=>expect(saludEsperada({...sana,diasSinInteraccion:null})).toBe('rojo'));
+ it('solo director y administrador ven tablero',()=>{expect(visibleSections(['director']).tablero).toBe(true);expect(visibleSections(['administrador']).tablero).toBe(true);expect(visibleSections(['analista']).tablero).toBe(false);expect(visibleSections(['ejecutivo']).tablero).toBe(false)});
+ it('contacto exacto en el umbral no es exposición',()=>{expect(sinContacto('2026-10-27','2026-11-26',30)).toBe(false);expect(sinContacto('2026-10-26','2026-11-26',30)).toBe(true)});
+});
+describe('Selección para resumen diario',()=>{
+ it('solo incluye claves que no se han enviado',()=>expect(nuevasParaResumen([{clave:'nueva'},{clave:'enviada'}],['enviada'],true)).toEqual([{clave:'nueva'}]));
+ it('sin razones no envía',()=>expect(nuevasParaResumen([],[],true)).toEqual([]));
+ it('preferencia desactivada excluye todas',()=>expect(nuevasParaResumen([{clave:'nueva'}],[],false)).toEqual([]));
+});
