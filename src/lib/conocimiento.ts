@@ -109,3 +109,4 @@ export function construirRazones(i: RazonesInput): Razon[] {
 const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha');
 export const editarInteraccionSchema = z.object({ id: z.guid(), fecha: fechaIso, tipo: z.enum(tiposInteraccion), que_paso: z.string().trim().max(8000) });
 export const editarCompromisoSchema = z.object({ id: z.guid(), descripcion: z.string().trim().min(2, 'Describe el compromiso').max(500), responsable_id: z.guid(), fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha límite') });
+export const crearCompromisoSchema = z.object({ cuenta_id: z.guid('Elige la cuenta'), descripcion: z.string().trim().min(2, 'Describe el compromiso').max(500), responsable_id: z.guid('Elige el responsable'), fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha límite') });

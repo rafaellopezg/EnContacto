@@ -17,6 +17,7 @@ import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdministracionRouteImport } from './routes/_authenticated/administracion'
 import { Route as AuthenticatedCoberturasRouteImport } from './routes/_authenticated/coberturas'
+import { Route as AuthenticatedCompromisosRouteImport } from './routes/_authenticated/compromisos'
 import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedMiPerfilRouteImport } from './routes/_authenticated/mi-perfil'
@@ -73,6 +74,12 @@ const AuthenticatedCoberturasRoute = AuthenticatedCoberturasRouteImport.update({
   path: '/coberturas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCompromisosRoute =
+  AuthenticatedCompromisosRouteImport.update({
+    id: '/compromisos',
+    path: '/compromisos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedImportarRoute = AuthenticatedImportarRouteImport.update({
   id: '/importar',
   path: '/importar',
@@ -165,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/administracion': typeof AuthenticatedAdministracionRoute
   '/coberturas': typeof AuthenticatedCoberturasRoute
+  '/compromisos': typeof AuthenticatedCompromisosRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
@@ -189,6 +197,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/administracion': typeof AuthenticatedAdministracionRoute
   '/coberturas': typeof AuthenticatedCoberturasRoute
+  '/compromisos': typeof AuthenticatedCompromisosRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
@@ -215,6 +224,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/administracion': typeof AuthenticatedAdministracionRoute
   '/_authenticated/coberturas': typeof AuthenticatedCoberturasRoute
+  '/_authenticated/compromisos': typeof AuthenticatedCompromisosRoute
   '/_authenticated/importar': typeof AuthenticatedImportarRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/mi-perfil': typeof AuthenticatedMiPerfilRoute
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/administracion'
     | '/coberturas'
+    | '/compromisos'
     | '/importar'
     | '/inicio'
     | '/mi-perfil'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/administracion'
     | '/coberturas'
+    | '/compromisos'
     | '/importar'
     | '/inicio'
     | '/mi-perfil'
@@ -290,6 +302,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/administracion'
     | '/_authenticated/coberturas'
+    | '/_authenticated/compromisos'
     | '/_authenticated/importar'
     | '/_authenticated/inicio'
     | '/_authenticated/mi-perfil'
@@ -373,6 +386,13 @@ declare module '@tanstack/react-router' {
       path: '/coberturas'
       fullPath: '/coberturas'
       preLoaderRoute: typeof AuthenticatedCoberturasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/compromisos': {
+      id: '/_authenticated/compromisos'
+      path: '/compromisos'
+      fullPath: '/compromisos'
+      preLoaderRoute: typeof AuthenticatedCompromisosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/importar': {
@@ -486,6 +506,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdministracionRoute: typeof AuthenticatedAdministracionRoute
   AuthenticatedCoberturasRoute: typeof AuthenticatedCoberturasRoute
+  AuthenticatedCompromisosRoute: typeof AuthenticatedCompromisosRoute
   AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedMiPerfilRoute: typeof AuthenticatedMiPerfilRoute
@@ -505,6 +526,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdministracionRoute: AuthenticatedAdministracionRoute,
   AuthenticatedCoberturasRoute: AuthenticatedCoberturasRoute,
+  AuthenticatedCompromisosRoute: AuthenticatedCompromisosRoute,
   AuthenticatedImportarRoute: AuthenticatedImportarRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedMiPerfilRoute: AuthenticatedMiPerfilRoute,

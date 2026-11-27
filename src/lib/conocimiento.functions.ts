@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
-import { editarInteraccionSchema, editarCompromisoSchema, interaccionSchema, notaSchema, tiposNota, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, interaccionSchema, notaSchema, tiposNota, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -177,4 +177,25 @@ export const editarNota = auth({ method: 'POST' }).middleware([requireSupabaseAu
  const { id, ...campos } = data;
  const { data: r, error } = await context.supabase.from('notas').update({ ...campos, contenido: campos.contenido || null, fuente: campos.fuente || null, enlace: campos.enlace || null }).eq('id', id).select('id').maybeSingle();
  if (error) falla(error, 'No se pudo guardar la nota.'); if (!r) throw new Error('Solo analistas, directores o administradores pueden editar notas.'); return { id };
+});
+
+export const crearCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => crearCompromisoSchema.parse(d)).handler(async ({ data, context }) => {
+ if (data.fecha_limite < hoyMx()) throw new Error('La fecha límite no puede ser pasada.');
+ const sb = context.supabase; const { data: org } = await sb.rpc('mi_organizacion');
+ const { data: r, error } = await sb.from('compromisos').insert({ organizacion_id: org as string, cuenta_id: data.cuenta_id, descripcion: data.descripcion, responsable_id: data.responsable_id, fecha_limite: data.fecha_limite, estado: 'pendiente', creado_por: context.userId }).select('id').maybeSingle();
+ if (error) falla(error, 'No se pudo registrar el compromiso.'); if (!r) throw new Error('No tienes permiso para registrar compromisos en esta cuenta.'); return { id: r.id };
+});
+
+export const listCompromisos = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+ const sb = context.supabase; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
+ const [cm, cu, roles] = await Promise.all([
+  sb.from('compromisos').select('id,folio,cuenta_id,descripcion,responsable_id,fecha_limite,estado,creado_por,creado_en,cuentas(nombre,titular_id)').eq('archivado', false).order('fecha_limite'),
+  sb.from('cuentas').select('id,nombre').eq('archivado', false).order('nombre'), rolesDe(sb, context.userId),
+ ]);
+ if (cm.error) throw new Error('No fue posible cargar los compromisos.');
+ const gestor = roles.has('administrador') || roles.has('director');
+ return {
+  compromisos: cm.data.map(c => { const cuenta = c.cuentas as unknown as { nombre: string; titular_id: string } | null; return { id: c.id, folio: c.folio, cuenta_id: c.cuenta_id, cuenta: cuenta?.nombre ?? '—', descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite, creado_en: c.creado_en, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta?.titular_id === context.userId || gestor, puedeEditar: gestor || c.creado_por === context.userId }; }),
+  cuentas: cu.data ?? [],
+ };
 });

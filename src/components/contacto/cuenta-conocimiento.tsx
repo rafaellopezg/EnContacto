@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { conocimientoQuery } from '@/lib/conocimiento.queries';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
-import { EditarInteraccion, EditarCompromiso, type InterEdit, type CompEdit } from './editar-registro';
+import { EditarInteraccion, EditarCompromiso, RegistrarCompromiso, type InterEdit, type CompEdit } from './editar-registro';
 import { cumplirCompromiso, saveTransaccion, savePregunta, responderPregunta } from '@/lib/conocimiento.functions';
 import { compromisoLabel, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
 import { formatDate } from '@/lib/contacto';
@@ -16,6 +16,8 @@ import { hoyMx } from '@/lib/cuentas';
 import { InteraccionDialog, type InteraccionInicial } from './interaccion-dialog';
 import { NotaCard, NotaRapidaDialog } from './notas';
 import { AdjuntosPanel } from './adjuntos-panel';
+import { ordenar, type Orden } from '@/lib/pantallas';
+import { Th } from './orden';
 
 const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const f = (d: string) => formatDate(d.length === 10 ? `${d}T12:00:00` : d);
@@ -38,11 +40,18 @@ export function InteraccionesTab({ cuentaId, personas }: { cuentaId: string; per
 
 export function CompromisosTab({ cuentaId }: { cuentaId: string }) {
  const { data } = useCon(cuentaId); const { data: cat } = useSuspenseQuery(catalogosQuery); const client = useQueryClient(); const cumplir = useServerFn(cumplirCompromiso); const [ed, setEd] = useState<CompEdit | null>(null);
+ const [nuevo, setNuevo] = useState(false); const [orden, setOrden] = useState<Orden>(null);
  if (!data) return <Cargando />;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre]));
- async function go(id: string) { try { await cumplir({ data: { id } }); await Promise.all(['conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Compromiso cumplido.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo.'); } }
- return data.compromisos.length === 0 ? <div className="empty-state"><h2>Sin compromisos</h2><p>Los compromisos se agregan al registrar una interacción.</p></div> :
-  <><div className="table-wrap"><table className="user-table"><thead><tr><th>ID</th><th>Compromiso</th><th>Responsable</th><th>Fecha límite</th><th>Estado</th><th></th></tr></thead><tbody>{data.compromisos.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}</td><td>{user.get(c.responsable_id) ?? '—'}</td><td>{f(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}{(data.permisos.plantilla || c.creado_por === data.yo) && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}</tbody></table></div><EditarCompromiso c={ed} onClose={() => setEd(null)} /></>;
+ async function go(id: string) { try { await cumplir({ data: { id } }); await Promise.all(['conocimiento', 'razones', 'compromisos'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Compromiso cumplido.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo.'); } }
+ const rows = ordenar(data.compromisos, orden, (c, col) => col === 'folio' ? c.folio : col === 'responsable' ? user.get(c.responsable_id) : col === 'estado' ? compromisoLabel[c.estado] : (c as Record<string, unknown>)[col] as string);
+ const p = { orden, setOrden };
+ return <>
+  <div className="tab-actions"><p className="coverage-note">Acuerdos con el cliente, con responsable y fecha límite.</p>{(data.permisos.operar || data.permisos.plantilla) && <Button onClick={() => setNuevo(true)}><Plus />Registrar compromiso</Button>}</div>
+  {data.compromisos.length === 0 ? <div className="empty-state"><h2>Sin compromisos</h2><p>Registra uno aquí o al capturar una interacción.</p></div> :
+  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="folio" label="ID" {...p} /><Th col="descripcion" label="Compromiso" {...p} /><Th col="responsable" label="Responsable" {...p} /><Th col="fecha_limite" label="Fecha límite" {...p} /><Th col="estado" label="Estado" {...p} /><th></th></tr></thead><tbody>{rows.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}</td><td>{user.get(c.responsable_id) ?? '—'}</td><td>{f(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}{(data.permisos.plantilla || c.creado_por === data.yo) && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}</tbody></table></div>}
+  <EditarCompromiso c={ed} onClose={() => setEd(null)} /><RegistrarCompromiso open={nuevo} cuentaId={cuentaId} onClose={() => setNuevo(false)} />
+ </>;
 }
 
 type Tx = { id: string; tipo: string; linea_producto_id: string | null; descripcion: string | null; monto: number; fecha: string; estado: string; razon_id: string | null; por_que_creemos: string | null; que_mas_pudo_pasar: string | null; creado_por: string | null };

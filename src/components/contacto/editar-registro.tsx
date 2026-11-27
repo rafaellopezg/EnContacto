@@ -4,15 +4,15 @@ import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { editarInteraccion, editarCompromiso } from '@/lib/conocimiento.functions';
-import { editarInteraccionSchema, editarCompromisoSchema, interaccionLabel, tiposInteraccion } from '@/lib/conocimiento';
+import { editarInteraccion, editarCompromiso, crearCompromiso } from '@/lib/conocimiento.functions';
+import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, interaccionLabel, tiposInteraccion } from '@/lib/conocimiento';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { hoyMx } from '@/lib/cuentas';
 
 export type InterEdit = { id: string; folio: number; fecha: string; tipo: string; que_paso: string | null };
 export type CompEdit = { id: string; folio: number; descripcion: string; responsable_id: string; fecha_limite: string };
 const diaMx = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date(iso));
-const claves = ['conocimiento', 'razones', 'cuenta', 'cuentas', 'persona'];
+const claves = ['compromisos', 'conocimiento', 'razones', 'cuenta', 'cuentas', 'persona'];
 
 function useGuardar<T>(fn: (a: { data: T }) => Promise<unknown>, ok: string, onClose: () => void) {
  const client = useQueryClient(); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
@@ -55,6 +55,27 @@ function FormComp({ c, onClose }: { c: CompEdit; onClose: () => void }) {
    <label><span className="mini-label">Fecha límite *</span><input type="date" value={fecha} onChange={e => setFecha(e.target.value)} /></label>
    {g.error && <p className="form-error">{g.error}</p>}
    <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" disabled={g.busy}>{g.busy ? 'Guardando…' : 'Guardar cambios'}</Button></div>
+  </form>
+ </>;
+}
+
+export function RegistrarCompromiso({ open, cuentaId, cuentas, onClose }: { open: boolean; cuentaId?: string; cuentas?: { id: string; nombre: string }[]; onClose: () => void }) {
+ return <Dialog open={open} onOpenChange={o => { if (!o) onClose(); }}><DialogContent>{open && <FormNuevo cuentaId={cuentaId} cuentas={cuentas} onClose={onClose} />}</DialogContent></Dialog>;
+}
+function FormNuevo({ cuentaId, cuentas, onClose }: { cuentaId?: string | undefined; cuentas?: { id: string; nombre: string }[] | undefined; onClose: () => void }) {
+ const { data: cat } = useSuspenseQuery(catalogosQuery); const usuarios = cat.usuarios.filter(u => u.activo);
+ const [cuenta, setCuenta] = useState(cuentaId ?? ''); const [descripcion, setDescripcion] = useState(''); const [resp, setResp] = useState(usuarios[0]?.id ?? ''); const [fecha, setFecha] = useState('');
+ const g = useGuardar(useServerFn(crearCompromiso), 'Compromiso registrado.', onClose);
+ function submit(e: FormEvent) { e.preventDefault(); const p = crearCompromisoSchema.safeParse({ cuenta_id: cuenta, descripcion, responsable_id: resp, fecha_limite: fecha }); if (!p.success) { g.setError(p.error.issues[0]?.message ?? 'Revisa los datos.'); return; } if (p.data.fecha_limite < hoyMx()) { g.setError('La fecha límite no puede ser pasada.'); return; } void g.run(p.data); }
+ return <>
+  <DialogHeader><DialogTitle>Registrar compromiso</DialogTitle><DialogDescription>Un acuerdo con el cliente, con responsable y fecha límite.</DialogDescription></DialogHeader>
+  <form className="dialog-form" onSubmit={submit} noValidate>
+   {!cuentaId && <label><span className="mini-label">Cuenta *</span><select value={cuenta} onChange={e => setCuenta(e.target.value)}><option value="">Elige una cuenta</option>{(cuentas ?? []).map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>}
+   <label><span className="mini-label">Qué se acordó *</span><input value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Ej. Enviar propuesta" /></label>
+   <label><span className="mini-label">Responsable *</span><select value={resp} onChange={e => setResp(e.target.value)}>{usuarios.map(u => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></label>
+   <label><span className="mini-label">Fecha límite *</span><input type="date" min={hoyMx()} value={fecha} onChange={e => setFecha(e.target.value)} /></label>
+   {g.error && <p role="alert" className="form-error">{g.error}</p>}
+   <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" disabled={g.busy}>{g.busy ? 'Guardando…' : 'Registrar compromiso'}</Button></div>
   </form>
  </>;
 }

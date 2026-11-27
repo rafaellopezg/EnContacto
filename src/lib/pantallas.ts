@@ -2,7 +2,7 @@
 export const pantallas: Record<string, string> = {
  '/auth': 'P-01', '/invitacion': 'P-02', '/reset-password': 'P-03', '/privacidad': 'P-04',
  '/_authenticated/inicio': 'P-10', '/_authenticated/cuentas/': 'P-20', '/_authenticated/cuentas/nueva': 'P-21', '/_authenticated/cuentas/$cuentaId': 'P-22', '/_authenticated/cuentas/$cuentaId_/editar': 'P-23', '/_authenticated/importar': 'P-24',
- '/_authenticated/personas/': 'P-30', '/_authenticated/personas/nueva': 'P-31', '/_authenticated/personas/$personaId': 'P-32',
+ '/_authenticated/personas/': 'P-30', '/_authenticated/personas/nueva': 'P-31', '/_authenticated/personas/$personaId': 'P-32', '/_authenticated/compromisos': 'P-35',
  '/_authenticated/notas': 'P-40', '/_authenticated/uso-notas': 'P-41', '/_authenticated/tablero': 'P-50',
  '/_authenticated/administracion': 'P-60', '/_authenticated/coberturas': 'P-61', '/_authenticated/usuarios': 'P-62', '/_authenticated/mi-perfil': 'P-70',
 };
