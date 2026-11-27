@@ -27,6 +27,7 @@ import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedCuentasIndexRouteImport } from './routes/_authenticated/cuentas.index'
 import { Route as AuthenticatedCuentasCuentaIdRouteImport } from './routes/_authenticated/cuentas.$cuentaId'
 import { Route as AuthenticatedCuentasNuevaRouteImport } from './routes/_authenticated/cuentas.nueva'
+import { Route as AuthenticatedPersonasIndexRouteImport } from './routes/_authenticated/personas.index'
 import { Route as AuthenticatedPersonasPersonaIdRouteImport } from './routes/_authenticated/personas.$personaId'
 import { Route as AuthenticatedPersonasNuevaRouteImport } from './routes/_authenticated/personas.nueva'
 import { Route as AuthenticatedCuentasCuentaIdEditarRouteImport } from './routes/_authenticated/cuentas.$cuentaId_.editar'
@@ -125,6 +126,12 @@ const AuthenticatedCuentasNuevaRoute =
     path: '/cuentas/nueva',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPersonasIndexRoute =
+  AuthenticatedPersonasIndexRouteImport.update({
+    id: '/personas/',
+    path: '/personas/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPersonasPersonaIdRoute =
   AuthenticatedPersonasPersonaIdRouteImport.update({
     id: '/personas/$personaId',
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
   '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
   '/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/personas/': typeof AuthenticatedPersonasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
@@ -193,6 +201,7 @@ export interface FileRoutesByTo {
   '/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
   '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
   '/cuentas': typeof AuthenticatedCuentasIndexRoute
+  '/personas': typeof AuthenticatedPersonasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
@@ -218,6 +227,7 @@ export interface FileRoutesById {
   '/_authenticated/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
   '/_authenticated/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
   '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
+  '/_authenticated/personas/': typeof AuthenticatedPersonasIndexRoute
   '/_authenticated/cuentas/$cuentaId_/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/personas/$personaId'
     | '/personas/nueva'
     | '/cuentas/'
+    | '/personas/'
     | '/cuentas/$cuentaId/editar'
     | '/api/public/jobs/resumen-diario'
   fileRoutesByTo: FileRoutesByTo
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/personas/$personaId'
     | '/personas/nueva'
     | '/cuentas'
+    | '/personas'
     | '/cuentas/$cuentaId/editar'
     | '/api/public/jobs/resumen-diario'
   id:
@@ -290,6 +302,7 @@ export interface FileRouteTypes {
     | '/_authenticated/personas/$personaId'
     | '/_authenticated/personas/nueva'
     | '/_authenticated/cuentas/'
+    | '/_authenticated/personas/'
     | '/_authenticated/cuentas/$cuentaId_/editar'
     | '/api/public/jobs/resumen-diario'
   fileRoutesById: FileRoutesById
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCuentasNuevaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/personas/': {
+      id: '/_authenticated/personas/'
+      path: '/personas'
+      fullPath: '/personas/'
+      preLoaderRoute: typeof AuthenticatedPersonasIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/personas/$personaId': {
       id: '/_authenticated/personas/$personaId'
       path: '/personas/$personaId'
@@ -478,6 +498,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPersonasPersonaIdRoute: typeof AuthenticatedPersonasPersonaIdRoute
   AuthenticatedPersonasNuevaRoute: typeof AuthenticatedPersonasNuevaRoute
   AuthenticatedCuentasIndexRoute: typeof AuthenticatedCuentasIndexRoute
+  AuthenticatedPersonasIndexRoute: typeof AuthenticatedPersonasIndexRoute
   AuthenticatedCuentasCuentaIdEditarRoute: typeof AuthenticatedCuentasCuentaIdEditarRoute
 }
 
@@ -496,6 +517,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPersonasPersonaIdRoute: AuthenticatedPersonasPersonaIdRoute,
   AuthenticatedPersonasNuevaRoute: AuthenticatedPersonasNuevaRoute,
   AuthenticatedCuentasIndexRoute: AuthenticatedCuentasIndexRoute,
+  AuthenticatedPersonasIndexRoute: AuthenticatedPersonasIndexRoute,
   AuthenticatedCuentasCuentaIdEditarRoute:
     AuthenticatedCuentasCuentaIdEditarRoute,
 }

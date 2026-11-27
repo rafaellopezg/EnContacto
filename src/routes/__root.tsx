@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useMatches,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -11,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "sonner";
+import { NumeroPantalla } from "@/components/contacto/orden";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -140,7 +142,14 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <PantallaPublica />
       <Toaster position="top-right" />
     </QueryClientProvider>
   );
+}
+
+function PantallaPublica() {
+  const matches = useMatches();
+  if (matches.some((m) => m.routeId === "/_authenticated")) return null;
+  return <NumeroPantalla className="fixed top-3 right-4 z-50" />;
 }

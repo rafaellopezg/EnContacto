@@ -46,3 +46,4 @@ use the editor.
 - Dashboard server functions authorize director/admin and query with the caller's RLS client; account exposure never aggregates by employee.
 - Home and daily emails share cargarRazones; service reads scope the portfolio by profile organization, and sent reason keys are independent of viewed keys.
 - Scheduled email routes verify authenticateCronRequest before dynamically loading the privileged client; successful sends alone enter envios_resumen, with daily provider idempotency keys.
+- Screen numbers for documentation live in `pantallas` (src/lib/pantallas.ts), keyed by route id; every new route gets a new, never-reused number.

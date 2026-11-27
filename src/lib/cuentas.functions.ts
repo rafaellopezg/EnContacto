@@ -182,3 +182,14 @@ export const confirmarImportacion = createServerFn({ method: 'POST' }).middlewar
  const omitidas = filas.filter(f => f.duplicado).length;
  return { creadas, omitidas, conError: filas.length - creadas - omitidas, errores };
 });
+
+export const listPersonas = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+ const sb = context.supabase;
+ const [pe, cu] = await Promise.all([
+  sb.from('personas').select('id,nombre,puesto,area,cuenta_id,rol_compra,influencia,postura,estado,correo_laboral,fecha_ultimo_contacto').eq('archivado', false).order('nombre'),
+  sb.from('cuentas').select('id,nombre').eq('archivado', false),
+ ]);
+ if (pe.error || cu.error) throw new Error('No fue posible cargar las personas.');
+ const nombres = new Map(cu.data.map(c => [c.id, c.nombre]));
+ return pe.data.map(p => ({ ...p, cuenta: nombres.get(p.cuenta_id) ?? null }));
+});

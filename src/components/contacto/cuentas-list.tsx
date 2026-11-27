@@ -7,6 +7,8 @@ import { cuentasQuery, catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
 import { formatDate } from '@/lib/contacto';
 import { labels, rangos, salud } from '@/lib/cuentas';
+import { ordenar, type Orden } from '@/lib/pantallas';
+import { Th } from './orden';
 
 export function HealthDot({ value, motivo }: { value: string; motivo?: string | null }) {
  const text = `${labels[value] ?? value}${motivo ? `: ${motivo}` : ''}`;
@@ -17,13 +19,16 @@ export function CuentasList() {
  const { data: cuentas } = useSuspenseQuery(cuentasQuery); const { data: cat } = useSuspenseQuery(catalogosQuery); const { data: me } = useSuspenseQuery(identityQuery);
  const soloEjecutivo = me.roles.every(r => r === 'ejecutivo');
  const [vista, setVista] = useState<'mis' | 'todas'>(soloEjecutivo ? 'mis' : 'todas');
+ const [orden, setOrden] = useState<Orden>(null);
  const [q, setQ] = useState(''); const [show, setShow] = useState(false);
  const [f, setF] = useState({ grupo: '', industria: '', giro: '', zona: '', estado: '', rango: '', salud: '', titular: '', sinRespaldo: false });
  const nombre = useMemo(() => new Map(cat.usuarios.map(u => [u.id, u.nombre])), [cat.usuarios]);
  const industria = useMemo(() => new Map(cat.industrias.map(i => [i.id, i.nombre])), [cat.industrias]);
  const term = q.trim().toLowerCase();
- const rows = cuentas.filter(c => (vista === 'todas' || c.mia) && (!term || c.nombre.toLowerCase().includes(term) || (c.rfc ?? '').toLowerCase().includes(term) || (c.id_erp ?? '').toLowerCase().includes(term))
+ const filtradas = cuentas.filter(c => (vista === 'todas' || c.mia) && (!term || c.nombre.toLowerCase().includes(term) || (c.rfc ?? '').toLowerCase().includes(term) || (c.id_erp ?? '').toLowerCase().includes(term))
   && (!f.grupo || c.grupo_id === f.grupo) && (!f.industria || c.industria_id === f.industria) && (!f.giro || c.giro_id === f.giro) && (!f.zona || c.zona_id === f.zona) && (!f.estado || c.estado === f.estado) && (!f.rango || c.potencial_rango === f.rango) && (!f.salud || c.estado_salud === f.salud) && (!f.titular || c.titular_id === f.titular) && (!f.sinRespaldo || !c.respaldo_id));
+ const rows = ordenar(filtradas, orden, (c, col) => col === 'industria' ? industria.get(c.industria_id ?? '') : col === 'salud' ? ({ rojo: 0, amarillo: 1, verde: 2 } as Record<string, number>)[c.estado_salud] : col === 'titular' ? nombre.get(c.titular_id) : col === 'respaldo' ? (c.respaldo_id ? nombre.get(c.respaldo_id) : null) : col === 'contacto' ? c.fecha_ultimo_contacto : c.nombre);
+ const op = { orden, setOrden };
  const activos = Object.values(f).filter(Boolean).length;
  const set = (k: keyof typeof f, v: string | boolean) => setF({ ...f, [k]: v, ...(k === 'industria' ? { giro: '' } : {}) });
  const puedeCrear = me.roles.some(r => r !== 'ejecutivo'); const puedeImportar = me.roles.some(r => r === 'administrador' || r === 'analista');
@@ -44,7 +49,7 @@ export function CuentasList() {
    {activos > 0 && <Button variant="ghost" onClick={() => setF({ grupo: '', industria: '', giro: '', zona: '', estado: '', rango: '', salud: '', titular: '', sinRespaldo: false })}><X />Limpiar filtros</Button>}
   </div>}
   <div className="user-count">{rows.length} {rows.length === 1 ? 'cuenta' : 'cuentas'}</div>
-  <div className="table-wrap"><table className="user-table"><thead><tr><th>Cuenta</th><th>Industria</th><th>Salud</th><th>Titular</th><th>Respaldo</th><th>Último contacto</th></tr></thead><tbody>
+  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="nombre" label="Cuenta" {...op} /><Th col="industria" label="Industria" {...op} /><Th col="salud" label="Salud" {...op} /><Th col="titular" label="Titular" {...op} /><Th col="respaldo" label="Respaldo" {...op} /><Th col="contacto" label="Último contacto" {...op} /></tr></thead><tbody>
    {rows.map(c => <tr key={c.id}><td><Link to="/cuentas/$cuentaId" params={{ cuentaId: c.id }} className="table-link">{c.nombre}</Link>{!c.mia && soloEjecutivo && <small className="block text-muted-foreground">Solo lectura</small>}</td><td>{industria.get(c.industria_id ?? '') ?? '—'}</td><td><HealthDot value={c.estado_salud} motivo={c.motivo_salud} /></td><td>{nombre.get(c.titular_id) ?? '—'}</td><td>{c.respaldo_id ? nombre.get(c.respaldo_id) : <span className="text-muted-foreground">Sin respaldo</span>}</td><td className="text-muted-foreground">{c.fecha_ultimo_contacto ? formatDate(`${c.fecha_ultimo_contacto}T12:00:00`) : 'Sin registro'}</td></tr>)}
    {rows.length === 0 && <tr><td colSpan={6} className="text-center text-muted-foreground">{vista === 'mis' ? 'No tienes cuentas asignadas con estos criterios.' : 'No se encontraron cuentas.'}</td></tr>}
   </tbody></table></div>
