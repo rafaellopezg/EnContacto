@@ -2,13 +2,13 @@ import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link } from '@tanstack/react-router';
-import { Check, CheckCircle2, Download, ExternalLink, FileUp, Paperclip, Plus, Search, SlidersHorizontal, Upload, X } from 'lucide-react';
+import { Check, CheckCircle2, Download, ExternalLink, FileUp, Paperclip, Pencil, Plus, Search, SlidersHorizontal, Upload, X } from 'lucide-react';
 import { ordenar, type Orden } from '@/lib/pantallas';
 import { Th } from './orden';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { crearNota, validarNota, setRiesgo, addAdjunto } from '@/lib/conocimiento.functions';
+import { crearNota, editarNota, validarNota, setRiesgo, addAdjunto } from '@/lib/conocimiento.functions';
 import { notaSchema, tiposNota, tipoNotaLabel, validacionNota, estadosRiesgo, riesgoLabel } from '@/lib/conocimiento';
 import { catalogosQuery, cuentasQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
@@ -61,8 +61,27 @@ export function NotaRapidaDialog({ open, onClose, cuentaId, personaId, nombre }:
  return <Dialog open={open} onOpenChange={o => { if (!o) onClose(); }}><DialogContent><DialogHeader><DialogTitle>Nota rápida</DialogTitle><DialogDescription>Queda ligada a {nombre}. Por ejemplo: un criterio, un cambio de persona o cómo compra.</DialogDescription></DialogHeader>{open && <NotaForm rapida fijos={{ cuentas: cuentaId ? [cuentaId] : [], personas: personaId ? [personaId] : [] }} onSaved={onClose} />}</DialogContent></Dialog>;
 }
 
-export function NotaCard({ n, hoy, puedeRiesgo, org, nombres }: { n: NotaVista; hoy: string; puedeRiesgo: boolean; org: string; nombres?: string[] }) {
- const client = useQueryClient(); const validar = useServerFn(validarNota); const riesgo = useServerFn(setRiesgo); const [adj, setAdj] = useState(false);
+function EditarNota({ n, onDone }: { n: NotaVista; onDone: () => void }) {
+ const client = useQueryClient(); const save = useServerFn(editarNota);
+ const [tipo, setTipo] = useState<string>(n.tipo); const [titulo, setTitulo] = useState(n.titulo); const [contenido, setContenido] = useState(n.contenido ?? ''); const [fuente, setFuente] = useState(n.fuente ?? ''); const [enlace, setEnlace] = useState(n.enlace ?? '');
+ const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+ async function submit(e: FormEvent) {
+  e.preventDefault(); setError(''); setBusy(true);
+  try { await save({ data: { id: n.id, tipo: tipo as never, titulo, contenido, fuente, enlace } }); await Promise.all(['notas', 'conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Nota actualizada.'); onDone(); }
+  catch (e) { const m = e instanceof Error ? e.message : 'No se pudo guardar.'; setError(m.startsWith('[') ? 'Revisa los datos: título de al menos 2 letras y enlace con http:// o https://.' : m); } finally { setBusy(false); }
+ }
+ return <form className="dialog-form" onSubmit={submit} noValidate>
+  <div className="form-grid-2"><label><span className="mini-label">Tipo *</span><select value={tipo} onChange={e => setTipo(e.target.value)}>{tiposNota.map(t => <option key={t} value={t}>{tipoNotaLabel[t]}</option>)}</select></label><label><span className="mini-label">Título *</span><input value={titulo} onChange={e => setTitulo(e.target.value)} autoFocus /></label></div>
+  <label><span className="mini-label">Contenido</span><textarea rows={5} value={contenido} onChange={e => setContenido(e.target.value)} /></label>
+  <div className="form-grid-2"><label><span className="mini-label">Fuente</span><input value={fuente} onChange={e => setFuente(e.target.value)} /></label><label><span className="mini-label">Enlace</span><input value={enlace} onChange={e => setEnlace(e.target.value)} placeholder="https://" /></label></div>
+  {error && <p role="alert" className="form-error">{error}</p>}
+  <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onDone}>Cancelar</Button><Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</Button></div>
+ </form>;
+}
+
+export function NotaCard({ n, hoy, puedeRiesgo, org, nombres, puedeEditar = false }: { n: NotaVista; hoy: string; puedeRiesgo: boolean; org: string; nombres?: string[]; puedeEditar?: boolean }) {
+ const client = useQueryClient(); const validar = useServerFn(validarNota); const riesgo = useServerFn(setRiesgo); const [adj, setAdj] = useState(false); const [editando, setEditando] = useState(false);
+ if (editando) return <EditarNota n={n} onDone={() => setEditando(false)} />;
  const v = validacionNota(n.tipo, n.fecha_ultima_validacion, hoy);
  const refrescar = () => Promise.all(['notas', 'conocimiento'].map(k => client.invalidateQueries({ queryKey: [k] })));
  async function vigente() { try { await validar({ data: { id: n.id } }); await refrescar(); toast.success('Marcada como vigente.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo validar.'); } }
@@ -77,6 +96,7 @@ export function NotaCard({ n, hoy, puedeRiesgo, org, nombres }: { n: NotaVista; 
    {v && <Button size="sm" variant="outline" onClick={vigente}><CheckCircle2 />Sigue vigente</Button>}
    {n.tipo === 'riesgo' && <select aria-label="Estado del riesgo" value={n.estado_riesgo ?? 'abierto'} disabled={!puedeRiesgo} onChange={e => cambiarRiesgo(e.target.value)} className="risk-select">{estadosRiesgo.map(s => <option key={s} value={s}>{riesgoLabel[s]}</option>)}</select>}
    <Button size="sm" variant="ghost" onClick={() => setAdj(!adj)} aria-expanded={adj}><Paperclip />Adjuntos</Button>
+   {puedeEditar && <Button size="sm" variant="outline" onClick={() => setEditando(true)}><Pencil />Editar</Button>}
   </footer>
   {adj && <AdjuntosPanel tipo="notas" id={n.id} org={org} carpeta="notas" puedeAgregar={puedeRiesgo} />}
  </article>;
@@ -162,6 +182,6 @@ export function NotasPage() {
   </tbody></table></div>
   <Dialog open={nueva} onOpenChange={setNueva}><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Nueva nota</DialogTitle><DialogDescription>Liga la nota a industrias, cuentas o personas.</DialogDescription></DialogHeader>{nueva && <NotaForm personasOpc={data.personas} onSaved={() => setNueva(false)} />}</DialogContent></Dialog>
   <ImportarNotasDialog open={importar} onClose={() => setImportar(false)} industrias={cat.industrias} cuentas={cuentas.map(c => ({ id: c.id, nombre: c.nombre }))} />
-  <Dialog open={!!sel} onOpenChange={o => { if (!o) setAbierta(null); }}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle className="sr-only">Nota</DialogTitle><DialogDescription className="sr-only">Detalle de la nota</DialogDescription></DialogHeader>{sel && <NotaCard n={sel} hoy={data.hoy} org={identity.profile.organizacion_id} puedeRiesgo={analista || sel.creado_por === identity.profile.id} nombres={nombresDe(sel)} />}</DialogContent></Dialog>
+  <Dialog open={!!sel} onOpenChange={o => { if (!o) setAbierta(null); }}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle className="sr-only">Nota</DialogTitle><DialogDescription className="sr-only">Detalle de la nota</DialogDescription></DialogHeader>{sel && <NotaCard n={sel} hoy={data.hoy} org={identity.profile.organizacion_id} puedeRiesgo={analista || sel.creado_por === identity.profile.id} nombres={nombresDe(sel)} puedeEditar={data.puedeCrear} />}</DialogContent></Dialog>
  </>;
 }

@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
-import { interaccionSchema, notaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { interaccionSchema, notaSchema, tiposNota, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -157,4 +157,11 @@ export const addAdjunto = auth({ method: 'POST' }).middleware([requireSupabaseAu
  const sb = context.supabase; const { data: org } = await sb.rpc('mi_organizacion');
  const { error } = await sb.from('adjuntos').insert({ ...data, enlace: data.enlace || null, fuente: data.fuente || null, organizacion_id: org as string, creado_por: context.userId });
  if (error) falla(error, 'No se pudo guardar el adjunto.'); return { ok: true };
+});
+
+const editarNotaSchema = z.object({ id: z.guid(), tipo: z.enum(tiposNota), titulo: z.string().trim().min(2, 'Escribe un título').max(200), contenido: z.string().trim().max(8000), fuente: z.string().trim().max(200), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]) });
+export const editarNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => editarNotaSchema.parse(d)).handler(async ({ data, context }) => {
+ const { id, ...campos } = data;
+ const { data: r, error } = await context.supabase.from('notas').update({ ...campos, contenido: campos.contenido || null, fuente: campos.fuente || null, enlace: campos.enlace || null }).eq('id', id).select('id').maybeSingle();
+ if (error) falla(error, 'No se pudo guardar la nota.'); if (!r) throw new Error('Solo analistas, directores o administradores pueden editar notas.'); return { id };
 });
