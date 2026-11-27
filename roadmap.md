@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Explicar alta de otra empresa: no existe opción en la app; Grupo Albor y Nexo del Valle ya están disponibles para pruebas con usuarios separados.
 - [x] Esquema completo, permisos por organización, datos ficticios y Storage privado.
 - [x] Acceso por invitación, recuperación y aceptación con contraseña implementados.
 - [x] Navegación por rol, Inicio vacío, Usuarios y Mi perfil; acceso y perfil verificados con sesión real.
