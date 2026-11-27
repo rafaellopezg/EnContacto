@@ -396,6 +396,55 @@ export type Database = {
           },
         ]
       }
+      envios_resumen: {
+        Row: {
+          claves: string[]
+          fecha: string
+          id: string
+          organizacion_id: string
+          perfil_id: string
+          razones: number
+        }
+        Insert: {
+          claves?: string[]
+          fecha?: string
+          id?: string
+          organizacion_id: string
+          perfil_id: string
+          razones: number
+        }
+        Update: {
+          claves?: string[]
+          fecha?: string
+          id?: string
+          organizacion_id?: string
+          perfil_id?: string
+          razones?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "envios_resumen_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "envios_resumen_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "envios_resumen_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       estados_mx: {
         Row: {
           actualizado_en: string
@@ -1787,6 +1836,10 @@ export type Database = {
     }
     Functions: {
       actualizar_vencidos: { Args: never; Returns: undefined }
+      calcular_salud: {
+        Args: { _dias: number; _id: string; _respaldo: string }
+        Returns: Record<string, unknown>
+      }
       confirmar_password: { Args: never; Returns: undefined }
       crear_nota: { Args: { _datos: Json }; Returns: string }
       cuenta_de_registro: {
@@ -1812,6 +1865,8 @@ export type Database = {
         Returns: boolean
       }
       puede_operar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
+      recalcular_salud: { Args: { _cuenta: string }; Returns: undefined }
+      recalcular_salud_todas: { Args: never; Returns: undefined }
       registrar_interaccion: { Args: { _datos: Json }; Returns: string }
       tiene_rol: { Args: { _rol: string }; Returns: boolean }
       usar_nota: {
