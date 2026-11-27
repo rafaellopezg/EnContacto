@@ -11,7 +11,7 @@ export const Route = createFileRoute('/api/public/jobs/resumen-diario')({
   const { supabaseAdmin: sb } = await import('@/integrations/supabase/client.server');
   const { cargarRazones } = await import('@/lib/razones.server');
   const { nuevasParaResumen } = await import('@/lib/tablero');
-  const { correoResumen } = await import('@/lib/resumen');
+  const { enviarResumen } = await import('@/lib/resend.server');
   const { hoyMx } = await import('@/lib/cuentas');
   const hoy = hoyMx();
   const { data: roles, error: roleError } = await sb.from('usuario_roles').select('perfil_id').eq('rol','ejecutivo').eq('archivado',false);
@@ -28,8 +28,7 @@ export const Route = createFileRoute('/api/public/jobs/resumen-diario')({
     const { razones } = await cargarRazones(sb,p.id);
     const nuevas = nuevasParaResumen(razones,logs.flatMap(l=>l.claves),true);
     if (!nuevas.length) return {enviado:false};
-    const response = await fetch('https://api.resend.com/emails', { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`,'Idempotency-Key':`contacto-resumen-${p.id}-${hoy}`}, body:JSON.stringify({from,to:[p.correo],subject:'Contacto · Tus razones para contactar hoy',html:correoResumen(p.nombre,nuevas,'https://project--a9b4c6db-3b77-4061-a6be-02eb0ee74643.lovable.app')}) });
-    if (!response.ok) { const errorBody=await response.text(); console.error(`Resend [${response.status}]: ${errorBody}`); throw new Error(`Resend [${response.status}]: ${errorBody}`); }
+    await enviarResumen({ correo: p.correo, nombre: p.nombre, razones: nuevas, origen: new URL(request.url).origin, idempotencia: `contacto-resumen-${p.id}-${hoy}` });
     const { error: saveError } = await sb.from('envios_resumen').insert({organizacion_id:p.organizacion_id,perfil_id:p.id,razones:nuevas.length,claves:nuevas.map(r=>r.clave)});
     if (saveError) throw new Error('Correo aceptado, pero no se pudo registrar el envío.');
     return {enviado:true};

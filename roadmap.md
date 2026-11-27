@@ -8,5 +8,8 @@
 - [x] Revisión profunda completada: advierte invitaciones administrativas sin restricción de dominio y reasignación de titulares por analistas; la advertencia de consultas dinámicas corresponde a una versión anterior y ya está corregida.
 - [x] Cuentas y personas: lista Mis/Todas con filtros, alta/edición, ficha con pestañas, ficha de persona con "Quién la conoce", coberturas e importación con vista previa; las 5 verificaciones pedidas pasaron.
 - [x] Captura de conocimiento: Razones para contactar, Registrar interacción (con nota de voz), compromisos, expediente, notas, uso de notas, bitácora y adjuntos; las 6 verificaciones pasaron.
-- [ ] Tablero de exposición por cuenta, salud automática y resumen diario con Resend; verificar cinco casos.
-- [ ] Usar rafael@strata.mx como remitente verificado; clave de Resend guardada.
+- [x] Tablero por cuenta, salud automática, filtros, acciones y aislamiento verificados; 34 pruebas pasan.
+- [x] Resumen diario preparado y programado a las 7:30 México; petición autorizada sin destinatarios devuelve cero envíos; petición no autorizada bloqueada.
+- [ ] Verificar strata.mx en Resend: el envío con rafael@strata.mx fue rechazado (403, dominio no verificado); depende de Rafael.
+- [ ] Reintentar prueba a rafael@strata.mx tras verificar strata.mx; no se cambiaron roles ni preferencias.
+- [ ] Confirmar primera ejecución real a las 7:30: requiere publicar y un ejecutivo con correo real, resumen activado y dominio verificado.
