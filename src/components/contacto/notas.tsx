@@ -64,16 +64,20 @@ export function NotaRapidaDialog({ open, onClose, cuentaId, personaId, nombre }:
 function EditarNota({ n, onDone }: { n: NotaVista; onDone: () => void }) {
  const client = useQueryClient(); const save = useServerFn(editarNota);
  const [tipo, setTipo] = useState<string>(n.tipo); const [titulo, setTitulo] = useState(n.titulo); const [contenido, setContenido] = useState(n.contenido ?? ''); const [fuente, setFuente] = useState(n.fuente ?? ''); const [enlace, setEnlace] = useState(n.enlace ?? '');
+ const { data: cat } = useSuspenseQuery(catalogosQuery); const { data: cuentas = [] } = useQuery(cuentasQuery); const { data: nd } = useQuery(notasQuery);
+ const [ind, setInd] = useState<string[]>(n.industrias ?? []); const [cts, setCts] = useState<string[]>(n.cuentas ?? []); const [per, setPer] = useState<string[]>(n.personas ?? []);
+ const nombreCuenta = new Map(cuentas.map(c => [c.id, c.nombre]));
  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
  async function submit(e: FormEvent) {
   e.preventDefault(); setError(''); setBusy(true);
-  try { await save({ data: { id: n.id, tipo: tipo as never, titulo, contenido, fuente, enlace } }); await Promise.all(['notas', 'conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Nota actualizada.'); onDone(); }
+  try { await save({ data: { id: n.id, tipo: tipo as never, titulo, contenido, fuente, enlace, industrias: ind, cuentas: cts, personas: per } }); await Promise.all(['notas', 'conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Nota actualizada.'); onDone(); }
   catch (e) { const m = e instanceof Error ? e.message : 'No se pudo guardar.'; setError(m.startsWith('[') ? 'Revisa los datos: título de al menos 2 letras y enlace con http:// o https://.' : m); } finally { setBusy(false); }
  }
  return <form className="dialog-form" onSubmit={submit} noValidate>
   <div className="form-grid-2"><label><span className="mini-label">Tipo *</span><select value={tipo} onChange={e => setTipo(e.target.value)}>{tiposNota.map(t => <option key={t} value={t}>{tipoNotaLabel[t]}</option>)}</select></label><label><span className="mini-label">Título *</span><input value={titulo} onChange={e => setTitulo(e.target.value)} autoFocus /></label></div>
   <label><span className="mini-label">Contenido</span><textarea rows={5} value={contenido} onChange={e => setContenido(e.target.value)} /></label>
   <div className="form-grid-2"><label><span className="mini-label">Fuente</span><input value={fuente} onChange={e => setFuente(e.target.value)} /></label><label><span className="mini-label">Enlace</span><input value={enlace} onChange={e => setEnlace(e.target.value)} placeholder="https://" /></label></div>
+  <div className="form-grid-3"><Picker label="Industrias" opciones={cat.industrias} valor={ind} onChange={setInd} /><Picker label="Cuentas" opciones={cuentas.map(c => ({ id: c.id, nombre: c.nombre }))} valor={cts} onChange={setCts} /><Picker label="Personas" opciones={(nd?.personas ?? []).map(p => ({ id: p.id, nombre: p.nombre, extra: nombreCuenta.get(p.cuenta_id) }))} valor={per} onChange={setPer} /></div>
   {error && <p role="alert" className="form-error">{error}</p>}
   <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onDone}>Cancelar</Button><Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</Button></div>
  </form>;

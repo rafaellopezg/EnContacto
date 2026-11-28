@@ -172,11 +172,24 @@ export const addAdjunto = auth({ method: 'POST' }).middleware([requireSupabaseAu
  if (error) falla(error, 'No se pudo guardar el adjunto.'); return { ok: true };
 });
 
-const editarNotaSchema = z.object({ id: z.guid(), tipo: z.enum(tiposNota), titulo: z.string().trim().min(2, 'Escribe un título').max(200), contenido: z.string().trim().max(8000), fuente: z.string().trim().max(200), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]) });
+const editarNotaSchema = z.object({ id: z.guid(), tipo: z.enum(tiposNota), titulo: z.string().trim().min(2, 'Escribe un título').max(200), contenido: z.string().trim().max(8000), fuente: z.string().trim().max(200), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]), industrias: z.array(z.guid()).max(50), cuentas: z.array(z.guid()).max(200), personas: z.array(z.guid()).max(200) });
 export const editarNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => editarNotaSchema.parse(d)).handler(async ({ data, context }) => {
- const { id, ...campos } = data;
- const { data: r, error } = await context.supabase.from('notas').update({ ...campos, contenido: campos.contenido || null, fuente: campos.fuente || null, enlace: campos.enlace || null }).eq('id', id).select('id').maybeSingle();
- if (error) falla(error, 'No se pudo guardar la nota.'); if (!r) throw new Error('Solo analistas, directores o administradores pueden editar notas.'); return { id };
+ const { id, industrias, cuentas, personas, ...campos } = data; const sb = context.supabase;
+ const { data: r, error } = await sb.from('notas').update({ ...campos, contenido: campos.contenido || null, fuente: campos.fuente || null, enlace: campos.enlace || null }).eq('id', id).select('id').maybeSingle();
+ if (error) falla(error, 'No se pudo guardar la nota.'); if (!r) throw new Error('Solo analistas, directores o administradores pueden editar notas.');
+ const { data: org } = await sb.rpc('mi_organizacion');
+ const vinculos = [['nota_industrias', 'industria_id', industrias], ['nota_cuentas', 'cuenta_id', cuentas], ['nota_personas', 'persona_id', personas]] as const;
+ for (const [tabla, col, ids] of vinculos) {
+  const { data: rows, error: e1 } = await sb.from(tabla).select(`id,archivado,${col}`).eq('nota_id', id); if (e1) falla(e1, 'No se pudieron actualizar los vínculos.');
+  const actuales = (rows ?? []) as unknown as ({ id: string; archivado: boolean } & Record<string, string | boolean>)[]; const quiero = new Set(ids);
+  const archivar = actuales.filter(x => !x.archivado && !quiero.has(x[col] as string)).map(x => x.id);
+  const reactivar = actuales.filter(x => x.archivado && quiero.has(x[col] as string)).map(x => x.id);
+  const existentes = new Set(actuales.map(x => x[col] as string)); const nuevos = ids.filter(v => !existentes.has(v));
+  if (archivar.length) { const { error: e } = await sb.from(tabla).update({ archivado: true }).in('id', archivar); if (e) falla(e, 'No se pudieron actualizar los vínculos.'); }
+  if (reactivar.length) { const { error: e } = await sb.from(tabla).update({ archivado: false }).in('id', reactivar); if (e) falla(e, 'No se pudieron actualizar los vínculos.'); }
+  if (nuevos.length) { const { error: e } = await sb.from(tabla).insert(nuevos.map(v => ({ nota_id: id, organizacion_id: org as string, creado_por: context.userId, [col]: v })) as never); if (e) falla(e, 'No se pudieron actualizar los vínculos.'); }
+ }
+ return { id };
 });
 
 export const crearCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => crearCompromisoSchema.parse(d)).handler(async ({ data, context }) => {
