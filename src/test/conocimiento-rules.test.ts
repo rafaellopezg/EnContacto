@@ -1,11 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { estadoCompromiso, errorTransaccion, construirRazones, proximoCumple, validacionNota, interaccionSchema, notaSchema, type RazonesInput } from '@/lib/conocimiento';
+import { estadoCompromiso, diasParaFechaLimite, errorTransaccion, construirRazones, proximoCumple, validacionNota, interaccionSchema, notaSchema, type RazonesInput } from '@/lib/conocimiento';
+import { ordenar } from '@/lib/pantallas';
 const C1 = '10000000-0000-4000-8000-0000000000c1', C2 = '10000000-0000-4000-8000-0000000000c2', IND = '20000000-0000-4000-8000-000000000001', P1 = '30000000-0000-4000-8000-000000000001', N1 = '40000000-0000-4000-8000-000000000001', R = '50000000-0000-4000-8000-000000000001';
 const persona = (o: Partial<RazonesInput['personas'][number]> = {}) => ({ id: P1, nombre: 'Ana Ruiz', cuenta_id: C1, estado: 'activa', fecha_ultimo_contacto: '2026-11-20', dia_nacimiento: null, mes_nacimiento: null, influencia: 'alta', actualizado_en: '2026-01-01T00:00:00Z', ...o });
 const base = (o: Partial<RazonesInput> = {}): RazonesInput => ({ hoy: '2026-11-26', cuentas: [{ id: C1, nombre: 'Uno', industria_id: IND, dias_sin_contacto: 30 }, { id: C2, nombre: 'Dos', industria_id: IND, dias_sin_contacto: 30 }], personas: [persona()], notas: [], compromisos: [], notasAtendidas: [], vistas: [], ...o });
 
 describe('Compromisos', () => {
  it('pasa a vencido solo al superar la fecha límite', () => { expect(estadoCompromiso('pendiente', '2026-11-26', '2026-11-26')).toBe('pendiente'); expect(estadoCompromiso('pendiente', '2026-11-25', '2026-11-26')).toBe('vencido'); expect(estadoCompromiso('cumplido', '2026-11-01', '2026-11-26')).toBe('cumplido'); });
+ it('los días para la fecha límite son negativos cuando la fecha ya pasó', () => {
+  expect(diasParaFechaLimite('2026-12-03', '2026-11-26')).toBe(7);
+  expect(diasParaFechaLimite('2026-11-26', '2026-11-26')).toBe(0);
+  expect(diasParaFechaLimite('2026-11-20', '2026-11-26')).toBe(-6);
+ });
+ it('ordena los días para la fecha límite numéricamente en ambos sentidos', () => {
+  const cm = [{ id: 'vencido', f: '2026-11-20' }, { id: 'hoy', f: '2026-11-26' }, { id: 'lejos', f: '2026-12-03' }];
+  const valor = (c: typeof cm[number]) => diasParaFechaLimite(c.f, '2026-11-26');
+  expect(ordenar(cm, { col: 'dias', dir: 'asc' }, valor).map(c => c.id)).toEqual(['vencido', 'hoy', 'lejos']);
+  expect(ordenar(cm, { col: 'dias', dir: 'desc' }, valor).map(c => c.id)).toEqual(['lejos', 'hoy', 'vencido']);
+ });
 });
 describe('Transacciones', () => {
  it('no permite marcar perdida o ganada sin razón', () => { expect(errorTransaccion('cotizada', 'perdida', null)).toMatch(/razón/); expect(errorTransaccion('cotizada', 'ganada', null)).toMatch(/razón/); expect(errorTransaccion('cotizada', 'perdida', R)).toBeNull(); });

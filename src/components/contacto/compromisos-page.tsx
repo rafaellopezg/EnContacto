@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { compromisosQuery } from '@/lib/conocimiento.queries';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { cumplirCompromiso } from '@/lib/conocimiento.functions';
-import { compromisoLabel } from '@/lib/conocimiento';
+import { compromisoLabel, diasParaFechaLimite } from '@/lib/conocimiento';
 import { formatDate } from '@/lib/contacto';
+import { hoyMx } from '@/lib/cuentas';
 import { ordenar, type Orden } from '@/lib/pantallas';
 import { Th } from './orden';
 import { EditarCompromiso, RegistrarCompromiso, type CompEdit } from './editar-registro';
@@ -30,7 +31,8 @@ export function CompromisosPage() {
  const filtrados = data.compromisos.filter(c => (!t || [c.descripcion, c.cuenta, `c-${c.folio}`, user.get(c.responsable_id)].some(v => (v ?? '').toLowerCase().includes(t)))
   && (!f.cuenta || c.cuenta_id === f.cuenta) && (!f.responsable || c.responsable_id === f.responsable) && (!f.estado || c.estado === f.estado)
   && (!f.desde || c.fecha_limite >= f.desde) && (!f.hasta || c.fecha_limite <= f.hasta));
- const rows = ordenar(filtrados, orden, (c, col) => col === 'folio' ? c.folio : col === 'responsable' ? user.get(c.responsable_id) : col === 'estado' ? compromisoLabel[c.estado] : (c as Record<string, unknown>)[col] as string);
+ const hoy = hoyMx();
+ const rows = ordenar(filtrados, orden, (c, col) => col === 'folio' ? c.folio : col === 'responsable' ? user.get(c.responsable_id) : col === 'estado' ? compromisoLabel[c.estado] : col === 'dias' ? diasParaFechaLimite(c.fecha_limite, hoy) : (c as Record<string, unknown>)[col] as string);
  const p = { orden, setOrden };
  async function go(id: string) { try { await cumplir({ data: { id } }); await Promise.all(['compromisos', 'conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Compromiso cumplido.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo.'); } }
  return <>
@@ -44,9 +46,9 @@ export function CompromisosPage() {
    <div><label className="mini-label" htmlFor="f-hasta">Fecha límite hasta</label><input id="f-hasta" type="date" className="filter-select w-full" value={f.hasta} onChange={e => set('hasta', e.target.value)} /></div>
    {activos > 0 && <Button variant="ghost" onClick={() => setF(vacios)}><X />Limpiar filtros</Button>}
   </div>}
-  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="folio" label="ID" {...p} /><Th col="descripcion" label="Compromiso" {...p} /><Th col="cuenta" label="Cuenta" {...p} /><Th col="responsable" label="Responsable" {...p} /><Th col="fecha_limite" label="Fecha límite" {...p} /><Th col="estado" label="Estado" {...p} /><th></th></tr></thead><tbody>
-   {rows.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}</td><td><Link to="/cuentas/$cuentaId" params={{ cuentaId: c.cuenta_id }} className="table-link">{c.cuenta}</Link></td><td>{user.get(c.responsable_id) ?? '—'}</td><td className={c.estado === 'vencido' ? 'text-destructive' : ''}>{fecha(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right whitespace-nowrap">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}{c.puedeEditar && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}
-   {rows.length === 0 && <tr><td colSpan={7} className="text-center text-muted-foreground">No se encontraron compromisos.</td></tr>}
+  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="folio" label="ID" {...p} /><Th col="descripcion" label="Compromiso" {...p} /><Th col="cuenta" label="Cuenta" {...p} /><Th col="responsable" label="Responsable" {...p} /><Th col="fecha_limite" label="Fecha límite" {...p} /><Th col="dias" label="Días para la fecha límite" {...p} /><Th col="estado" label="Estado" {...p} /><th></th></tr></thead><tbody>
+   {rows.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}</td><td><Link to="/cuentas/$cuentaId" params={{ cuentaId: c.cuenta_id }} className="table-link">{c.cuenta}</Link></td><td>{user.get(c.responsable_id) ?? '—'}</td><td className={c.estado === 'vencido' ? 'text-destructive' : ''}>{fecha(c.fecha_limite)}</td><td className={`tabular-nums ${c.estado === 'vencido' ? 'text-destructive' : ''}`}>{diasParaFechaLimite(c.fecha_limite, hoy)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right whitespace-nowrap">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}{c.puedeEditar && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}
+   {rows.length === 0 && <tr><td colSpan={8} className="text-center text-muted-foreground">No se encontraron compromisos.</td></tr>}
   </tbody></table></div>
   <EditarCompromiso c={ed} onClose={() => setEd(null)} /><RegistrarCompromiso open={nuevo} cuentas={data.cuentas} onClose={() => setNuevo(false)} />
  </>;

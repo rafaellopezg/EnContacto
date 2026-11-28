@@ -17,6 +17,9 @@ const dia = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7))
 export const diasEntre = (desde: string, hasta: string) => Math.round((dia(hasta) - dia(desde)) / 86_400_000);
 export const sumarDias = (f: string, n: number) => new Date(dia(f) + n * 86_400_000).toISOString().slice(0, 10);
 
+/** Días que faltan para la fecha límite; negativos cuando la fecha ya quedó atrás. */
+export const diasParaFechaLimite = (fechaLimite: string, hoy: string = hoyLocal()) => diasEntre(hoy, fechaLimite);
+
 /** Un compromiso pendiente pasa a vencido solo cuando hoy ya es posterior a su fecha límite. */
 export function estadoCompromiso(estado: string, fechaLimite: string, hoy: string) { return estado === 'pendiente' && fechaLimite < hoy ? 'vencido' : estado; }
 
