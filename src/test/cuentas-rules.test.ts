@@ -1,9 +1,26 @@
 import { describe, it, expect } from 'vitest';
-import { cuentaSchema, personaSchema, coberturaSchema, coberturaVigente, esMiCuenta, validarImportacion, filasAGuardar, type ImportContext } from '@/lib/cuentas';
+import { cuentaSchema, personaSchema, coberturaSchema, coberturaVigente, esMiCuenta, validarImportacion, filasAGuardar, diasDesdeContacto, hoyMx, type ImportContext } from '@/lib/cuentas';
+import { ordenar } from '@/lib/pantallas';
 const A = '10000000-0000-4000-8000-00000000000a', B = '10000000-0000-4000-8000-00000000000b', C = '10000000-0000-4000-8000-00000000000c', IND = '20000000-0000-4000-8000-000000000001';
 const base = { nombre: 'Cuenta Prueba', industria_id: IND, titular_id: A };
 const ctx: ImportContext = { cuentas: [{ id: C, nombre: 'Existente SA', rfc: 'EXI010101AA1', id_erp: 'E-1' }], correosPersonas: ['ana@cliente.com'], industrias: [{ id: IND, nombre: 'Manufactura' }], giros: [{ id: B, nombre: 'Autopartes', industria_id: IND }, { id: C, nombre: 'Software', industria_id: '20000000-0000-4000-8000-000000000002' }], grupos: [], zonas: [], usuarios: [{ id: A, correo: 'titular@empresa.com' }] };
 describe('Cuentas', () => {
+ it('calcula los días desde el último contacto hasta hoy en México', () => {
+  const hoy = hoyMx(new Date('2026-11-29T02:00:00Z'));
+  expect(hoy).toBe('2026-11-28');
+  expect(diasDesdeContacto('2026-11-18', hoy)).toBe(10);
+  expect(diasDesdeContacto('2026-11-28', hoy)).toBe(0);
+  expect(diasDesdeContacto('2026-10-31', hoy)).toBe(28);
+ });
+ it('no inventa días cuando no existe último contacto', () => {
+  expect(diasDesdeContacto(null, '2026-11-28')).toBeNull();
+ });
+ it('ordena los días numéricamente en ambos sentidos, con las cuentas sin contacto al final', () => {
+  const cuentas = [{ id: 'diez', fecha: '2026-11-18' }, { id: 'dos', fecha: '2026-11-26' }, { id: 'sin', fecha: null }];
+  const valor = (c: typeof cuentas[number]) => diasDesdeContacto(c.fecha, '2026-11-28');
+  expect(ordenar(cuentas, { col: 'diasContacto', dir: 'asc' }, valor).map(c => c.id)).toEqual(['dos', 'diez', 'sin']);
+  expect(ordenar(cuentas, { col: 'diasContacto', dir: 'desc' }, valor).map(c => c.id)).toEqual(['diez', 'dos', 'sin']);
+ });
  it('rechaza respaldo igual al titular', () => { expect(cuentaSchema.safeParse({ ...base, respaldo_id: A }).success).toBe(false); expect(cuentaSchema.safeParse({ ...base, respaldo_id: B }).success).toBe(true); });
  it('valida RFC SAT de 12 o 13 caracteres y lo pasa a mayúsculas', () => { expect(cuentaSchema.safeParse({ ...base, rfc: 'ABC12345' }).success).toBe(false); const r = cuentaSchema.parse({ ...base, rfc: 'abc010101ab1' }); expect(r.rfc).toBe('ABC010101AB1'); expect(cuentaSchema.safeParse({ ...base, rfc: 'ABCD010101AB1' }).success).toBe(true); });
  it('exige nombre, industria y titular; días sin contacto por defecto 30', () => { expect(cuentaSchema.safeParse({ nombre: 'X Y' }).success).toBe(false); expect(cuentaSchema.parse(base).dias_sin_contacto).toBe(30); });

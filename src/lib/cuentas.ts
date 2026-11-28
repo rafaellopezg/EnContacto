@@ -47,6 +47,12 @@ export const coberturaSchema = z.object({ ausente_id: z.guid('Selecciona a la pe
 
 /** Fecha de hoy (aaaa-mm-dd) en America/Mexico_City. */
 export function hoyMx(d: Date = new Date()) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+/** Días calendario transcurridos; sin fecha de contacto no hay un valor calculable. */
+export function diasDesdeContacto(ultimoContacto: string | null, hoy: string = hoyMx()): number | null {
+ if (!ultimoContacto) return null;
+ const dias = (Date.parse(`${hoy}T00:00:00Z`) - Date.parse(`${ultimoContacto}T00:00:00Z`)) / 86_400_000;
+ return Number.isFinite(dias) ? dias : null;
+}
 export function coberturaVigente(c: { fecha_inicio: string; fecha_fin: string; archivado?: boolean }, fecha: string = hoyMx()) { return !c.archivado && fecha >= c.fecha_inicio && fecha <= c.fecha_fin; }
 /** Mismo criterio que la base de datos: titular, respaldo o cobertura vigente sobre alguno de ellos. */
 export function esMiCuenta(cuenta: { titular_id: string; respaldo_id: string | null }, yo: string, coberturas: { ausente_id: string; cubre_id: string; fecha_inicio: string; fecha_fin: string; archivado?: boolean }[], fecha: string = hoyMx()) {
