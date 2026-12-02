@@ -99,6 +99,13 @@
       "when": 1796234902580,
       "tag": "0013_estado_notas",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796252527513,
+      "tag": "0014_consola_superadmin_tenants",
+      "breakpoints": true
     }
   ]
 }

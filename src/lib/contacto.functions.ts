@@ -9,8 +9,9 @@ export const getIdentity = createServerFn({ method: 'GET' }).middleware([require
  if (error || !profile?.activo || profile.archivado) throw new Error('Tu acceso está inactivo. Contacta a tu administrador.');
  const { data: org } = await context.supabase.from('organizaciones').select('nombre').eq('id', profile.organizacion_id).single();
  const { data: assigned } = await context.supabase.from('usuario_roles').select('rol').eq('perfil_id', context.userId).eq('archivado', false);
+ const { data: superadmin } = await context.supabase.rpc('es_superadmin');
  if (!org || !assigned?.length) throw new Error('No tienes acceso a una organización activa.');
- return { profile, organization: org.nombre, roles: assigned.map(r => r.rol as Role) };
+ return { profile, organization: org.nombre, roles: assigned.map(r => r.rol as Role), superadmin: Boolean(superadmin) };
 });
 export const listUsers = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const { data: isAdmin } = await context.supabase.rpc('tiene_rol', { _rol: 'administrador' });

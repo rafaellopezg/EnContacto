@@ -1068,6 +1068,7 @@ export type Database = {
           creado_en: string
           creado_por: string | null
           estado: string
+          fecha_fin_prueba: string | null
           id: string
           nombre: string
           organizacion_id: string | null
@@ -1080,6 +1081,7 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           estado?: string
+          fecha_fin_prueba?: string | null
           id?: string
           nombre: string
           organizacion_id?: string | null
@@ -1091,6 +1093,7 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           estado?: string
+          fecha_fin_prueba?: string | null
           id?: string
           nombre?: string
           organizacion_id?: string | null
@@ -1511,6 +1514,37 @@ export type Database = {
           },
         ]
       }
+      superadministradores: {
+        Row: {
+          creado_en: string
+          perfil_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          perfil_id: string
+        }
+        Update: {
+          creado_en?: string
+          perfil_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "superadministradores_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: true
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "superadministradores_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transacciones: {
         Row: {
           actualizado_en: string
@@ -1874,6 +1908,16 @@ export type Database = {
       }
     }
     Functions: {
+      actualizar_tenant: {
+        Args: {
+          _estado: string
+          _fecha_fin_prueba: string
+          _id: string
+          _nombre: string
+          _sector: string
+        }
+        Returns: undefined
+      }
       actualizar_vencidos: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1887,11 +1931,25 @@ export type Database = {
         Returns: undefined
       }
       crear_nota: { Args: { _datos: Json }; Returns: string }
+      crear_tenant: {
+        Args: {
+          _fecha_fin_prueba: string
+          _nombre: string
+          _responsable_correo: string
+          _responsable_nombre: string
+          _sector: string
+        }
+        Returns: {
+          invitacion_id: string
+          organizacion_id: string
+        }[]
+      }
       cuenta_de_registro: {
         Args: { _registro: Json; _tabla: string }
         Returns: string
       }
       cumplir_compromiso: { Args: { _id: string }; Returns: undefined }
+      es_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       es_titular: { Args: { _cuenta_id: string }; Returns: boolean }
       gestionar_usuario: {
         Args: {
@@ -1903,6 +1961,28 @@ export type Database = {
         Returns: undefined
       }
       hoy_mx: { Args: Record<PropertyKey, never>; Returns: string }
+      listar_tenants: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          creado_en: string
+          cuentas: number
+          estado: string
+          fecha_fin_prueba: string
+          id: string
+          invitacion_estado: string
+          invitacion_id: string
+          invitaciones_pendientes: number
+          nombre: string
+          responsable_correo: string
+          responsable_nombre: string
+          sector: string
+          usuarios: number
+        }[]
+      }
+      marcar_invitacion_tenant: {
+        Args: { _estado: string; _invitacion_id: string }
+        Returns: undefined
+      }
       mi_organizacion: { Args: Record<PropertyKey, never>; Returns: string }
       notas_de_cuenta: { Args: { _id: string }; Returns: string[] }
       puede_editar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
