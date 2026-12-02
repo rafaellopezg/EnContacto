@@ -1,5 +1,7 @@
 # En Contacto
-- [ ] Consola P-80 de tenants para superadministrador: alta con invitación, vencimiento, suspensión, reactivación y verificación de aislamiento.
+- [x] Consola P-80 de tenants: acceso de Rafael, alta, catálogo inicial, edición, suspensión, reactivación y restricciones directas de vencimiento verificados; tenants ficticios archivados.
+- [ ] Completar verificación P-80 como administrador normal: la creación de cuenta temporal fue rechazada por la regla de invitación; requiere una sesión autorizada de otro administrador.
+- [ ] Confirmar recepción y aceptación de una invitación de tenant con correo real: las pruebas usaron correos ficticios y no contactaron clientes.
 - [x] Acomodar P-32 con una estructura visual similar a la ficha de cuenta P-22 y verificarla en la app.
 - [x] Estado Activa/Inactiva editable en notas y filtro de estado en P-10; guardado, tres filtros y reactivación verificados en la app.
 - [x] Explicar alta de otra empresa: no existe opción en la app; Grupo Albor y Nexo del Valle ya están disponibles para pruebas con usuarios separados.

@@ -35,9 +35,9 @@ export const crearTenant = createServerFn({ method: 'POST' }).middleware([requir
  const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.responsableCorreo.toLowerCase(), { redirectTo: `${origen}/invitacion` });
  if (inviteError) {
   await context.supabase.rpc('marcar_invitacion_tenant', { _invitacion_id: created.invitacion_id, _estado: 'fallida' });
-  throw new Error('El tenant quedó creado, pero no se pudo enviar la invitación. Puedes reintentarla desde la lista.');
+  return { id: created.organizacion_id, invitacionEnviada: false };
  }
- return { success: true, id: created.organizacion_id };
+ return { id: created.organizacion_id, invitacionEnviada: true };
 });
 
 export const actualizarTenant = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => actualizarTenantSchema.parse(input)).handler(async ({ data, context }) => {
@@ -55,11 +55,20 @@ export const reenviarInvitacionTenant = createServerFn({ method: 'POST' }).middl
  await validarSuperadmin(context);
  const origen = validarOrigen(data.origen);
  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ const { data: tenant } = await supabaseAdmin.from('organizaciones').select('id,estado,fecha_fin_prueba').eq('id', data.id).eq('archivado', false).maybeSingle();
+ const { data: hoy } = await context.supabase.rpc('hoy_mx');
+ if (!tenant || tenant.estado !== 'activa' || (tenant.fecha_fin_prueba && hoy && tenant.fecha_fin_prueba < hoy)) throw new Error('Reactiva la prueba antes de reenviar su invitación.');
  const { data: invitation, error } = await supabaseAdmin.from('invitaciones').select('id,correo').eq('organizacion_id', data.id).eq('archivado', false).order('creado_en', { ascending: false }).limit(1).maybeSingle();
  if (error || !invitation) throw new Error('Este tenant no tiene una invitación para reenviar.');
- const { data: existing } = await supabaseAdmin.from('profiles').select('id').ilike('correo', invitation.correo).eq('archivado', false).maybeSingle();
- if (existing) throw new Error('El responsable ya tiene acceso.');
- const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(invitation.correo, { redirectTo: `${origen}/invitacion` });
+ const { data: existing, error: profileError } = await supabaseAdmin.from('profiles').select('id,organizacion_id,password_definida').ilike('correo', invitation.correo).eq('archivado', false).maybeSingle();
+ if (profileError) throw new Error('No se pudo comprobar el acceso del responsable.');
+ if (existing && (existing.organizacion_id !== data.id || existing.password_definida)) throw new Error('Ese responsable ya completó su acceso.');
+ // El alta de Auth exige una invitación pendiente, incluso cuando el envío anterior falló.
+ const { error: pendingError } = await context.supabase.rpc('marcar_invitacion_tenant', { _invitacion_id: invitation.id, _estado: 'pendiente' });
+ if (pendingError) throw new Error('No se pudo preparar el reenvío.');
+ const { error: inviteError } = existing
+  ? await supabaseAdmin.auth.resetPasswordForEmail(invitation.correo, { redirectTo: `${origen}/invitacion` })
+  : await supabaseAdmin.auth.admin.inviteUserByEmail(invitation.correo, { redirectTo: `${origen}/invitacion` });
  const { error: markError } = await context.supabase.rpc('marcar_invitacion_tenant', { _invitacion_id: invitation.id, _estado: inviteError ? 'fallida' : 'pendiente' });
  if (inviteError) throw new Error('No se pudo reenviar la invitación. Inténtalo de nuevo.');
  if (markError) throw new Error('La invitación se envió, pero no se pudo actualizar su estado.');

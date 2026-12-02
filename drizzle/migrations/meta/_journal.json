@@ -106,6 +106,13 @@
       "when": 1796252527513,
       "tag": "0014_consola_superadmin_tenants",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796252806354,
+      "tag": "0015_tenants_seguridad_y_preparacion",
+      "breakpoints": true
     }
   ]
 }

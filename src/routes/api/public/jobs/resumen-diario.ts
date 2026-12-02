@@ -14,11 +14,15 @@ export const Route = createFileRoute('/api/public/jobs/resumen-diario')({
   const { enviarResumen } = await import('@/lib/resend.server');
   const { hoyMx } = await import('@/lib/cuentas');
   const hoy = hoyMx();
+  const { data: organizaciones, error: organizationError } = await sb.from('organizaciones').select('id').eq('estado','activa').eq('archivado',false).or(`fecha_fin_prueba.is.null,fecha_fin_prueba.gte.${hoy}`);
+  if (organizationError) return Response.json({error:'No se pudieron comprobar las organizaciones activas.'},{status:500});
+  const organizacionesActivas = organizaciones.map(o => o.id);
+  if (!organizacionesActivas.length) return Response.json({enviados:0});
   const { data: roles, error: roleError } = await sb.from('usuario_roles').select('perfil_id').eq('rol','ejecutivo').eq('archivado',false);
   if (roleError) return Response.json({error:'No se pudieron cargar los destinatarios.'},{status:500});
   const ids = [...new Set(roles.map(r=>r.perfil_id))];
   if (!ids.length) return Response.json({enviados:0});
-  const { data: perfiles, error: profileError } = await sb.from('profiles').select('id,nombre,correo,organizacion_id').in('id',ids).eq('activo',true).eq('archivado',false).eq('recibe_resumen_diario',true);
+  const { data: perfiles, error: profileError } = await sb.from('profiles').select('id,nombre,correo,organizacion_id').in('id',ids).in('organizacion_id',organizacionesActivas).eq('activo',true).eq('archivado',false).eq('recibe_resumen_diario',true);
   if (profileError) return Response.json({error:'No se pudieron cargar los destinatarios.'},{status:500});
   const resultados = await Promise.all(perfiles.map(async p => {
    try {

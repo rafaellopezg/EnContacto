@@ -33,6 +33,8 @@ use the editor.
 - Use the generated Cloud clients and bearer middleware for authenticated server functions; import the privileged client only inside authorized invitation handlers to keep secrets out of the browser.
 - Keep profile fields in `profiles` (with a Spanish read-only `perfiles` view), and roles in `usuario_roles`; distinct tables prevent privilege escalation through profile updates.
 - Global tenant administration is separate from organization roles: only rows in `superadministradores` grant P-80 access, and every cross-tenant read or write must call a SECURITY DEFINER function that checks `es_superadmin()`; organization admins never inherit this permission.
+- Tenant provisioning creates organization and invitation atomically through `crear_tenant`, with a starter industry created by a database trigger so a new organization can capture its first account.
+- Trial access is inclusive through the end date in Mexico City; both `mi_organizacion()` and scheduled email recipient selection must exclude suspended, archived or expired organizations so privileged email reads cannot bypass trial closure.
 - Enforce organization boundaries and business permissions in database policies and validation triggers, not just navigation, so direct API requests remain protected.
 - Keep protected pages under the pathless `_authenticated` layout and load data through Query-backed server functions; public login, invitation and recovery pages must remain reachable without a prior session.
 - All user deactivations and role changes use the transactional `gestionar_usuario` function so account reassignment cannot leave partially deactivated owners.

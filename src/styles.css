@@ -56,7 +56,8 @@
 .auth-footer { border-top:1px solid var(--border);padding:21px 5%;display:flex;justify-content:space-between;color:var(--muted-foreground);font-size:10px; }
 .auth-footer a { text-decoration:underline;text-underline-offset:3px; }
 .app-shell { min-height:100svh; display:grid; grid-template-columns:246px minmax(0,1fr); overflow-x:clip; }
-.sidebar { background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:246px;z-index:20; }
+.sidebar { background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:246px;z-index:20;overflow-y:auto; }
+.sidebar > * { flex-shrink:0; }
 .sidebar-brand { padding:35px 27px 25px; }
 .sidebar-brand p { font-size:9px;color:var(--muted-foreground);margin-top:7px;line-height:1.7; }
 .organization-label { margin:0 20px 28px;padding:14px 10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px; }
