@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { razonesQuery } from '@/lib/conocimiento.queries';
 import { identityQuery } from '@/lib/contacto.queries';
 import { usarNota, marcarVistas } from '@/lib/conocimiento.functions';
-import { razonLabel, tipoNotaLabel, type Razon } from '@/lib/conocimiento';
+import { filtrarRazones, razonLabel, tipoNotaLabel, type Razon } from '@/lib/conocimiento';
 import { formatDate, roleLabels } from '@/lib/contacto';
 import { InteraccionDialog, type InteraccionInicial } from './interaccion-dialog';
 
@@ -21,7 +21,7 @@ export function RazonesPage() {
  const nuevasAlCargar = useRef(new Set(data.razones.filter(r => r.nuevo).map(r => r.clave)));
  useEffect(() => { const claves = data.razones.filter(r => r.nuevo).map(r => r.clave); claves.forEach(c => nuevasAlCargar.current.add(c)); if (claves.length) void vistas({ data: { claves } }); }, [data.razones, vistas]);
  const firstName = identity.profile.nombre.split(' ')[0];
- const lista = data.razones.filter(r => (!cuenta || r.cuentaId === cuenta) && (!tipo || r.tipo === tipo));
+ const lista = filtrarRazones(data.razones, cuenta, tipo, nuevasAlCargar.current);
  async function accionNota(r: Razon, accion: 'usada' | 'descartada') {
   try { await usar({ data: { nota_id: r.notaId!, accion, persona_id: accion === 'usada' ? r.personaId : null } }); await client.invalidateQueries({ queryKey: ['razones'] });
    if (accion === 'usada') setInter({ cuentaId: r.cuentaId, personaId: r.personaId, notaOrigenId: r.notaId ?? null, notaTitulo: r.titulo }); else toast.success('Nota descartada.');

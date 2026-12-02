@@ -74,6 +74,11 @@ export const transaccionSchema = z.object({
 export type Razon = { clave: string; tipo: 'nota' | 'compromiso' | 'sin_contacto' | 'cambio' | 'cumpleanos'; fecha: string; titulo: string; detalle?: string; cuentaId: string; cuentaNombre: string; personaId: string | null; personaNombre: string | null; notaId?: string; nuevo: boolean };
 export const razonLabel: Record<Razon['tipo'], string> = { nota: 'Nota nueva', compromiso: 'Compromiso', sin_contacto: 'Sin contacto', cambio: 'Cambio de persona', cumpleanos: 'Cumpleaños' };
 
+/** Nota nueva usa la misma condición que la etiqueta nuevo, incluso tras marcar la visita. */
+export function filtrarRazones(razones: Razon[], cuenta: string, tipo: string, nuevasAlCargar: ReadonlySet<string>): Razon[] {
+ return razones.filter(r => (!cuenta || r.cuentaId === cuenta) && (!tipo || r.tipo === tipo) && (tipo !== 'nota' || r.nuevo || nuevasAlCargar.has(r.clave)));
+}
+
 type P = { id: string; nombre: string; cuenta_id: string; estado: string; fecha_ultimo_contacto: string | null; dia_nacimiento: number | null; mes_nacimiento: number | null; influencia: string | null; actualizado_en: string };
 type C = { id: string; nombre: string; industria_id: string | null; dias_sin_contacto: number };
 export type RazonesInput = {
