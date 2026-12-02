@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { crearNota, editarNota, validarNota, setRiesgo, addAdjunto } from '@/lib/conocimiento.functions';
-import { notaSchema, tiposNota, tipoNotaLabel, validacionNota, estadosRiesgo, riesgoLabel } from '@/lib/conocimiento';
+import { notaSchema, tiposNota, tipoNotaLabel, validacionNota, estadosRiesgo, riesgoLabel, type EstadoNota } from '@/lib/conocimiento';
 import { catalogosQuery, cuentasQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
 import { notasQuery } from '@/lib/conocimiento.queries';
@@ -17,7 +17,7 @@ import { formatDate } from '@/lib/contacto';
 import { AdjuntosPanel, subirArchivo, validarArchivo, ACEPTA } from './adjuntos-panel';
 
 const fecha = (d: string) => formatDate(d.length === 10 ? `${d}T12:00:00` : d);
-export type NotaVista = { id: string; tipo: string; titulo: string; contenido: string | null; fuente: string | null; enlace: string | null; fecha_ultima_validacion: string | null; estado_riesgo: string | null; creado_por: string | null; creado_en: string; cuentas?: string[]; industrias?: string[]; personas?: string[] };
+export type NotaVista = { id: string; tipo: string; estado: string; titulo: string; contenido: string | null; fuente: string | null; enlace: string | null; fecha_ultima_validacion: string | null; estado_riesgo: string | null; creado_por: string | null; creado_en: string; cuentas?: string[]; industrias?: string[]; personas?: string[] };
 
 function Picker({ label, opciones, valor, onChange }: { label: string; opciones: { id: string; nombre: string; extra?: string | undefined }[]; valor: string[]; onChange: (v: string[]) => void }) {
  const [q, setQ] = useState(''); const sel = new Set(valor);
@@ -63,6 +63,7 @@ export function NotaRapidaDialog({ open, onClose, cuentaId, personaId, nombre }:
 
 function EditarNota({ n, onDone }: { n: NotaVista; onDone: () => void }) {
  const client = useQueryClient(); const save = useServerFn(editarNota);
+ const [estado, setEstado] = useState<EstadoNota>(n.estado === 'inactiva' ? 'inactiva' : 'activa');
  const [tipo, setTipo] = useState<string>(n.tipo); const [titulo, setTitulo] = useState(n.titulo); const [contenido, setContenido] = useState(n.contenido ?? ''); const [fuente, setFuente] = useState(n.fuente ?? ''); const [enlace, setEnlace] = useState(n.enlace ?? '');
  const { data: cat } = useSuspenseQuery(catalogosQuery); const { data: cuentas = [] } = useQuery(cuentasQuery); const { data: nd } = useQuery(notasQuery);
  const [ind, setInd] = useState<string[]>(n.industrias ?? []); const [cts, setCts] = useState<string[]>(n.cuentas ?? []); const [per, setPer] = useState<string[]>(n.personas ?? []);
@@ -70,10 +71,11 @@ function EditarNota({ n, onDone }: { n: NotaVista; onDone: () => void }) {
  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
  async function submit(e: FormEvent) {
   e.preventDefault(); setError(''); setBusy(true);
-  try { await save({ data: { id: n.id, tipo: tipo as never, titulo, contenido, fuente, enlace, industrias: ind, cuentas: cts, personas: per } }); await Promise.all(['notas', 'conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Nota actualizada.'); onDone(); }
+  try { await save({ data: { id: n.id, tipo: tipo as never, estado, titulo, contenido, fuente, enlace, industrias: ind, cuentas: cts, personas: per } }); await Promise.all(['notas', 'conocimiento', 'razones'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Nota actualizada.'); onDone(); }
   catch (e) { const m = e instanceof Error ? e.message : 'No se pudo guardar.'; setError(m.startsWith('[') ? 'Revisa los datos: título de al menos 2 letras y enlace con http:// o https://.' : m); } finally { setBusy(false); }
  }
  return <form className="dialog-form" onSubmit={submit} noValidate>
+  <label><span className="mini-label">Estado de la nota</span><select aria-label="Estado de la nota" value={estado} onChange={e => setEstado(e.target.value === 'inactiva' ? 'inactiva' : 'activa')}><option value="activa">Activa</option><option value="inactiva">Inactiva</option></select></label>
   <div className="form-grid-2"><label><span className="mini-label">Tipo *</span><select value={tipo} onChange={e => setTipo(e.target.value)}>{tiposNota.map(t => <option key={t} value={t}>{tipoNotaLabel[t]}</option>)}</select></label><label><span className="mini-label">Título *</span><input value={titulo} onChange={e => setTitulo(e.target.value)} autoFocus /></label></div>
   <label><span className="mini-label">Contenido</span><textarea rows={5} value={contenido} onChange={e => setContenido(e.target.value)} /></label>
   <div className="form-grid-2"><label><span className="mini-label">Fuente</span><input value={fuente} onChange={e => setFuente(e.target.value)} /></label><label><span className="mini-label">Enlace</span><input value={enlace} onChange={e => setEnlace(e.target.value)} placeholder="https://" /></label></div>
@@ -91,7 +93,7 @@ export function NotaCard({ n, hoy, puedeRiesgo, org, nombres, puedeEditar = fals
  async function vigente() { try { await validar({ data: { id: n.id } }); await refrescar(); toast.success('Marcada como vigente.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo validar.'); } }
  async function cambiarRiesgo(estado: string) { try { await riesgo({ data: { id: n.id, estado: estado as never } }); await refrescar(); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo cambiar.'); } }
  return <article className={`note-card ${v?.desactualizada ? 'stale' : ''}`}>
-  <header><span className="note-type">{tipoNotaLabel[n.tipo] ?? n.tipo}</span><small>{fecha(n.creado_en)}</small></header>
+  <header><span className="note-type">{tipoNotaLabel[n.tipo] ?? n.tipo} · {n.estado === 'inactiva' ? 'Inactiva' : 'Activa'}</span><small>{fecha(n.creado_en)}</small></header>
   <h3>{n.titulo}</h3>{n.contenido && <p className="whitespace-pre-line">{n.contenido}</p>}
   {(n.fuente || n.enlace) && <p className="note-meta">{n.fuente}{n.enlace && <a href={n.enlace} target="_blank" rel="noopener noreferrer" className="table-link inline-flex items-center gap-1 ml-2">Abrir enlace<ExternalLink size={11} /></a>}</p>}
   {nombres && nombres.length > 0 && <div className="note-links">{nombres.map(x => <span key={x}>{x}</span>)}</div>}

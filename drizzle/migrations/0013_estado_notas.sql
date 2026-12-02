@@ -1,0 +1,2 @@
+ALTER TABLE public.notas ADD COLUMN estado text NOT NULL DEFAULT 'activa' CHECK (estado IN ('activa', 'inactiva'));
+COMMENT ON COLUMN public.notas.estado IS 'Estado operativo de la nota: activa o inactiva; independiente del archivado y del estado del riesgo.';

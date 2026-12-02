@@ -31,6 +31,7 @@ export type Database = {
           tamano_bytes: number | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -87,6 +88,7 @@ export type Database = {
           motivo: string | null
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -168,6 +170,7 @@ export type Database = {
           persona_id: string | null
           responsable_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -275,6 +278,7 @@ export type Database = {
           valor_estimado_anual: number | null
           zona_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -408,6 +412,7 @@ export type Database = {
           perfil_id: string
           razones: number
         }
+        ComputedFields: never
         Insert: {
           claves?: string[]
           fecha?: string
@@ -458,6 +463,7 @@ export type Database = {
           nombre: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -497,6 +503,7 @@ export type Database = {
           nombre: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -544,6 +551,7 @@ export type Database = {
           nombre: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -582,6 +590,7 @@ export type Database = {
           nombre: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -621,6 +630,7 @@ export type Database = {
           organizacion_id: string
           persona_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -681,6 +691,7 @@ export type Database = {
           que_paso: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -748,6 +759,7 @@ export type Database = {
           organizacion_id: string
           roles: string[]
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -792,6 +804,7 @@ export type Database = {
           nombre: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -831,6 +844,7 @@ export type Database = {
           nota_id: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -886,6 +900,7 @@ export type Database = {
           nota_id: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -941,6 +956,7 @@ export type Database = {
           organizacion_id: string
           persona_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -993,6 +1009,7 @@ export type Database = {
           creado_en: string
           creado_por: string | null
           enlace: string | null
+          estado: string
           estado_riesgo: string | null
           fecha_ultima_validacion: string | null
           fuente: string | null
@@ -1001,6 +1018,7 @@ export type Database = {
           tipo: string
           titulo: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1008,6 +1026,7 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           enlace?: string | null
+          estado?: string
           estado_riesgo?: string | null
           fecha_ultima_validacion?: string | null
           fuente?: string | null
@@ -1023,6 +1042,7 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           enlace?: string | null
+          estado?: string
           estado_riesgo?: string | null
           fecha_ultima_validacion?: string | null
           fuente?: string | null
@@ -1053,6 +1073,7 @@ export type Database = {
           organizacion_id: string | null
           sector: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1106,6 +1127,7 @@ export type Database = {
           rol_compra: string | null
           telefono_laboral: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1199,6 +1221,7 @@ export type Database = {
           origen: string
           texto: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1254,6 +1277,7 @@ export type Database = {
           password_definida: boolean
           recibe_resumen_diario: boolean
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           actualizado_en?: string
@@ -1301,6 +1325,7 @@ export type Database = {
           nombre: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           aplica_a?: string
@@ -1343,6 +1368,7 @@ export type Database = {
           perfil_id: string
           persona_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1411,6 +1437,7 @@ export type Database = {
           persona_id: string | null
           pregunta_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1503,6 +1530,7 @@ export type Database = {
           razon_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1584,6 +1612,7 @@ export type Database = {
           perfil_id: string
           persona_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accion?: string | null
           actualizado_en?: string
@@ -1659,6 +1688,7 @@ export type Database = {
           perfil_id: string
           rol: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1711,6 +1741,7 @@ export type Database = {
           organizacion_id: string
           perfil_id: string
         }
+        ComputedFields: never
         Insert: {
           clave: string
           creado_en?: string
@@ -1759,6 +1790,7 @@ export type Database = {
           nombre: string
           organizacion_id: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           archivado?: boolean
@@ -1803,6 +1835,7 @@ export type Database = {
           password_definida: boolean | null
           recibe_resumen_diario: boolean | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean | null
           actualizado_en?: string | null
@@ -1841,12 +1874,18 @@ export type Database = {
       }
     }
     Functions: {
-      actualizar_vencidos: { Args: never; Returns: undefined }
+      actualizar_vencidos: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       calcular_salud: {
         Args: { _dias: number; _id: string; _respaldo: string }
         Returns: Record<string, unknown>
       }
-      confirmar_password: { Args: never; Returns: undefined }
+      confirmar_password: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       crear_nota: { Args: { _datos: Json }; Returns: string }
       cuenta_de_registro: {
         Args: { _registro: Json; _tabla: string }
@@ -1863,8 +1902,8 @@ export type Database = {
         }
         Returns: undefined
       }
-      hoy_mx: { Args: never; Returns: string }
-      mi_organizacion: { Args: never; Returns: string }
+      hoy_mx: { Args: Record<PropertyKey, never>; Returns: string }
+      mi_organizacion: { Args: Record<PropertyKey, never>; Returns: string }
       notas_de_cuenta: { Args: { _id: string }; Returns: string[] }
       puede_editar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
       puede_escribir: {
@@ -1873,7 +1912,10 @@ export type Database = {
       }
       puede_operar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
       recalcular_salud: { Args: { _cuenta: string }; Returns: undefined }
-      recalcular_salud_todas: { Args: never; Returns: undefined }
+      recalcular_salud_todas: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       registrar_interaccion: { Args: { _datos: Json }; Returns: string }
       tiene_rol: { Args: { _rol: string }; Returns: boolean }
       usar_nota: {

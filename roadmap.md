@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Estado Activa/Inactiva editable en notas y filtro de estado en P-10; guardado, tres filtros y reactivación verificados en la app.
 - [x] Explicar alta de otra empresa: no existe opción en la app; Grupo Albor y Nexo del Valle ya están disponibles para pruebas con usuarios separados.
 - [x] Esquema completo, permisos por organización, datos ficticios y Storage privado.
 - [x] Acceso por invitación, recuperación y aceptación con contraseña implementados.

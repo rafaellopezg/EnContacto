@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
-import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, interaccionSchema, notaSchema, tiposNota, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -68,7 +68,7 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
  const pids = (pe.data ?? []).map(p => p.id);
  const np = pids.length ? await sb.from('nota_personas').select('nota_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string }[] };
  const nids = [...new Set([...(nc.data ?? []), ...(ni.data ?? []), ...(np.data ?? [])].map(n => n.nota_id))];
- const notas = nids.length ? (await sb.from('notas').select('id,tipo,titulo,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').in('id', nids).eq('archivado', false).order('creado_en', { ascending: false })).data ?? [] : [];
+ const notas = nids.length ? (await sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').in('id', nids).eq('archivado', false).order('creado_en', { ascending: false })).data ?? [] : [];
  const voces = await firmar(sb, (it.data ?? []).map(i => i.nota_voz_url).filter((x): x is string => Boolean(x)));
  const gestor = roles.has('administrador') || roles.has('director');
  return {
@@ -125,7 +125,7 @@ export const setRiesgo = auth({ method: 'POST' }).middleware([requireSupabaseAut
 export const listNotas = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const sb = context.supabase;
  const [no, nc, ni, np, pe, roles] = await Promise.all([
-  sb.from('notas').select('id,tipo,titulo,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').eq('archivado', false).order('creado_en', { ascending: false }).limit(300),
+  sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').eq('archivado', false).order('creado_en', { ascending: false }).limit(300),
   sb.from('nota_cuentas').select('nota_id,cuenta_id').eq('archivado', false), sb.from('nota_industrias').select('nota_id,industria_id').eq('archivado', false), sb.from('nota_personas').select('nota_id,persona_id').eq('archivado', false),
   sb.from('personas').select('id,nombre,cuenta_id').eq('archivado', false).order('nombre'), rolesDe(sb, context.userId),
  ]);
@@ -172,7 +172,7 @@ export const addAdjunto = auth({ method: 'POST' }).middleware([requireSupabaseAu
  if (error) falla(error, 'No se pudo guardar el adjunto.'); return { ok: true };
 });
 
-const editarNotaSchema = z.object({ id: z.guid(), tipo: z.enum(tiposNota), titulo: z.string().trim().min(2, 'Escribe un título').max(200), contenido: z.string().trim().max(8000), fuente: z.string().trim().max(200), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]), industrias: z.array(z.guid()).max(50), cuentas: z.array(z.guid()).max(200), personas: z.array(z.guid()).max(200) });
+const editarNotaSchema = z.object({ id: z.guid(), tipo: z.enum(tiposNota), estado: estadoNotaSchema, titulo: z.string().trim().min(2, 'Escribe un título').max(200), contenido: z.string().trim().max(8000), fuente: z.string().trim().max(200), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]), industrias: z.array(z.guid()).max(50), cuentas: z.array(z.guid()).max(200), personas: z.array(z.guid()).max(200) });
 export const editarNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => editarNotaSchema.parse(d)).handler(async ({ data, context }) => {
  const { id, industrias, cuentas, personas, ...campos } = data; const sb = context.supabase;
  const { data: r, error } = await sb.from('notas').update({ ...campos, contenido: campos.contenido || null, fuente: campos.fuente || null, enlace: campos.enlace || null }).eq('id', id).select('id').maybeSingle();

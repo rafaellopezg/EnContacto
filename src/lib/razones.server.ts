@@ -24,7 +24,7 @@ export async function cargarRazones(sb: SupabaseClient<Database>, userId: string
  const np = pids.length ? await sb.from('nota_personas').select('nota_id,persona_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string; persona_id: string }[], error: null };
  if (np.error) throw new Error('No se pudieron cargar las notas vinculadas a personas.');
  const nids = [...new Set([...nc.data, ...(ni.data ?? []), ...(np.data ?? [])].map(x => x.nota_id))];
- const [no, vi] = await Promise.all([nids.length ? sb.from('notas').select('id,titulo,tipo,creado_en').in('id', nids).eq('archivado', false) : Promise.resolve({ data: [] as { id: string; titulo: string; tipo: string; creado_en: string }[], error: null }), sb.from('vistas_razones').select('clave').eq('perfil_id', userId)]);
+ const [no, vi] = await Promise.all([nids.length ? sb.from('notas').select('id,titulo,tipo,estado,creado_en').in('id', nids).eq('archivado', false) : Promise.resolve({ data: [] as { id: string; titulo: string; tipo: string; estado: string; creado_en: string }[], error: null }), sb.from('vistas_razones').select('clave').eq('perfil_id', userId)]);
  if (no.error || vi.error) throw new Error('No se pudieron cargar las notas o razones vistas.');
  const notas = (no.data ?? []).map(n => ({ ...n, cuentas: nc.data.filter(x => x.nota_id === n.id).map(x => x.cuenta_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id), industrias: (ni.data ?? []).filter(x => x.nota_id === n.id).map(x => x.industria_id) }));
  const razones = construirRazones({ hoy, cuentas, personas: pe.data, notas, compromisos: cm.data, notasAtendidas: us.data.map(u => u.nota_id), vistas: (vi.data ?? []).map(v => v.clave) });

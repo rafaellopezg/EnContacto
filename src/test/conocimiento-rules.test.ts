@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estadoCompromiso, diasParaFechaLimite, errorTransaccion, construirRazones, filtrarRazones, proximoCumple, validacionNota, interaccionSchema, notaSchema, type RazonesInput, type Razon } from '@/lib/conocimiento';
+import { estadoCompromiso, diasParaFechaLimite, errorTransaccion, construirRazones, filtrarRazones, estadoNotaSchema, proximoCumple, validacionNota, interaccionSchema, notaSchema, type RazonesInput, type Razon } from '@/lib/conocimiento';
 import { ordenar } from '@/lib/pantallas';
 const C1 = '10000000-0000-4000-8000-0000000000c1', C2 = '10000000-0000-4000-8000-0000000000c2', IND = '20000000-0000-4000-8000-000000000001', P1 = '30000000-0000-4000-8000-000000000001', N1 = '40000000-0000-4000-8000-000000000001', R = '50000000-0000-4000-8000-000000000001';
 const persona = (o: Partial<RazonesInput['personas'][number]> = {}) => ({ id: P1, nombre: 'Ana Ruiz', cuenta_id: C1, estado: 'activa', fecha_ultimo_contacto: '2026-11-20', dia_nacimiento: null, mes_nacimiento: null, influencia: 'alta', actualizado_en: '2026-01-01T00:00:00Z', ...o });
@@ -24,6 +24,23 @@ describe('Transacciones', () => {
  it('solo permite cotizada→ganada/perdida y ganada→entregada', () => { expect(errorTransaccion('ganada', 'entregada', R)).toBeNull(); expect(errorTransaccion('perdida', 'ganada', R)).not.toBeNull(); expect(errorTransaccion('cotizada', 'entregada', R)).not.toBeNull(); expect(errorTransaccion('entregada', 'cotizada', R)).not.toBeNull(); });
 });
 describe('Razones para contactar', () => {
+ it('el estado de nota acepta solamente activa o inactiva', () => {
+  expect(estadoNotaSchema.safeParse('activa').success).toBe(true);
+  expect(estadoNotaSchema.safeParse('inactiva').success).toBe(true);
+  expect(estadoNotaSchema.safeParse('cerrada').success).toBe(false);
+ });
+ it('filtra notas activas, inactivas o todas sin ocultar compromisos', () => {
+  const nota: Razon = { clave: 'activa', tipo: 'nota', fecha: '2026-12-02', titulo: 'Nota', cuentaId: C1, cuentaNombre: 'Uno', personaId: null, personaNombre: null, nuevo: true, estadoNota: 'activa' };
+  const razones: Razon[] = [nota, { ...nota, clave: 'inactiva', estadoNota: 'inactiva' }, { ...nota, clave: 'compromiso', tipo: 'compromiso' }];
+  expect(filtrarRazones(razones, '', '', new Set(), 'activa').map(r => r.clave)).toEqual(['activa', 'compromiso']);
+  expect(filtrarRazones(razones, '', '', new Set(), 'inactiva').map(r => r.clave)).toEqual(['inactiva', 'compromiso']);
+  expect(filtrarRazones(razones, '', '', new Set(), '').map(r => r.clave)).toEqual(['activa', 'inactiva', 'compromiso']);
+  expect(filtrarRazones(razones, C1, 'nota', new Set(), 'inactiva').map(r => r.clave)).toEqual(['inactiva']);
+ });
+ it('conserva el estado de la nota en cada razón vinculada a una cuenta', () => {
+  const razones = construirRazones(base({ notas: [{ id: N1, titulo: 'Nota inactiva', tipo: 'criterio', estado: 'inactiva', creado_en: '2026-11-25T10:00:00Z', cuentas: [C1, C2], industrias: [], personas: [] }] }));
+  expect(razones.filter(r => r.tipo === 'nota').map(r => r.estadoNota)).toEqual(['inactiva', 'inactiva']);
+ });
  it('Nota nueva excluye notas vistas y otros tipos, y combina el filtro de cuenta', () => {
   const nota: Razon = { clave: 'nota:nueva:uno', tipo: 'nota', fecha: '2026-12-02', titulo: 'Nueva', cuentaId: C1, cuentaNombre: 'Uno', personaId: null, personaNombre: null, nuevo: true };
   const razones: Razon[] = [nota, { ...nota, clave: 'nota:vista:uno', nuevo: false }, { ...nota, clave: 'nota:nueva:dos', cuentaId: C2 }, { ...nota, clave: 'compromiso:uno', tipo: 'compromiso' }];

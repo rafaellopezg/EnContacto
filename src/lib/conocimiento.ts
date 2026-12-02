@@ -4,6 +4,8 @@ export const tiposNota = ['noticia_industria', 'noticia_empresa', 'competidor', 
 export const tipoNotaLabel: Record<string, string> = { noticia_industria: 'Noticia de industria', noticia_empresa: 'Noticia de empresa', competidor: 'Competidor', cambio_persona: 'Cambio de persona', historia_relacion: 'Historia de la relación', como_compra: 'Cómo compra', preferencias: 'Preferencias', riesgo: 'Riesgo', ventaja_competitiva: 'Ventaja competitiva', criterio: 'Criterio' };
 export const tiposValidables = ['historia_relacion', 'como_compra', 'preferencias', 'ventaja_competitiva'] as const;
 export const estadosRiesgo = ['abierto', 'en_atencion', 'cerrado'] as const;
+export const estadoNotaSchema = z.enum(['activa', 'inactiva']);
+export type EstadoNota = z.infer<typeof estadoNotaSchema>;
 export const riesgoLabel: Record<string, string> = { abierto: 'Abierto', en_atencion: 'En atención', cerrado: 'Cerrado' };
 export const tiposInteraccion = ['reunion', 'llamada', 'correo', 'visita', 'mensaje'] as const;
 export const interaccionLabel: Record<string, string> = { reunion: 'Reunión', llamada: 'Llamada', correo: 'Correo', visita: 'Visita', mensaje: 'Mensaje' };
@@ -71,19 +73,19 @@ export const transaccionSchema = z.object({
  razon_id: guid.nullable(), por_que_creemos: z.string().trim().max(4000).nullable(), que_mas_pudo_pasar: z.string().trim().max(4000).nullable(),
 });
 
-export type Razon = { clave: string; tipo: 'nota' | 'compromiso' | 'sin_contacto' | 'cambio' | 'cumpleanos'; fecha: string; titulo: string; detalle?: string; cuentaId: string; cuentaNombre: string; personaId: string | null; personaNombre: string | null; notaId?: string; nuevo: boolean };
+export type Razon = { clave: string; tipo: 'nota' | 'compromiso' | 'sin_contacto' | 'cambio' | 'cumpleanos'; fecha: string; titulo: string; detalle?: string; cuentaId: string; cuentaNombre: string; personaId: string | null; personaNombre: string | null; notaId?: string; estadoNota?: string; nuevo: boolean };
 export const razonLabel: Record<Razon['tipo'], string> = { nota: 'Nota nueva', compromiso: 'Compromiso', sin_contacto: 'Sin contacto', cambio: 'Cambio de persona', cumpleanos: 'Cumpleaños' };
 
 /** Nota nueva usa la misma condición que la etiqueta nuevo, incluso tras marcar la visita. */
-export function filtrarRazones(razones: Razon[], cuenta: string, tipo: string, nuevasAlCargar: ReadonlySet<string>): Razon[] {
- return razones.filter(r => (!cuenta || r.cuentaId === cuenta) && (!tipo || r.tipo === tipo) && (tipo !== 'nota' || r.nuevo || nuevasAlCargar.has(r.clave)));
+export function filtrarRazones(razones: Razon[], cuenta: string, tipo: string, nuevasAlCargar: ReadonlySet<string>, estadoNota: string = ''): Razon[] {
+ return razones.filter(r => (!cuenta || r.cuentaId === cuenta) && (!tipo || r.tipo === tipo) && (tipo !== 'nota' || r.nuevo || nuevasAlCargar.has(r.clave)) && (!estadoNota || r.tipo !== 'nota' || (r.estadoNota ?? 'activa') === estadoNota));
 }
 
 type P = { id: string; nombre: string; cuenta_id: string; estado: string; fecha_ultimo_contacto: string | null; dia_nacimiento: number | null; mes_nacimiento: number | null; influencia: string | null; actualizado_en: string };
 type C = { id: string; nombre: string; industria_id: string | null; dias_sin_contacto: number };
 export type RazonesInput = {
  hoy: string; cuentas: C[]; personas: P[];
- notas: { id: string; titulo: string; tipo: string; creado_en: string; cuentas: string[]; personas: string[]; industrias: string[] }[];
+ notas: { id: string; titulo: string; tipo: string; estado?: string; creado_en: string; cuentas: string[]; personas: string[]; industrias: string[] }[];
  compromisos: { id: string; descripcion: string; cuenta_id: string; persona_id: string | null; fecha_limite: string; estado: string }[];
  notasAtendidas: string[]; vistas: string[]; diasNotaNueva?: number;
 };
@@ -101,7 +103,7 @@ export function construirRazones(i: RazonesInput): Razon[] {
   for (const pid of n.personas) { const p = porId.get(pid); if (p && !pares.has(p.cuenta_id)) pares.set(p.cuenta_id, p.id); }
   for (const cid of n.cuentas) if (cuentas.has(cid) && !pares.has(cid)) pares.set(cid, null);
   for (const c of i.cuentas) if (c.industria_id && n.industrias.includes(c.industria_id) && !pares.has(c.id)) pares.set(c.id, null);
-  for (const [cid, pid] of pares) { const c = cuentas.get(cid)!; const p = pid ? porId.get(pid)! : sugerida(cid); out.push({ clave: `nota:${n.id}:${cid}`, tipo: 'nota', fecha: n.creado_en.slice(0, 10), titulo: n.titulo, detalle: n.tipo, cuentaId: cid, cuentaNombre: c.nombre, personaId: p?.id ?? null, personaNombre: p?.nombre ?? null, notaId: n.id }); }
+  for (const [cid, pid] of pares) { const c = cuentas.get(cid); if (!c) continue; const p = pid ? porId.get(pid) : sugerida(cid); out.push({ clave: `nota:${n.id}:${cid}`, tipo: 'nota', fecha: n.creado_en.slice(0, 10), titulo: n.titulo, detalle: n.tipo, cuentaId: cid, cuentaNombre: c.nombre, personaId: p?.id ?? null, personaNombre: p?.nombre ?? null, notaId: n.id, estadoNota: n.estado ?? 'activa' }); }
  }
  const limiteCompromiso = sumarDias(i.hoy, 7);
  for (const k of i.compromisos) { const c = cuentas.get(k.cuenta_id); const estado = estadoCompromiso(k.estado, k.fecha_limite, i.hoy); if (!c || estado === 'cumplido' || k.fecha_limite > limiteCompromiso) continue; const p = k.persona_id ? porId.get(k.persona_id) ?? null : sugerida(c.id); out.push({ clave: `compromiso:${k.id}`, tipo: 'compromiso', fecha: k.fecha_limite, titulo: k.descripcion, detalle: estado === 'vencido' ? 'Vencido' : 'Vence pronto', cuentaId: c.id, cuentaNombre: c.nombre, personaId: p?.id ?? null, personaNombre: p?.nombre ?? null }); }
