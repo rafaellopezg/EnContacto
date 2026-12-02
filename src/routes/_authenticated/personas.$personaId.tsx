@@ -1,6 +1,5 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { PersonaForm } from '@/components/contacto/persona-form';
+import { PersonaFicha } from '@/components/contacto/persona-ficha';
 import { personaQuery, catalogosQuery } from '@/lib/cuentas.queries';
 import { pageHead } from '@/lib/contacto';
 export const Route = createFileRoute('/_authenticated/personas/$personaId')({
@@ -10,4 +9,4 @@ export const Route = createFileRoute('/_authenticated/personas/$personaId')({
  errorComponent: ({ error }) => <div className="empty-state"><h2>No se pudo abrir la ficha</h2><p>{error instanceof Error ? error.message : ''}</p></div>,
  component: Ficha,
 });
-function Ficha() { const { personaId } = Route.useParams(); const { data } = useSuspenseQuery(personaQuery(personaId)); return <PersonaForm key={`${personaId}-${String(data?.persona?.['actualizado_en'])}`} id={personaId} />; }
+function Ficha() { const { personaId } = Route.useParams(); return <PersonaFicha id={personaId} />; }

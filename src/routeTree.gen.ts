@@ -32,6 +32,7 @@ import { Route as AuthenticatedPersonasIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedPersonasPersonaIdRouteImport } from './routes/_authenticated/personas.$personaId'
 import { Route as AuthenticatedPersonasNuevaRouteImport } from './routes/_authenticated/personas.nueva'
 import { Route as AuthenticatedCuentasCuentaIdEditarRouteImport } from './routes/_authenticated/cuentas.$cuentaId_.editar'
+import { Route as AuthenticatedPersonasPersonaIdEditarRouteImport } from './routes/_authenticated/personas.$personaId_.editar'
 import { Route as ApiPublicJobsResumenDiarioRouteImport } from './routes/api/public/jobs/resumen-diario'
 
 const IndexRoute = IndexRouteImport.update({
@@ -157,6 +158,12 @@ const AuthenticatedCuentasCuentaIdEditarRoute =
     path: '/cuentas/$cuentaId/editar',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPersonasPersonaIdEditarRoute =
+  AuthenticatedPersonasPersonaIdEditarRouteImport.update({
+    id: '/personas/$personaId_/editar',
+    path: '/personas/$personaId/editar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicJobsResumenDiarioRoute =
   ApiPublicJobsResumenDiarioRouteImport.update({
     id: '/api/public/jobs/resumen-diario',
@@ -187,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/personas/': typeof AuthenticatedPersonasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
+  '/personas/$personaId/editar': typeof AuthenticatedPersonasPersonaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
 export interface FileRoutesByTo {
@@ -212,6 +220,7 @@ export interface FileRoutesByTo {
   '/cuentas': typeof AuthenticatedCuentasIndexRoute
   '/personas': typeof AuthenticatedPersonasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
+  '/personas/$personaId/editar': typeof AuthenticatedPersonasPersonaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
 export interface FileRoutesById {
@@ -239,6 +248,7 @@ export interface FileRoutesById {
   '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/_authenticated/personas/': typeof AuthenticatedPersonasIndexRoute
   '/_authenticated/cuentas/$cuentaId_/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
+  '/_authenticated/personas/$personaId_/editar': typeof AuthenticatedPersonasPersonaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
 }
 export interface FileRouteTypes {
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/cuentas/'
     | '/personas/'
     | '/cuentas/$cuentaId/editar'
+    | '/personas/$personaId/editar'
     | '/api/public/jobs/resumen-diario'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/cuentas'
     | '/personas'
     | '/cuentas/$cuentaId/editar'
+    | '/personas/$personaId/editar'
     | '/api/public/jobs/resumen-diario'
   id:
     | '__root__'
@@ -317,6 +329,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cuentas/'
     | '/_authenticated/personas/'
     | '/_authenticated/cuentas/$cuentaId_/editar'
+    | '/_authenticated/personas/$personaId_/editar'
     | '/api/public/jobs/resumen-diario'
   fileRoutesById: FileRoutesById
 }
@@ -493,6 +506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCuentasCuentaIdEditarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/personas/$personaId_/editar': {
+      id: '/_authenticated/personas/$personaId_/editar'
+      path: '/personas/$personaId/editar'
+      fullPath: '/personas/$personaId/editar'
+      preLoaderRoute: typeof AuthenticatedPersonasPersonaIdEditarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/jobs/resumen-diario': {
       id: '/api/public/jobs/resumen-diario'
       path: '/api/public/jobs/resumen-diario'
@@ -521,6 +541,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCuentasIndexRoute: typeof AuthenticatedCuentasIndexRoute
   AuthenticatedPersonasIndexRoute: typeof AuthenticatedPersonasIndexRoute
   AuthenticatedCuentasCuentaIdEditarRoute: typeof AuthenticatedCuentasCuentaIdEditarRoute
+  AuthenticatedPersonasPersonaIdEditarRoute: typeof AuthenticatedPersonasPersonaIdEditarRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -542,6 +563,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPersonasIndexRoute: AuthenticatedPersonasIndexRoute,
   AuthenticatedCuentasCuentaIdEditarRoute:
     AuthenticatedCuentasCuentaIdEditarRoute,
+  AuthenticatedPersonasPersonaIdEditarRoute:
+    AuthenticatedPersonasPersonaIdEditarRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
