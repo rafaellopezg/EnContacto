@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { catalogoSchema } from '@/lib/administracion';
+import { aperturaFiltroSchema, aperturasFiltros, csvAperturas, catalogoSchema } from '@/lib/administracion';
 const base = { catalogo: 'zonas', id: null, nombre: 'Zona Centro', archivado: false, industria_id: null, aplica_a: null, orden: 0 };
 describe('Mantenimiento de catálogos', () => {
  it('solo acepta los catálogos autorizados', () => { expect(catalogoSchema.safeParse(base).success).toBe(true); expect(catalogoSchema.safeParse({ ...base, catalogo: 'usuario_roles' }).success).toBe(false); });
  it('un giro requiere industria', () => { expect(catalogoSchema.safeParse({ ...base, catalogo: 'giros' }).success).toBe(false); expect(catalogoSchema.safeParse({ ...base, catalogo: 'giros', industria_id: '20000000-0000-0000-0000-000000000001' }).success).toBe(true); });
  it('las razones aplican a compra o no compra', () => { expect(catalogoSchema.safeParse({ ...base, catalogo: 'razones', aplica_a: 'compra' }).success).toBe(true); expect(catalogoSchema.safeParse({ ...base, catalogo: 'razones', aplica_a: 'no_compra' }).success).toBe(true); expect(catalogoSchema.safeParse({ ...base, catalogo: 'razones', aplica_a: 'ganada' }).success).toBe(false); });
+});
+describe('Exportación y orden del registro de aperturas', () => {
+ const filtro = { ...aperturasFiltros };
+ it('solo ordena por las cuatro columnas visibles', () => {
+  expect(aperturaFiltroSchema.safeParse({ ...filtro, orden: { col: 'nombre', dir: 'asc' } }).success).toBe(true);
+  expect(aperturaFiltroSchema.safeParse({ ...filtro, orden: { col: 'fecha', dir: 'desc' } }).success).toBe(true);
+  expect(aperturaFiltroSchema.safeParse({ ...filtro, orden: { col: 'password', dir: 'asc' } }).success).toBe(false);
+  expect(aperturaFiltroSchema.safeParse({ ...filtro, orden: { col: 'fecha', dir: 'arriba' } }).success).toBe(false);
+ });
+ it('el CSV escribe cabecera y escapa comas y comillas', () => {
+  const [cab, fila] = csvAperturas([{ fecha: '03/12/2026 · 14:26:00', usuario: 'Ana "La Jefa" Pérez', tipo: 'Cuenta', nombre: 'Industrias, S.A.' }]).replace(/^\uFEFF/, '').split('\r\n');
+  expect(cab).toBe('"Fecha y hora","Usuario","Tipo de ficha","Nombre de la ficha"');
+  expect(fila).toBe('"03/12/2026 · 14:26:00","Ana ""La Jefa"" Pérez","Cuenta","Industrias, S.A."');
+ });
+ it('termina cada archivo con un salto de línea y BOM para Excel', () => {
+  const csv = csvAperturas([]);
+  expect(csv.startsWith('\uFEFF')).toBe(true);
+  expect(csv.endsWith('\r\n')).toBe(true);
+ });
 });

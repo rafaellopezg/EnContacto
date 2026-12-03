@@ -59,3 +59,4 @@ use the editor.
 - Interactions and commitments show a per-row `folio` (I-n / C-n) identity column as their visible ID; edits go through RLS updates (author or director/admin), and editing a commitment's date recomputes pendiente/vencido.
 - Standalone commitments (without interaction) insert directly into `compromisos` via `crearCompromiso`; the `puede_escribir` insert policy enforces permissions. The org-wide list is `listCompromisos` (P-35).
 - Entity detail screens are read-only summaries (cuenta P-22, persona P-32); editing always opens a separate route (P-23, P-33) whose loader redirects to the detail when the caller lacks edit permission, so a form never renders mixed with the query view.
+- The openings log (P-64) sorts on the server through a whitelisted column enum and exports CSV from the same filtered, sorted query (capped at 5,000 rows), so the file always matches what the administrator sees.
