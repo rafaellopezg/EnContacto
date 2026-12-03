@@ -1,0 +1,35 @@
+import { useState, type FormEvent } from 'react';
+import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Archive, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { catalogosAdmin, catalogoLabels, type CatalogoInput } from '@/lib/administracion';
+import { adminCatalogosQuery } from '@/lib/administracion.queries';
+import { guardarCatalogoAdmin } from '@/lib/administracion.functions';
+
+export function CatalogosPage() {
+ const { data: rows } = useSuspenseQuery(adminCatalogosQuery);
+ const client = useQueryClient(); const guardar = useServerFn(guardarCatalogoAdmin);
+ const [catalogo, setCatalogo] = useState<typeof catalogosAdmin[number]>('industrias');
+ const [buscar, setBuscar] = useState(''); const [estado, setEstado] = useState('activos');
+ const [form, setForm] = useState<CatalogoInput | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+ const visibles = rows.filter(r => r.catalogo === catalogo && r.nombre.toLowerCase().includes(buscar.toLowerCase()) && (estado === 'todos' || r.archivado === (estado === 'archivados')));
+ async function save(datos: CatalogoInput) {
+  setBusy(true); setError('');
+  try { await guardar({ data: datos }); await client.invalidateQueries(); setForm(null); toast.success('Catálogo actualizado.'); }
+  catch (e) { const mensaje = e instanceof Error ? e.message : 'No se pudo guardar.'; setError(mensaje); toast.error(mensaje); }
+  finally { setBusy(false); }
+ }
+ function editar(r: (typeof rows)[number]) { setError(''); setForm({ catalogo, id: r.id, nombre: r.nombre, archivado: r.archivado, industria_id: r.industria_id, aplica_a: r.aplica_a === 'no_compra' ? 'no_compra' : r.aplica_a === 'compra' ? 'compra' : null, orden: r.orden ?? 0 }); }
+ function nuevo() { setError(''); setForm({ catalogo, id: null, nombre: '', archivado: false, industria_id: null, aplica_a: catalogo === 'razones' ? 'compra' : null, orden: 0 }); }
+ return <>
+  <div className="page-heading"><div><div className="section-eyebrow">Administración</div><h1>Catálogos</h1></div><Button disabled={busy} onClick={nuevo}><Plus />Nuevo registro</Button></div>
+  <div className="filter-grid mb-5"><label><span className="mini-label">Catálogo</span><select aria-label="Catálogo" className="filter-select w-full" value={catalogo} onChange={e => { const valor = catalogosAdmin.find(c => c === e.target.value); if (valor) { setCatalogo(valor); setBuscar(''); } }}>{catalogosAdmin.map(c => <option key={c} value={c}>{catalogoLabels[c]}</option>)}</select></label><label><span className="mini-label">Estado</span><select aria-label="Estado del catálogo" className="filter-select w-full" value={estado} onChange={e => setEstado(e.target.value)}><option value="activos">Activos</option><option value="archivados">Archivados</option><option value="todos">Todos</option></select></label></div>
+  <div className="user-toolbar"><div className="search-box"><Search /><input aria-label="Buscar en catálogo" value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar por nombre" /></div></div>
+  <div className="user-count">{visibles.length} registros</div>
+  <div className="table-wrap"><table className="user-table"><thead><tr><th>Nombre</th>{catalogo === 'giros' && <th>Industria</th>}{catalogo === 'razones' && <th>Aplica a</th>}{catalogo === 'preguntas' && <th>Orden</th>}<th>Estado</th><th>Acciones</th></tr></thead><tbody>{visibles.map(r => <tr key={r.id}><td className="whitespace-normal">{r.nombre}</td>{catalogo === 'giros' && <td>{rows.find(i => i.id === r.industria_id)?.nombre ?? '—'}</td>}{catalogo === 'razones' && <td>{r.aplica_a === 'compra' ? 'Compra' : 'No compra'}</td>}{catalogo === 'preguntas' && <td>{r.orden}</td>}<td>{r.archivado ? 'Archivado' : 'Activo'}</td><td><div className="flex gap-1"><Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${r.nombre}`} onClick={() => editar(r)}><Pencil /></Button><Button variant="ghost" size="icon" disabled={busy} title={r.archivado ? 'Reactivar' : 'Archivar'} aria-label={`${r.archivado ? 'Reactivar' : 'Archivar'} ${r.nombre}`} onClick={() => void save({ catalogo, id: r.id, nombre: r.nombre, archivado: !r.archivado, industria_id: r.industria_id, aplica_a: r.aplica_a === 'no_compra' ? 'no_compra' : r.aplica_a === 'compra' ? 'compra' : null, orden: r.orden ?? 0 })}>{r.archivado ? <RotateCcw /> : <Archive />}</Button></div></td></tr>)}{!visibles.length && <tr><td colSpan={4} className="text-muted-foreground text-center">No se encontraron registros.</td></tr>}</tbody></table></div>
+  <Dialog open={Boolean(form)} onOpenChange={o => { if (!o && !busy) setForm(null); }}><DialogContent><DialogHeader><DialogTitle>{form?.id ? 'Editar registro' : 'Nuevo registro'}</DialogTitle><DialogDescription>{catalogoLabels[catalogo]}</DialogDescription></DialogHeader>{form && <form className="dialog-form" onSubmit={(e: FormEvent) => { e.preventDefault(); void save(form); }}><label><span className="mini-label">{catalogo === 'preguntas' ? 'Pregunta' : 'Nombre'} *</span><input aria-label="Nombre del registro" required minLength={2} maxLength={500} value={form.nombre} onChange={e => setForm({ ...form, nombre: e.target.value })} /></label>{catalogo === 'giros' && <label><span className="mini-label">Industria *</span><select required aria-label="Industria del giro" value={form.industria_id ?? ''} onChange={e => setForm({ ...form, industria_id: e.target.value || null })}><option value="">Selecciona</option>{rows.filter(r => r.catalogo === 'industrias' && (!r.archivado || r.id === form.industria_id)).map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select></label>}{catalogo === 'razones' && <label><span className="mini-label">Aplica a</span><select aria-label="Aplica a" value={form.aplica_a ?? 'compra'} onChange={e => setForm({ ...form, aplica_a: e.target.value === 'no_compra' ? 'no_compra' : 'compra' })}><option value="compra">Compra</option><option value="no_compra">No compra</option></select></label>}{catalogo === 'preguntas' && <label><span className="mini-label">Orden</span><input aria-label="Orden" type="number" min={0} required value={form.orden} onChange={e => setForm({ ...form, orden: Number(e.target.value) })} /></label>}{error && <p role="alert" className="form-error">{error}</p>}<div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={() => setForm(null)}>Cancelar</Button><Button disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</Button></div></form>}</DialogContent></Dialog>
+ </>;
+}

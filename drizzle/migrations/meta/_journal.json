@@ -113,6 +113,27 @@
       "when": 1796252806354,
       "tag": "0015_tenants_seguridad_y_preparacion",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796324322080,
+      "tag": "0016_aperturas_catalogos_salud_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796324341583,
+      "tag": "0017_catalogo_razones_valores_existentes",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796324588377,
+      "tag": "0018_salud_inicial_vencimiento_en_consultas",
+      "breakpoints": true
     }
   ]
 }

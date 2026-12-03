@@ -16,6 +16,8 @@ import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as PrivacidadRouteImport } from './routes/privacidad'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdministracionRouteImport } from './routes/_authenticated/administracion'
+import { Route as AuthenticatedAperturasRouteImport } from './routes/_authenticated/aperturas'
+import { Route as AuthenticatedCatalogosRouteImport } from './routes/_authenticated/catalogos'
 import { Route as AuthenticatedCoberturasRouteImport } from './routes/_authenticated/coberturas'
 import { Route as AuthenticatedCompromisosRouteImport } from './routes/_authenticated/compromisos'
 import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
@@ -71,6 +73,16 @@ const AuthenticatedAdministracionRoute =
     path: '/administracion',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAperturasRoute = AuthenticatedAperturasRouteImport.update({
+  id: '/aperturas',
+  path: '/aperturas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCatalogosRoute = AuthenticatedCatalogosRouteImport.update({
+  id: '/catalogos',
+  path: '/catalogos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCoberturasRoute = AuthenticatedCoberturasRouteImport.update({
   id: '/coberturas',
   path: '/coberturas',
@@ -184,6 +196,8 @@ export interface FileRoutesByFullPath {
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
   '/administracion': typeof AuthenticatedAdministracionRoute
+  '/aperturas': typeof AuthenticatedAperturasRoute
+  '/catalogos': typeof AuthenticatedCatalogosRoute
   '/coberturas': typeof AuthenticatedCoberturasRoute
   '/compromisos': typeof AuthenticatedCompromisosRoute
   '/importar': typeof AuthenticatedImportarRoute
@@ -211,6 +225,8 @@ export interface FileRoutesByTo {
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
   '/administracion': typeof AuthenticatedAdministracionRoute
+  '/aperturas': typeof AuthenticatedAperturasRoute
+  '/catalogos': typeof AuthenticatedCatalogosRoute
   '/coberturas': typeof AuthenticatedCoberturasRoute
   '/compromisos': typeof AuthenticatedCompromisosRoute
   '/importar': typeof AuthenticatedImportarRoute
@@ -240,6 +256,8 @@ export interface FileRoutesById {
   '/privacidad': typeof PrivacidadRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/administracion': typeof AuthenticatedAdministracionRoute
+  '/_authenticated/aperturas': typeof AuthenticatedAperturasRoute
+  '/_authenticated/catalogos': typeof AuthenticatedCatalogosRoute
   '/_authenticated/coberturas': typeof AuthenticatedCoberturasRoute
   '/_authenticated/compromisos': typeof AuthenticatedCompromisosRoute
   '/_authenticated/importar': typeof AuthenticatedImportarRoute
@@ -269,6 +287,8 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/reset-password'
     | '/administracion'
+    | '/aperturas'
+    | '/catalogos'
     | '/coberturas'
     | '/compromisos'
     | '/importar'
@@ -296,6 +316,8 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/reset-password'
     | '/administracion'
+    | '/aperturas'
+    | '/catalogos'
     | '/coberturas'
     | '/compromisos'
     | '/importar'
@@ -324,6 +346,8 @@ export interface FileRouteTypes {
     | '/privacidad'
     | '/reset-password'
     | '/_authenticated/administracion'
+    | '/_authenticated/aperturas'
+    | '/_authenticated/catalogos'
     | '/_authenticated/coberturas'
     | '/_authenticated/compromisos'
     | '/_authenticated/importar'
@@ -404,6 +428,20 @@ declare module '@tanstack/react-router' {
       path: '/administracion'
       fullPath: '/administracion'
       preLoaderRoute: typeof AuthenticatedAdministracionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/aperturas': {
+      id: '/_authenticated/aperturas'
+      path: '/aperturas'
+      fullPath: '/aperturas'
+      preLoaderRoute: typeof AuthenticatedAperturasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/catalogos': {
+      id: '/_authenticated/catalogos'
+      path: '/catalogos'
+      fullPath: '/catalogos'
+      preLoaderRoute: typeof AuthenticatedCatalogosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/coberturas': {
@@ -544,6 +582,8 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdministracionRoute: typeof AuthenticatedAdministracionRoute
+  AuthenticatedAperturasRoute: typeof AuthenticatedAperturasRoute
+  AuthenticatedCatalogosRoute: typeof AuthenticatedCatalogosRoute
   AuthenticatedCoberturasRoute: typeof AuthenticatedCoberturasRoute
   AuthenticatedCompromisosRoute: typeof AuthenticatedCompromisosRoute
   AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
@@ -566,6 +606,8 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdministracionRoute: AuthenticatedAdministracionRoute,
+  AuthenticatedAperturasRoute: AuthenticatedAperturasRoute,
+  AuthenticatedCatalogosRoute: AuthenticatedCatalogosRoute,
   AuthenticatedCoberturasRoute: AuthenticatedCoberturasRoute,
   AuthenticatedCompromisosRoute: AuthenticatedCompromisosRoute,
   AuthenticatedImportarRoute: AuthenticatedImportarRoute,

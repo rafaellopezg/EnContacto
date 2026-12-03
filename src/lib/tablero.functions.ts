@@ -5,6 +5,8 @@ export const getTablero = createServerFn({ method: 'GET' }).middleware([requireS
  const sb = context.supabase;
  const roles = await sb.from('usuario_roles').select('rol').eq('perfil_id', context.userId).eq('archivado', false);
  if (roles.error || !roles.data.some(r => r.rol === 'director' || r.rol === 'administrador')) throw new Error('Solo directores y administradores pueden ver el tablero.');
+ const refresh = await sb.rpc('actualizar_salud_inicial');
+ if (refresh.error) throw new Error('No fue posible actualizar la salud de las cuentas.');
  const [cu, pe, re, cm, tx, ra, it] = await Promise.all([
   sb.from('cuentas').select('id,nombre,grupo_id,zona_id,industria_id,potencial_rango,estado_salud,motivo_salud,valor_estimado_anual,titular_id,respaldo_id,dias_sin_contacto').eq('archivado',false).order('nombre'),
   sb.from('personas').select('id,nombre,cuenta_id,puesto,estado,influencia,rol_compra').eq('archivado',false),

@@ -1,0 +1,1 @@
+DO $$ DECLARE def text; BEGIN SELECT pg_get_functiondef('public.guardar_catalogo_admin(text,uuid,text,boolean,uuid,text,integer)'::regprocedure) INTO def; EXECUTE replace(def,'''ganada'',''perdida'',''ambas''','''compra'',''no_compra'''); END $$;

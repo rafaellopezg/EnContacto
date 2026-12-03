@@ -1,6 +1,7 @@
 import { diasEntre } from './conocimiento';
-export type SaludInput = { respaldo: boolean; diasSinInteraccion: number | null; umbral: number; riesgo: boolean; decisorSalioSinReemplazo: boolean; vencidos: boolean; conocimientoReciente: boolean; personasConRelacion: number };
+export type SaludInput = { respaldo: boolean; diasSinInteraccion: number | null; umbral: number; riesgo: boolean; decisorSalioSinReemplazo: boolean; vencidos: boolean; conocimientoReciente: boolean; personasConRelacion: number; diasDesdeAlta?: number };
 export function saludEsperada(i: SaludInput) {
+  if (i.diasDesdeAlta != null && i.diasDesdeAlta >= 0 && i.diasDesdeAlta < 30) return 'amarillo';
  const rojo = !i.respaldo || i.diasSinInteraccion === null || i.diasSinInteraccion > 2 * i.umbral || i.riesgo || i.decisorSalioSinReemplazo;
  const amarillo = (i.diasSinInteraccion !== null && i.diasSinInteraccion > i.umbral) || i.vencidos || !i.conocimientoReciente || i.personasConRelacion < 2;
  return rojo ? 'rojo' : amarillo ? 'amarillo' : 'verde';

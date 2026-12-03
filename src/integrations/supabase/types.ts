@@ -74,6 +74,59 @@ export type Database = {
           },
         ]
       }
+      aperturas_ficha: {
+        Row: {
+          entidad_id: string
+          entidad_tipo: string
+          fecha: string
+          id: string
+          nombre_ficha: string
+          organizacion_id: string
+          perfil_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          entidad_id: string
+          entidad_tipo: string
+          fecha?: string
+          id: string
+          nombre_ficha: string
+          organizacion_id: string
+          perfil_id: string
+        }
+        Update: {
+          entidad_id?: string
+          entidad_tipo?: string
+          fecha?: string
+          id?: string
+          nombre_ficha?: string
+          organizacion_id?: string
+          perfil_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aperturas_ficha_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aperturas_ficha_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aperturas_ficha_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coberturas: {
         Row: {
           actualizado_en: string
@@ -1908,6 +1961,10 @@ export type Database = {
       }
     }
     Functions: {
+      actualizar_salud_inicial: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       actualizar_tenant: {
         Args: {
           _estado: string
@@ -1960,7 +2017,31 @@ export type Database = {
         }
         Returns: undefined
       }
+      guardar_catalogo_admin: {
+        Args: {
+          _aplica?: string
+          _archivado: boolean
+          _catalogo: string
+          _id: string
+          _industria?: string
+          _nombre: string
+          _orden?: number
+        }
+        Returns: string
+      }
       hoy_mx: { Args: Record<PropertyKey, never>; Returns: string }
+      listar_catalogos_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          aplica_a: string
+          archivado: boolean
+          catalogo: string
+          id: string
+          industria_id: string
+          nombre: string
+          orden: number
+        }[]
+      }
       listar_tenants: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1994,6 +2075,10 @@ export type Database = {
       recalcular_salud: { Args: { _cuenta: string }; Returns: undefined }
       recalcular_salud_todas: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      registrar_apertura: {
+        Args: { _evento: string; _id: string; _tipo: string }
         Returns: undefined
       }
       registrar_interaccion: { Args: { _datos: Json }; Returns: string }

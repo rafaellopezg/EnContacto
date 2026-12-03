@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cuentaQuery, catalogosQuery } from '@/lib/cuentas.queries';
 import { reasignarCuenta } from '@/lib/cuentas.functions';
+import { useApertura } from './use-apertura';
 import { formatDate, initials } from '@/lib/contacto';
 import { labels } from '@/lib/cuentas';
 import { HealthDot } from './cuentas-list';
@@ -21,6 +22,7 @@ const fecha = (d: string | null | undefined) => d ? formatDate(`${d}T12:00:00`) 
 export function CuentaFicha({ id }: { id: string }) {
  const { data } = useSuspenseQuery(cuentaQuery(id)); const { data: cat } = useSuspenseQuery(catalogosQuery);
  const [tab, setTab] = useState<typeof tabs[number]>('Resumen'); const [reasignar, setReasignar] = useState(false); const [inter, setInter] = useState(false);
+ useApertura('cuentas', id, Boolean(data));
  if (!data) return null;
  const { cuenta: c, personas, relaciones, coberturas, permisos } = data;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre]));

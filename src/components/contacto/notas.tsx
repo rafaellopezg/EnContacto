@@ -15,6 +15,7 @@ import { identityQuery } from '@/lib/contacto.queries';
 import { notasQuery } from '@/lib/conocimiento.queries';
 import { formatDate } from '@/lib/contacto';
 import { AdjuntosPanel, subirArchivo, validarArchivo, ACEPTA } from './adjuntos-panel';
+import { useApertura } from './use-apertura';
 
 const fecha = (d: string) => formatDate(d.length === 10 ? `${d}T12:00:00` : d);
 export type NotaVista = { id: string; tipo: string; estado: string; titulo: string; contenido: string | null; fuente: string | null; enlace: string | null; fecha_ultima_validacion: string | null; estado_riesgo: string | null; creado_por: string | null; creado_en: string; cuentas?: string[]; industrias?: string[]; personas?: string[] };
@@ -86,6 +87,7 @@ function EditarNota({ n, onDone }: { n: NotaVista; onDone: () => void }) {
 }
 
 export function NotaCard({ n, hoy, puedeRiesgo, org, nombres, puedeEditar = false }: { n: NotaVista; hoy: string; puedeRiesgo: boolean; org: string; nombres?: string[]; puedeEditar?: boolean }) {
+ useApertura('notas', n.id);
  const client = useQueryClient(); const validar = useServerFn(validarNota); const riesgo = useServerFn(setRiesgo); const [adj, setAdj] = useState(false); const [editando, setEditando] = useState(false);
  if (editando) return <EditarNota n={n} onDone={() => setEditando(false)} />;
  const v = validacionNota(n.tipo, n.fecha_ultima_validacion, hoy);

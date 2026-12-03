@@ -39,6 +39,8 @@ export const getCatalogos = createServerFn({ method: 'GET' }).middleware([requir
 
 export const listCuentas = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const sb = context.supabase;
+ const refresh = await sb.rpc('actualizar_salud_inicial');
+ if (refresh.error) throw new Error('No fue posible actualizar la salud de las cuentas.');
  const [cu, co] = await Promise.all([
   sb.from('cuentas').select('id,nombre,rfc,id_erp,industria_id,giro_id,grupo_id,zona_id,estado,potencial_rango,estado_salud,motivo_salud,titular_id,respaldo_id,fecha_ultimo_contacto').eq('archivado', false).order('nombre'),
   sb.from('coberturas').select('ausente_id,cubre_id,fecha_inicio,fecha_fin,archivado').eq('archivado', false),
@@ -50,6 +52,8 @@ export const listCuentas = createServerFn({ method: 'GET' }).middleware([require
 
 export const getCuenta = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase;
+ const refresh = await sb.rpc('actualizar_salud_inicial');
+ if (refresh.error) throw new Error('No fue posible actualizar la salud de la cuenta.');
  const { data: cuenta, error } = await sb.from('cuentas').select('*').eq('id', data.id).eq('archivado', false).maybeSingle();
  if (error) throw new Error('No fue posible cargar la cuenta.');
  if (!cuenta) return null;

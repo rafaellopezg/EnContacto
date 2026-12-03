@@ -4,6 +4,7 @@ import { visibleSections } from '@/lib/contacto';
 import { correoResumen } from '@/lib/resumen';
 const sana={respaldo:true,diasSinInteraccion:0,umbral:30,riesgo:false,decisorSalioSinReemplazo:false,vencidos:false,conocimientoReciente:true,personasConRelacion:2};
 describe('Salud y exposición por cuenta',()=>{
+ it('cuentas nuevas son amarillas los primeros 30 días, incluso con riesgo',()=>{ for (const diasDesdeAlta of [0,1,29]) expect(saludEsperada({...sana,respaldo:false,riesgo:true,diasDesdeAlta})).toBe('amarillo'); expect(saludEsperada({...sana,respaldo:false,diasDesdeAlta:30})).toBe('rojo'); expect(saludEsperada({...sana,diasDesdeAlta:30})).toBe('verde'); });
  it('sin respaldo es rojo',()=>expect(saludEsperada({...sana,respaldo:false})).toBe('rojo'));
  it('más del doble del umbral es rojo, el doble exacto no',()=>{expect(saludEsperada({...sana,diasSinInteraccion:61})).toBe('rojo');expect(saludEsperada({...sana,diasSinInteraccion:60})).toBe('amarillo')});
  it('riesgo abierto es rojo',()=>expect(saludEsperada({...sana,riesgo:true})).toBe('rojo'));

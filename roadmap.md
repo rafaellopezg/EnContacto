@@ -1,4 +1,7 @@
 # En Contacto
+- [x] Registrar aperturas de fichas de cuentas, personas y notas; P-64 administrativa por organización, reaperturas e inmutabilidad verificadas.
+- [x] Salud amarilla durante los primeros 30 días; alta real y límites 0/29/30 probados, actualización al consultar.
+- [x] Catálogos P-63: alta, edición, archivo y reactivación verificadas en zonas, giros, razones y preguntas; pruebas archivadas.
 - [x] Consola P-80 de tenants: acceso de Rafael, alta, catálogo inicial, edición, suspensión, reactivación y restricciones directas de vencimiento verificados; tenants ficticios archivados.
 - [ ] Completar verificación P-80 como administrador normal: la creación de cuenta temporal fue rechazada por la regla de invitación; requiere una sesión autorizada de otro administrador.
 - [ ] Confirmar recepción y aceptación de una invitación de tenant con correo real: las pruebas usaron correos ficticios y no contactaron clientes.

@@ -30,6 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application rules
+- Detail openings use a per-mount event UUID and a tenant-validated RPC; immutable logs are admin-readable only, avoiding cache/prefetch audit inflation.
+- Catalog maintenance uses whitelisted admin-only RPCs, preserves linked IDs on archive, and invalidates all dependent queries after changes.
+- Initial account health is enforced by the account trigger and mirrored by the calculation function and pure tests; the creation day is day zero in Mexico City.
 - Use the generated Cloud clients and bearer middleware for authenticated server functions; import the privileged client only inside authorized invitation handlers to keep secrets out of the browser.
 - Keep profile fields in `profiles` (with a Spanish read-only `perfiles` view), and roles in `usuario_roles`; distinct tables prevent privilege escalation through profile updates.
 - Global tenant administration is separate from organization roles: only rows in `superadministradores` grant P-80 access, and every cross-tenant read or write must call a SECURITY DEFINER function that checks `es_superadmin()`; organization admins never inherit this permission.

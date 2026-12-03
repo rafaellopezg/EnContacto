@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { personaQuery, catalogosQuery } from '@/lib/cuentas.queries';
 import { saveRelacion } from '@/lib/cuentas.functions';
+import { useApertura } from './use-apertura';
 import { identityQuery } from '@/lib/contacto.queries';
 import { InteraccionDialog } from './interaccion-dialog';
 import { NotaRapidaDialog } from './notas';
@@ -24,6 +25,7 @@ export function PersonaFicha({ id }: { id: string }) {
  const [tab, setTab] = useState<typeof tabs[number]>('Resumen');
  const [inter, setInter] = useState(false);
  const [nota, setNota] = useState(false);
+ useApertura('personas', id, Boolean(data?.persona));
  if (!data?.persona) return null;
  const p = data.persona;
  const cuentaId = String(p['cuenta_id'] ?? '');
