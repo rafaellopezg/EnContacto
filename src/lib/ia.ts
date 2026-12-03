@@ -6,6 +6,9 @@ export const funcionIaLabel = { preparar_visita: 'Preparar visita', transcribir_
 export const MAX_AUDIO_SEGUNDOS = 180;
 export const MAX_AUDIO_BYTES = 5_760_044;
 export const MAX_TEXTO_VISITA = 30_000;
+export function puedeConfigurarIa(superadmin: boolean, roles: readonly string[], propia: string, empresa: string) {
+ return superadmin || (roles.includes('administrador') && propia === empresa);
+}
 export const configuracionIaSchema = z.object({
  organizacion_id: z.guid(), activa: z.boolean(), preparar_visita: z.boolean(), transcribir_voz: z.boolean(),
  cuota_mensual: z.number().int().min(0).max(10000),

@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { actualizarTenantSchema, crearTenantSchema, invitacionTenantSchema } from './tenants';
+import { controlIaSchema } from './ia';
 
 async function validarSuperadmin(context: { supabase: any }) {
  const { data, error } = await context.supabase.rpc('es_superadmin');
@@ -17,9 +18,17 @@ function validarOrigen(origen: string) {
 
 export const listTenants = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  await validarSuperadmin(context);
- const { data, error } = await context.supabase.rpc('listar_tenants');
- if (error) throw new Error('No fue posible cargar los tenants.');
- return data ?? [];
+ const [tenants, ia] = await Promise.all([
+  context.supabase.rpc('listar_tenants'),
+  context.supabase.rpc('consultar_control_ia', {}),
+ ]);
+ if (tenants.error || ia.error) throw new Error('No fue posible cargar los tenants y su consumo de IA.');
+ const configuraciones = new Map(controlIaSchema.parse(ia.data).configuraciones.map(c => [c.organizacion_id, c]));
+ return (tenants.data ?? []).map(tenant => {
+  const configuracion = configuraciones.get(tenant.id);
+  if (!configuracion) throw new Error('Falta la configuración de IA de una empresa.');
+  return { ...tenant, ia_activa: configuracion.activa, cuota_mensual: configuracion.cuota_mensual, consumidas: configuracion.consumidas };
+ });
 });
 
 export const crearTenant = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => crearTenantSchema.parse(input)).handler(async ({ data, context }) => {

@@ -155,6 +155,13 @@
       "when": 1796337356883,
       "tag": "0021_cuota_ia_inicial_50",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796339187965,
+      "tag": "0022_ia_configuracion_administrador_empresa",
+      "breakpoints": true
     }
   ]
 }

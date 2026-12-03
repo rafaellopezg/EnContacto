@@ -1,8 +1,11 @@
 # En Contacto
+- [x] Mostrar cuota, consumo mensual, activación y disponible por tenant en P-80; lectura comparada con consumo real.
+- [x] Permitir al administrador cambiar cuota y activación solo de su empresa en P-65; guardado y recarga verificados con Rafael, reglas puras probadas y valores originales restaurados.
+- [ ] Verificar P-65 con un administrador sin acceso global: el alta temporal fue rechazada por la regla de invitación; requiere una sesión autorizada de administrador ordinario.
 - [x] Controles de IA P-65: activación por empresa y función, cuota mensual, alertas 80 %, bloqueo 100 %, registro administrativo y evaluación de utilidad; bloqueo y aislamiento verificados.
 - [x] Preparar visita en P-22 y transcribir nota de voz con revisión antes de guardar; generación, evaluación y aplicación a Qué pasó verificadas con sesión real; interacción ficticia no guardada.
 - [x] Cuota inicial de 50 solicitudes mensuales, ajustable por empresa; IA desactivada en empresas existentes y nuevas al finalizar; Grupo Albor conserva 3 solicitudes de prueba en el registro.
-- [ ] Asignar los tres clientes específicos: Rafael debe indicar sus nombres; actualmente solo existen Grupo Albor y Nexo del Valle sin archivar.
+- [x] Los clientes para el control de IA son las empresas existentes en Tenants; no se requieren otros nombres.
 - [ ] Privacidad de registros de Lovable: Rafael debe desactivar «AI app context» en la configuración del proyecto; no hay una herramienta para verificar o cambiar esa opción.
 - [x] Registrar aperturas de fichas de cuentas, personas y notas; P-64 administrativa por organización, reaperturas e inmutabilidad verificadas.
 - [x] Salud amarilla durante los primeros 30 días; alta real y límites 0/29/30 probados, actualización al consultar.
