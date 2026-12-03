@@ -633,6 +633,185 @@ export type Database = {
           },
         ]
       }
+      ia_config_cambios: {
+        Row: {
+          configuracion: NonNullable<Json>
+          fecha: string
+          id: string
+          organizacion_id: string
+          perfil_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          configuracion: NonNullable<Json>
+          fecha?: string
+          id?: string
+          organizacion_id: string
+          perfil_id: string
+        }
+        Update: {
+          configuracion?: NonNullable<Json>
+          fecha?: string
+          id?: string
+          organizacion_id?: string
+          perfil_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ia_config_cambios_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ia_config_cambios_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ia_config_cambios_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ia_configuracion: {
+        Row: {
+          activa: boolean
+          actualizado_en: string
+          cuota_mensual: number
+          organizacion_id: string
+          pausa: string | null
+          preparar_visita: boolean
+          transcribir_voz: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          activa?: boolean
+          actualizado_en?: string
+          cuota_mensual?: number
+          organizacion_id: string
+          pausa?: string | null
+          preparar_visita?: boolean
+          transcribir_voz?: boolean
+        }
+        Update: {
+          activa?: boolean
+          actualizado_en?: string
+          cuota_mensual?: number
+          organizacion_id?: string
+          pausa?: string | null
+          preparar_visita?: boolean
+          transcribir_voz?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ia_configuracion_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: true
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ia_solicitudes: {
+        Row: {
+          costo_creditos: number | null
+          costo_estimado: number | null
+          cuenta_id: string
+          duracion_ms: number | null
+          error_codigo: string | null
+          estado: string
+          evaluacion: string | null
+          evaluado_en: string | null
+          fecha: string
+          funcion: string
+          gateway_id: string | null
+          id: string
+          modelo: string
+          organizacion_id: string
+          perfil_id: string
+          segundos_audio: number | null
+          tokens_entrada: number | null
+          tokens_salida: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          costo_creditos?: number | null
+          costo_estimado?: number | null
+          cuenta_id: string
+          duracion_ms?: number | null
+          error_codigo?: string | null
+          estado?: string
+          evaluacion?: string | null
+          evaluado_en?: string | null
+          fecha?: string
+          funcion: string
+          gateway_id?: string | null
+          id: string
+          modelo: string
+          organizacion_id: string
+          perfil_id: string
+          segundos_audio?: number | null
+          tokens_entrada?: number | null
+          tokens_salida?: number | null
+        }
+        Update: {
+          costo_creditos?: number | null
+          costo_estimado?: number | null
+          cuenta_id?: string
+          duracion_ms?: number | null
+          error_codigo?: string | null
+          estado?: string
+          evaluacion?: string | null
+          evaluado_en?: string | null
+          fecha?: string
+          funcion?: string
+          gateway_id?: string | null
+          id?: string
+          modelo?: string
+          organizacion_id?: string
+          perfil_id?: string
+          segundos_audio?: number | null
+          tokens_entrada?: number | null
+          tokens_salida?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ia_solicitudes_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ia_solicitudes_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ia_solicitudes_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ia_solicitudes_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       industrias: {
         Row: {
           actualizado_en: string
@@ -1983,10 +2162,21 @@ export type Database = {
         Args: { _dias: number; _id: string; _respaldo: string }
         Returns: Record<string, unknown>
       }
+      configurar_ia: {
+        Args: {
+          _activa: boolean
+          _cuota: number
+          _org: string
+          _visita: boolean
+          _voz: boolean
+        }
+        Returns: undefined
+      }
       confirmar_password: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      consultar_control_ia: { Args: { _org?: string }; Returns: Json }
       crear_nota: { Args: { _datos: Json }; Returns: string }
       crear_tenant: {
         Args: {
@@ -2008,6 +2198,11 @@ export type Database = {
       cumplir_compromiso: { Args: { _id: string }; Returns: undefined }
       es_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       es_titular: { Args: { _cuenta_id: string }; Returns: boolean }
+      estado_ia: { Args: Record<PropertyKey, never>; Returns: Json }
+      evaluar_ia: {
+        Args: { _evaluacion: string; _id: string }
+        Returns: undefined
+      }
       gestionar_usuario: {
         Args: {
           _activo: boolean
@@ -2082,6 +2277,10 @@ export type Database = {
         Returns: undefined
       }
       registrar_interaccion: { Args: { _datos: Json }; Returns: string }
+      reservar_ia: {
+        Args: { _cuenta: string; _funcion: string; _id: string }
+        Returns: string
+      }
       tiene_rol: { Args: { _rol: string }; Returns: boolean }
       usar_nota: {
         Args: { _accion: string; _nota: string; _persona: string }

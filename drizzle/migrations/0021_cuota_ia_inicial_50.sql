@@ -1,0 +1,1 @@
+ALTER TABLE public.ia_configuracion ALTER COLUMN cuota_mensual SET DEFAULT 50; UPDATE public.ia_configuracion SET cuota_mensual=50 WHERE cuota_mensual=0 AND NOT activa;

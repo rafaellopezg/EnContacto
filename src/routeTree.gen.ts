@@ -20,6 +20,7 @@ import { Route as AuthenticatedAperturasRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCatalogosRouteImport } from './routes/_authenticated/catalogos'
 import { Route as AuthenticatedCoberturasRouteImport } from './routes/_authenticated/coberturas'
 import { Route as AuthenticatedCompromisosRouteImport } from './routes/_authenticated/compromisos'
+import { Route as AuthenticatedControlIaRouteImport } from './routes/_authenticated/control-ia'
 import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedMiPerfilRouteImport } from './routes/_authenticated/mi-perfil'
@@ -34,6 +35,7 @@ import { Route as AuthenticatedCuentasNuevaRouteImport } from './routes/_authent
 import { Route as AuthenticatedPersonasIndexRouteImport } from './routes/_authenticated/personas.index'
 import { Route as AuthenticatedPersonasPersonaIdRouteImport } from './routes/_authenticated/personas.$personaId'
 import { Route as AuthenticatedPersonasNuevaRouteImport } from './routes/_authenticated/personas.nueva'
+import { Route as ApiPublicIaRouteImport } from './routes/api/public/ia'
 import { Route as AuthenticatedCuentasCuentaIdEditarRouteImport } from './routes/_authenticated/cuentas.$cuentaId_.editar'
 import { Route as AuthenticatedPersonasPersonaIdEditarRouteImport } from './routes/_authenticated/personas.$personaId_.editar'
 import { Route as ApiPublicJobsResumenDiarioRouteImport } from './routes/api/public/jobs/resumen-diario'
@@ -94,6 +96,11 @@ const AuthenticatedCompromisosRoute =
     path: '/compromisos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedControlIaRoute = AuthenticatedControlIaRouteImport.update({
+  id: '/control-ia',
+  path: '/control-ia',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedImportarRoute = AuthenticatedImportarRouteImport.update({
   id: '/importar',
   path: '/importar',
@@ -170,6 +177,11 @@ const AuthenticatedPersonasNuevaRoute =
     path: '/personas/nueva',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicIaRoute = ApiPublicIaRouteImport.update({
+  id: '/api/public/ia',
+  path: '/api/public/ia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCuentasCuentaIdEditarRoute =
   AuthenticatedCuentasCuentaIdEditarRouteImport.update({
     id: '/cuentas/$cuentaId_/editar',
@@ -200,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/catalogos': typeof AuthenticatedCatalogosRoute
   '/coberturas': typeof AuthenticatedCoberturasRoute
   '/compromisos': typeof AuthenticatedCompromisosRoute
+  '/control-ia': typeof AuthenticatedControlIaRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
@@ -212,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
   '/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
   '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
+  '/api/public/ia': typeof ApiPublicIaRoute
   '/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/personas/': typeof AuthenticatedPersonasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
@@ -229,6 +243,7 @@ export interface FileRoutesByTo {
   '/catalogos': typeof AuthenticatedCatalogosRoute
   '/coberturas': typeof AuthenticatedCoberturasRoute
   '/compromisos': typeof AuthenticatedCompromisosRoute
+  '/control-ia': typeof AuthenticatedControlIaRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
@@ -241,6 +256,7 @@ export interface FileRoutesByTo {
   '/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
   '/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
   '/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
+  '/api/public/ia': typeof ApiPublicIaRoute
   '/cuentas': typeof AuthenticatedCuentasIndexRoute
   '/personas': typeof AuthenticatedPersonasIndexRoute
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
@@ -260,6 +276,7 @@ export interface FileRoutesById {
   '/_authenticated/catalogos': typeof AuthenticatedCatalogosRoute
   '/_authenticated/coberturas': typeof AuthenticatedCoberturasRoute
   '/_authenticated/compromisos': typeof AuthenticatedCompromisosRoute
+  '/_authenticated/control-ia': typeof AuthenticatedControlIaRoute
   '/_authenticated/importar': typeof AuthenticatedImportarRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/mi-perfil': typeof AuthenticatedMiPerfilRoute
@@ -272,6 +289,7 @@ export interface FileRoutesById {
   '/_authenticated/cuentas/nueva': typeof AuthenticatedCuentasNuevaRoute
   '/_authenticated/personas/$personaId': typeof AuthenticatedPersonasPersonaIdRoute
   '/_authenticated/personas/nueva': typeof AuthenticatedPersonasNuevaRoute
+  '/api/public/ia': typeof ApiPublicIaRoute
   '/_authenticated/cuentas/': typeof AuthenticatedCuentasIndexRoute
   '/_authenticated/personas/': typeof AuthenticatedPersonasIndexRoute
   '/_authenticated/cuentas/$cuentaId_/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
@@ -291,6 +309,7 @@ export interface FileRouteTypes {
     | '/catalogos'
     | '/coberturas'
     | '/compromisos'
+    | '/control-ia'
     | '/importar'
     | '/inicio'
     | '/mi-perfil'
@@ -303,6 +322,7 @@ export interface FileRouteTypes {
     | '/cuentas/nueva'
     | '/personas/$personaId'
     | '/personas/nueva'
+    | '/api/public/ia'
     | '/cuentas/'
     | '/personas/'
     | '/cuentas/$cuentaId/editar'
@@ -320,6 +340,7 @@ export interface FileRouteTypes {
     | '/catalogos'
     | '/coberturas'
     | '/compromisos'
+    | '/control-ia'
     | '/importar'
     | '/inicio'
     | '/mi-perfil'
@@ -332,6 +353,7 @@ export interface FileRouteTypes {
     | '/cuentas/nueva'
     | '/personas/$personaId'
     | '/personas/nueva'
+    | '/api/public/ia'
     | '/cuentas'
     | '/personas'
     | '/cuentas/$cuentaId/editar'
@@ -350,6 +372,7 @@ export interface FileRouteTypes {
     | '/_authenticated/catalogos'
     | '/_authenticated/coberturas'
     | '/_authenticated/compromisos'
+    | '/_authenticated/control-ia'
     | '/_authenticated/importar'
     | '/_authenticated/inicio'
     | '/_authenticated/mi-perfil'
@@ -362,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cuentas/nueva'
     | '/_authenticated/personas/$personaId'
     | '/_authenticated/personas/nueva'
+    | '/api/public/ia'
     | '/_authenticated/cuentas/'
     | '/_authenticated/personas/'
     | '/_authenticated/cuentas/$cuentaId_/editar'
@@ -376,6 +400,7 @@ export interface RootRouteChildren {
   InvitacionRoute: typeof InvitacionRoute
   PrivacidadRoute: typeof PrivacidadRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicIaRoute: typeof ApiPublicIaRoute
   ApiPublicJobsResumenDiarioRoute: typeof ApiPublicJobsResumenDiarioRoute
 }
 
@@ -456,6 +481,13 @@ declare module '@tanstack/react-router' {
       path: '/compromisos'
       fullPath: '/compromisos'
       preLoaderRoute: typeof AuthenticatedCompromisosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/control-ia': {
+      id: '/_authenticated/control-ia'
+      path: '/control-ia'
+      fullPath: '/control-ia'
+      preLoaderRoute: typeof AuthenticatedControlIaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/importar': {
@@ -556,6 +588,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPersonasNuevaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/ia': {
+      id: '/api/public/ia'
+      path: '/api/public/ia'
+      fullPath: '/api/public/ia'
+      preLoaderRoute: typeof ApiPublicIaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/cuentas/$cuentaId_/editar': {
       id: '/_authenticated/cuentas/$cuentaId_/editar'
       path: '/cuentas/$cuentaId/editar'
@@ -586,6 +625,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCatalogosRoute: typeof AuthenticatedCatalogosRoute
   AuthenticatedCoberturasRoute: typeof AuthenticatedCoberturasRoute
   AuthenticatedCompromisosRoute: typeof AuthenticatedCompromisosRoute
+  AuthenticatedControlIaRoute: typeof AuthenticatedControlIaRoute
   AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedMiPerfilRoute: typeof AuthenticatedMiPerfilRoute
@@ -610,6 +650,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCatalogosRoute: AuthenticatedCatalogosRoute,
   AuthenticatedCoberturasRoute: AuthenticatedCoberturasRoute,
   AuthenticatedCompromisosRoute: AuthenticatedCompromisosRoute,
+  AuthenticatedControlIaRoute: AuthenticatedControlIaRoute,
   AuthenticatedImportarRoute: AuthenticatedImportarRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedMiPerfilRoute: AuthenticatedMiPerfilRoute,
@@ -640,6 +681,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvitacionRoute: InvitacionRoute,
   PrivacidadRoute: PrivacidadRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicIaRoute: ApiPublicIaRoute,
   ApiPublicJobsResumenDiarioRoute: ApiPublicJobsResumenDiarioRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,0 +1,19 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Check, FileAudio, LoaderCircle, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { estadoIaQuery } from '@/lib/ia.queries';
+import { impedimentoIa } from '@/lib/ia';
+import { solicitarIa } from '@/lib/ia-client';
+import { evaluarIa } from '@/lib/ia.functions';
+
+export function TranscribirVoz({audio,cuentaId,onAplicar}:{audio:Blob;cuentaId:string;onAplicar:(texto:string)=>void}){
+ const {data:estado}=useQuery(estadoIaQuery);const client=useQueryClient();const evaluar=useServerFn(evaluarIa);
+ const [open,setOpen]=useState(false);const [busy,setBusy]=useState(false);const [text,setText]=useState('');const [original,setOriginal]=useState('');const [error,setError]=useState('');const [id,setId]=useState('');const [complete,setComplete]=useState(false);const [saving,setSaving]=useState(false);
+ const blocked=impedimentoIa(estado,'transcribir_voz');
+ async function run(){if(busy||blocked)return;setOpen(true);setBusy(true);setError('');setText('');setComplete(false);const uuid=crypto.randomUUID();setId(uuid);try{const result=await solicitarIa({id:uuid,cuentaId,funcion:'transcribir_voz',audio,onTexto:setText});setOriginal(result);setComplete(true);}catch(cause){setError(cause instanceof Error?cause.message:'No se pudo transcribir.');}finally{setBusy(false);await Promise.all([client.invalidateQueries({queryKey:['ia-estado']}),client.invalidateQueries({queryKey:['ia-control']})]);}}
+ async function finish(discard:boolean){setSaving(true);try{await evaluar({data:{id,evaluacion:discard?'descartada':text.trim()===original.trim()?'aceptada':'modificada'}});if(!discard)onAplicar(text.trim());await client.invalidateQueries({queryKey:['ia-control']});setOpen(false);}catch(cause){setError(cause instanceof Error?cause.message:'No se pudo registrar la evaluación.');}finally{setSaving(false);}}
+ return <><div><Button type="button" variant="outline" disabled={Boolean(blocked)||busy} title={blocked||'Una solicitud de tu cuota mensual'} onClick={run}><FileAudio/>{busy?'Transcribiendo…':'Transcribir nota de voz'}</Button>{blocked&&<p className="field-help mt-1">{blocked}</p>}</div><Dialog open={open} onOpenChange={o=>{if(!busy&&!saving)setOpen(o);}}><DialogContent className="max-h-[90svh] overflow-y-auto"><DialogHeader><DialogTitle>Transcripción de voz</DialogTitle><DialogDescription>{busy?'Transcribiendo el audio…':'Revisa y corrige el texto antes de incorporarlo a la interacción.'}</DialogDescription></DialogHeader>{busy&&!text&&<div className="flex items-center gap-2 text-muted-foreground"><LoaderCircle className="animate-spin motion-reduce:animate-none"/>Transcribiendo…</div>}{(text||complete)&&<label htmlFor="ia-transcripcion">Texto de la nota de voz<textarea id="ia-transcripcion" rows={8} maxLength={5000} value={text} disabled={busy} onChange={e=>setText(e.target.value)}/></label>}{error&&<p role="alert" className="form-error">{error}</p>}<div className="flex justify-end gap-2 flex-wrap">{complete?<><Button type="button" variant="outline" disabled={saving} onClick={()=>finish(true)}><X/>Descartar</Button><Button type="button" disabled={saving||!text.trim()} onClick={()=>finish(false)}><Check/>{saving?'Aplicando…':'Añadir a Qué pasó'}</Button></>:<Button type="button" variant="outline" disabled={busy} onClick={()=>setOpen(false)}>Cerrar</Button>}</div></DialogContent></Dialog></>;
+}

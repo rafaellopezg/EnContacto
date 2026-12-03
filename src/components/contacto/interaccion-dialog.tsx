@@ -12,6 +12,8 @@ import { registrarInteraccion, addAdjunto } from '@/lib/conocimiento.functions';
 import { interaccionSchema, interaccionLabel, tiposInteraccion } from '@/lib/conocimiento';
 import { hoyMx, labels } from '@/lib/cuentas';
 import { subirArchivo, validarArchivo, ACEPTA } from './adjuntos-panel';
+import { TranscribirVoz } from './transcribir-voz';
+import { MAX_AUDIO_SEGUNDOS } from '@/lib/ia';
 
 export type InteraccionInicial = { cuentaId: string; personaId?: string | null; notaOrigenId?: string | null; notaTitulo?: string };
 type Comp = { descripcion: string; responsable_id: string; fecha_limite: string };
@@ -30,15 +32,17 @@ function Formulario({ inicial, onClose }: { inicial: InteraccionInicial; onClose
  const [mas, setMas] = useState(false); const [comps, setComps] = useState<Comp[]>([]); const [preg, setPreg] = useState(''); const [resp, setResp] = useState(''); const [respPersona, setRespPersona] = useState('');
  const [posturas, setPosturas] = useState<Record<string, string>>({}); const [files, setFiles] = useState<File[]>([]);
  const [voz, setVoz] = useState<Blob | null>(null); const [grabando, setGrabando] = useState(false); const rec = useRef<MediaRecorder | null>(null); const [vozUrl, setVozUrl] = useState('');
+ const limiteGrabacion = useRef<ReturnType<typeof setTimeout> | null>(null);
  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
- useEffect(() => () => { if (vozUrl) URL.revokeObjectURL(vozUrl); rec.current?.stream.getTracks().forEach(t => t.stop()); }, [vozUrl]);
+ useEffect(() => () => { if (vozUrl) URL.revokeObjectURL(vozUrl); }, [vozUrl]);
+ useEffect(() => () => { if (limiteGrabacion.current) clearTimeout(limiteGrabacion.current); if (rec.current?.state === 'recording') rec.current.stop(); rec.current?.stream.getTracks().forEach(t => t.stop()); }, []);
  async function grabar() {
   setError('');
   if (grabando) { rec.current?.stop(); return; }
   try {
    const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); const mr = new MediaRecorder(stream); const partes: Blob[] = [];
-   mr.ondataavailable = e => partes.push(e.data); mr.onstop = () => { const b = new Blob(partes, { type: mr.mimeType || 'audio/webm' }); setVoz(b); setVozUrl(URL.createObjectURL(b)); setGrabando(false); stream.getTracks().forEach(t => t.stop()); };
-   rec.current = mr; mr.start(); setGrabando(true);
+   mr.ondataavailable = e => partes.push(e.data); mr.onstop = () => { if (limiteGrabacion.current) clearTimeout(limiteGrabacion.current); const b = new Blob(partes, { type: mr.mimeType || 'audio/webm' }); setVoz(b); setVozUrl(URL.createObjectURL(b)); setGrabando(false); stream.getTracks().forEach(t => t.stop()); };
+   rec.current = mr; mr.start(); setGrabando(true); limiteGrabacion.current = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, MAX_AUDIO_SEGUNDOS * 1000);
   } catch { setError('No fue posible usar el micrófono. Revisa el permiso del navegador.'); }
  }
  const toggle = (id: string) => setPersonas(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);
@@ -49,7 +53,7 @@ function Formulario({ inicial, onClose }: { inicial: InteraccionInicial; onClose
   for (const f of files) { const m = validarArchivo(f); if (m) { setError(m); return; } }
   setBusy(true);
   try {
-   const ruta = voz ? await subirArchivo(org, inicial.cuentaId, voz, `nota-de-voz.${voz.type.includes('mp4') ? 'm4a' : 'webm'}`) : null;
+   const ruta = voz ? await subirArchivo(org, inicial.cuentaId, voz, `nota-de-voz.${voz.type.includes('mp4') ? 'm4a' : voz.type.includes('wav') ? 'wav' : voz.type.includes('mpeg') ? 'mp3' : voz.type.includes('ogg') ? 'ogg' : 'webm'}`) : null;
    const { id } = await save({ data: { ...parsed.data, nota_voz_url: ruta } });
    for (const f of files) { const r = await subirArchivo(org, inicial.cuentaId, f, f.name); await add({ data: { entidad_tipo: 'interacciones', entidad_id: id, tipo: 'archivo', nombre: f.name, ruta_storage: r, enlace: null, fuente: null, tamano_bytes: f.size } }); }
    await Promise.all(['razones', 'cuenta', 'cuentas', 'conocimiento', 'persona', 'contexto-interaccion'].map(k => client.invalidateQueries({ queryKey: [k] })));
@@ -64,7 +68,7 @@ function Formulario({ inicial, onClose }: { inicial: InteraccionInicial; onClose
    <fieldset><legend className="mini-label">Con quién *</legend><div className="chip-pick">{ctx.personas.map(p => <button type="button" key={p.id} aria-pressed={personas.includes(p.id)} className={personas.includes(p.id) ? 'on' : ''} onClick={() => toggle(p.id)}>{p.nombre}</button>)}{ctx.personas.length === 0 && <span className="field-help">Esta cuenta aún no tiene personas.</span>}</div></fieldset>
    <label><span className="mini-label">Fecha *</span><input type="date" value={fecha} max={hoyMx()} onChange={e => setFecha(e.target.value)} /></label>
    <label><span className="mini-label">Qué pasó *</span><textarea rows={4} value={quePaso} onChange={e => setQuePaso(e.target.value)} placeholder="Lo importante de la conversación, en tus palabras." autoFocus /></label>
-   <div className="voice-row"><Button type="button" variant="outline" onClick={grabar} className={grabando ? 'recording' : ''}>{grabando ? <><Square />Detener</> : <><Mic />{voz ? 'Grabar de nuevo' : 'O graba una nota de voz'}</>}</Button>{vozUrl && !grabando && <><audio controls src={vozUrl} className="h-8 min-w-0" /><Button type="button" variant="ghost" size="icon" aria-label="Quitar nota de voz" onClick={() => { setVoz(null); setVozUrl(''); }}><Trash2 /></Button></>}</div>
+   <div className="voice-row flex-wrap"><Button type="button" variant="outline" onClick={grabar} disabled={busy} className={grabando ? 'recording' : ''}>{grabando ? <><Square />Detener</> : <><Mic />{voz ? 'Grabar de nuevo' : 'O graba una nota de voz'}</>}</Button>{!grabando && <Button type="button" variant="outline" asChild><label className="cursor-pointer"><Upload/>Cargar audio<input type="file" aria-label="Cargar nota de voz" accept="audio/*" className="sr-only" onChange={e=>{const file=e.target.files?.[0];if(!file)return;if(file.size>20*1024*1024){setError('El audio no puede superar 20 MB.');return;}setVoz(file);setVozUrl(URL.createObjectURL(file));setError('');e.target.value='';}}/></label></Button>}{vozUrl && !grabando && <><audio controls src={vozUrl} className="h-8 min-w-0 max-w-full" /><Button type="button" variant="ghost" size="icon" aria-label="Quitar nota de voz" onClick={() => { setVoz(null); setVozUrl(''); }}><Trash2 /></Button></>}</div><p className="field-help">Grabación y transcripción: hasta 3 minutos.</p>{voz&&!grabando&&<TranscribirVoz key={vozUrl} audio={voz} cuentaId={inicial.cuentaId} onAplicar={texto=>setQuePaso(prev=>prev.trim()?`${prev.trim()}\n\n${texto}`:texto)}/>}
    <button type="button" className="more-toggle" aria-expanded={mas} onClick={() => setMas(!mas)}><ChevronDown size={14} className={mas ? 'rotate-180' : ''} />Más detalles (opcional)</button>
    {mas && <div className="grid gap-5">
     <label><span className="mini-label">Tipo</span><select value={tipo} onChange={e => setTipo(e.target.value)}><option value="">Sin especificar</option>{tiposInteraccion.map(t => <option key={t} value={t}>{interaccionLabel[t]}</option>)}</select></label>

@@ -4,6 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Link } from '@tanstack/react-router';
 import { ExternalLink, Pencil, Plus, UserRoundCog, Eye, MessageSquarePlus } from 'lucide-react';
 import { InteraccionDialog } from './interaccion-dialog';
+import { PrepararVisita } from './preparar-visita';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -29,7 +30,7 @@ export function CuentaFicha({ id }: { id: string }) {
  const nombreDe = (m: { id: string; nombre: string }[], v: string | null) => m.find(x => x.id === v)?.nombre ?? '—';
  const conRelacion = new Set(relaciones.map(r => r.persona_id));
   return <>
-  <div className="page-heading"><div><div className="section-eyebrow"><Link to="/cuentas">Cuentas</Link> · {nombreDe(cat.industrias, c.industria_id)}</div><h1>{c.nombre}</h1><p className="flex items-center gap-3"><HealthDot value={c.estado_salud} motivo={c.motivo_salud} />{c.motivo_salud && <span>{c.motivo_salud}</span>}</p></div><div className="flex gap-2 flex-wrap">{(permisos.enCartera || permisos.reasignar) && <Button onClick={() => setInter(true)}><MessageSquarePlus />Registrar interacción</Button>}{permisos.reasignar && <Button variant="outline" onClick={() => setReasignar(true)}><UserRoundCog />Cambiar titular o respaldo</Button>}{permisos.editarCuenta && <Button variant="outline" asChild><Link to="/cuentas/$cuentaId/editar" params={{ cuentaId: c.id }}><Pencil />Editar cuenta</Link></Button>}</div></div>
+  <div className="page-heading"><div><div className="section-eyebrow"><Link to="/cuentas">Cuentas</Link> · {nombreDe(cat.industrias, c.industria_id)}</div><h1>{c.nombre}</h1><p className="flex items-center gap-3"><HealthDot value={c.estado_salud} motivo={c.motivo_salud} />{c.motivo_salud && <span>{c.motivo_salud}</span>}</p></div><div className="flex gap-2 flex-wrap"><PrepararVisita cuentaId={c.id} nombre={c.nombre}/>{(permisos.enCartera || permisos.reasignar) && <Button onClick={() => setInter(true)}><MessageSquarePlus />Registrar interacción</Button>}{permisos.reasignar && <Button variant="outline" onClick={() => setReasignar(true)}><UserRoundCog />Cambiar titular o respaldo</Button>}{permisos.editarCuenta && <Button variant="outline" asChild><Link to="/cuentas/$cuentaId/editar" params={{ cuentaId: c.id }}><Pencil />Editar cuenta</Link></Button>}</div></div>
   {!permisos.editarCuenta && !permisos.agregarPersona && <div className="read-only-note"><Eye size={14} />Estás viendo esta cuenta en modo lectura: no está en tu cartera ni en una cobertura vigente.</div>}
   <div className="tab-row" role="tablist" aria-label="Secciones de la cuenta">{tabs.map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}{t === 'Personas' && <span>{personas.length}</span>}</button>)}</div>
   {tab === 'Resumen' && <div className="detail-grid">

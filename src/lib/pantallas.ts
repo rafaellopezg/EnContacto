@@ -5,7 +5,7 @@ export const pantallas: Record<string, string> = {
  '/_authenticated/personas/': 'P-30', '/_authenticated/personas/nueva': 'P-31', '/_authenticated/personas/$personaId': 'P-32', '/_authenticated/personas/$personaId_/editar': 'P-33', '/_authenticated/compromisos': 'P-35',
  '/_authenticated/notas': 'P-40', '/_authenticated/uso-notas': 'P-41', '/_authenticated/tablero': 'P-50',
  '/_authenticated/administracion': 'P-60', '/_authenticated/coberturas': 'P-61', '/_authenticated/usuarios': 'P-62', '/_authenticated/mi-perfil': 'P-70', '/_authenticated/tenants': 'P-80',
- '/_authenticated/catalogos': 'P-63', '/_authenticated/aperturas': 'P-64',
+ '/_authenticated/catalogos': 'P-63', '/_authenticated/aperturas': 'P-64', '/_authenticated/control-ia': 'P-65',
 };
 export type Orden = { col: string; dir: 'asc' | 'desc' } | null;
 export function ordenar<T>(rows: T[], orden: Orden, valor: (r: T, col: string) => string | number | null | undefined): T[] {

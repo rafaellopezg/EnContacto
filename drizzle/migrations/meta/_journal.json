@@ -141,6 +141,20 @@
       "when": 1796327470008,
       "tag": "0019_secure_admin_catalog_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796337272733,
+      "tag": "0020_controles_ia_por_organizacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796337356883,
+      "tag": "0021_cuota_ia_inicial_50",
+      "breakpoints": true
     }
   ]
 }

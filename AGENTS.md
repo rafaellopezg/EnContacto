@@ -60,3 +60,4 @@ use the editor.
 - Standalone commitments (without interaction) insert directly into `compromisos` via `crearCompromiso`; the `puede_escribir` insert policy enforces permissions. The org-wide list is `listCompromisos` (P-35).
 - Entity detail screens are read-only summaries (cuenta P-22, persona P-32); editing always opens a separate route (P-23, P-33) whose loader redirects to the detail when the caller lacks edit permission, so a form never renders mixed with the query view.
 - The openings log (P-64) sorts on the server through a whitelisted column enum and exports CSV from the same filtered, sorted query (capped at 5,000 rows), so the file always matches what the administrator sees.
+- AI is opt-in per tenant: RPCs lock monthly reservations before inference; only trusted server accounting finalizes usage. Prompts/audio stay out of audit logs; suggestions require review. This prevents concurrent quota bypass and fabricated billing.

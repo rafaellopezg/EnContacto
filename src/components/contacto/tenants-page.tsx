@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Building2, Mail, Pencil, Plus, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
@@ -92,7 +93,7 @@ export function TenantsPage() {
  }
 
  return <>
-  <div className="page-heading"><div><div className="section-eyebrow">Plataforma</div><h1>Tenants</h1><p>Crea un espacio aislado para cada cliente y controla el tiempo de su prueba.</p></div><Button onClick={openCreate}><Plus />Nuevo tenant</Button></div>
+  <div className="page-heading"><div><div className="section-eyebrow">Plataforma</div><h1>Tenants</h1><p>Crea un espacio aislado para cada cliente y controla el tiempo de su prueba.</p></div><div className="flex gap-2 flex-wrap"><Button variant="outline" asChild><Link to="/control-ia"><ShieldCheck/>Control de IA</Link></Button><Button onClick={openCreate}><Plus />Nuevo tenant</Button></div></div>
   <div className="read-only-note"><ShieldCheck size={16} />Cada responsable administrará solo su organización. Suspender o vencer una prueba cierra el acceso sin borrar información.</div>
   <div className="user-toolbar"><div className="search-box"><Search /><input aria-label="Buscar tenants" placeholder="Buscar organización o responsable" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="flex items-center gap-2"><SlidersHorizontal size={15} className="text-muted-foreground" /><select className="filter-select" aria-label="Filtrar tenants por estado" value={filter} onChange={event => setFilter(event.target.value)}><option value="todos">Todos los estados</option><option value="activa">Activas</option><option value="vencida">Vencidas</option><option value="inactiva">Suspendidas</option></select></div></div>
   <div className="user-count">{rows.length} organizaciones <span className="mx-2">·</span> {rows.filter(tenant => estadoTenant(tenant.estado, tenant.fecha_fin_prueba, hoy) === 'activa').length} activas <span className="mx-2">·</span> {rows.reduce((sum, tenant) => sum + tenant.invitaciones_pendientes, 0)} invitaciones pendientes</div>
