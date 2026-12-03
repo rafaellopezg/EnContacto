@@ -32,6 +32,7 @@ use the editor.
 ## Application rules
 - Detail openings use a per-mount event UUID and a tenant-validated RPC; immutable logs are admin-readable only, avoiding cache/prefetch audit inflation.
 - Catalog maintenance uses whitelisted admin-only RPCs, preserves linked IDs on archive, and invalidates all dependent queries after changes.
+- Administrative catalog listing uses static SECURITY INVOKER queries with an admin check and tenant scope so caller RLS remains authoritative.
 - Initial account health is enforced by the account trigger and mirrored by the calculation function and pure tests; the creation day is day zero in Mexico City.
 - Use the generated Cloud clients and bearer middleware for authenticated server functions; import the privileged client only inside authorized invitation handlers to keep secrets out of the browser.
 - Keep profile fields in `profiles` (with a Spanish read-only `perfiles` view), and roles in `usuario_roles`; distinct tables prevent privilege escalation through profile updates.

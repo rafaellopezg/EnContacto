@@ -134,6 +134,13 @@
       "when": 1796324588377,
       "tag": "0018_salud_inicial_vencimiento_en_consultas",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796327470008,
+      "tag": "0019_secure_admin_catalog_reads",
+      "breakpoints": true
     }
   ]
 }
