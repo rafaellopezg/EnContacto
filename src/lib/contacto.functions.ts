@@ -3,6 +3,7 @@ import { getRequest } from '@tanstack/react-start/server';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { inviteSchema, manageSchema, profileSchema, type Role } from './contacto';
+import { validarOrigenInvitacion } from './invitacion-origen';
 
 export const getIdentity = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const { data: profile, error } = await context.supabase.from('profiles').select('*').eq('id', context.userId).single();
@@ -30,9 +31,7 @@ export const inviteUser = createServerFn({ method: 'POST' }).middleware([require
  if (!isAdmin) throw new Error('Solo un administrador puede invitar usuarios.');
  const { data: org } = await context.supabase.rpc('mi_organizacion');
  if (!org) throw new Error('Organización no disponible.');
- const request = getRequest();
- const requestOrigin = request.headers.get('origin');
- if (!requestOrigin || new URL(data.origen).origin !== requestOrigin || new URL(data.origen).pathname !== '/') throw new Error('Origen de invitación inválido.');
+ const origen = validarOrigenInvitacion(data.origen, getRequest().url);
  const { data: me } = await context.supabase.from('profiles').select('correo').eq('id', context.userId).single();
  const ownDomain = me?.correo.split('@')[1]?.toLowerCase();
  if (!ownDomain || data.correo.toLowerCase().split('@')[1] !== ownDomain) throw new Error(`Solo puedes invitar correos de tu organización (@${ownDomain ?? 'dominio'}).`);
@@ -43,7 +42,7 @@ export const inviteUser = createServerFn({ method: 'POST' }).middleware([require
  const { data: invitation, error: insertError } = await context.supabase.from('invitaciones').insert({ organizacion_id: org, nombre: data.nombre, correo: data.correo.toLowerCase(), roles: data.roles, creado_por: context.userId }).select('id').single();
  if (insertError || !invitation) throw new Error('No se pudo preparar la invitación.');
  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
- const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.correo.toLowerCase(), { redirectTo: `${data.origen.replace(/\/$/, '')}/invitacion` });
+ const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.correo.toLowerCase(), { redirectTo: `${origen}/invitacion` });
  if (error) {
   await context.supabase.from('invitaciones').update({ estado: 'fallida', archivado: true }).eq('id', invitation.id);
   throw new Error('No se pudo enviar la invitación. Verifica el correo e inténtalo de nuevo.');
@@ -66,8 +65,7 @@ const resetSchema = z.object({ id: z.guid(), origen: z.url() });
 async function objetivoAdmin(context: { supabase: any; userId: string }, id: string, origen: string) {
  const { data: isAdmin } = await context.supabase.rpc('tiene_rol', { _rol: 'administrador' });
  if (!isAdmin) throw new Error('Solo un administrador puede hacer esto.');
- const requestOrigin = getRequest().headers.get('origin');
- if (!requestOrigin || new URL(origen).origin !== requestOrigin) throw new Error('Origen inválido.');
+ validarOrigenInvitacion(origen, getRequest().url);
  const { data: target } = await context.supabase.from('profiles').select('id,correo').eq('id', id).eq('archivado', false).maybeSingle();
  if (!target) throw new Error('Usuario no encontrado en tu organización.');
  return target as { id: string; correo: string };

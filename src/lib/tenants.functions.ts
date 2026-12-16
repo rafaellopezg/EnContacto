@@ -3,6 +3,7 @@ import { getRequest } from '@tanstack/react-start/server';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { actualizarTenantSchema, crearTenantSchema, invitacionTenantSchema } from './tenants';
 import { controlIaSchema } from './ia';
+import { validarOrigenInvitacion } from './invitacion-origen';
 
 async function validarSuperadmin(context: { supabase: any }) {
  const { data, error } = await context.supabase.rpc('es_superadmin');
@@ -10,10 +11,7 @@ async function validarSuperadmin(context: { supabase: any }) {
 }
 
 function validarOrigen(origen: string) {
- const requestOrigin = getRequest().headers.get('origin');
- const url = new URL(origen);
- if (!requestOrigin || url.origin !== requestOrigin || url.pathname !== '/') throw new Error('Origen de invitación inválido.');
- return url.origin;
+ return validarOrigenInvitacion(origen, getRequest().url);
 }
 
 export const listTenants = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {

@@ -1,4 +1,5 @@
 # Tenant administrator edits
+- Invitation and recovery destinations use the exact project-origin allowlist in `invitacion-origen.ts`, independent of proxy-stripped Origin headers; authentication and role checks remain mandatory. Update the list only with verified project URLs.
 - Resolve the P-80 administrator through `responsable_tenant`; commit organization, profile and matching invitation through `guardar_tenant_responsable`, which checks global permission and Auth email consistency. This preserves roles and tenant ownership.
 - `tenants.server.ts` compensates Auth email changes when the transactional application save fails, because Auth and PostgreSQL cannot share a transaction.
 - Hold the service-only durable tenant edit lock before resolving the administrator through commit or compensation; never auto-expire it, and retain it on failed reconciliation. This prevents a losing concurrent save from restoring an obsolete Auth email.
