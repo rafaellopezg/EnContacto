@@ -1,5 +1,5 @@
 # En Contacto
-- [ ] Conectar en-contacto.mx como dominio base: agregar los registros DNS que muestre la conexión en el proveedor del usuario, esperar verificación y https, y marcarlo como primario; después actualizar la lista de direcciones permitidas para invitaciones y los dominios de los correos de acceso.
+- [ ] Conectar en-contacto.com como dominio base: ya está conectado y con la propiedad verificada; faltan los registros DNS en Wix, esperar a que aparezca conectado y marcarlo como primario; después revisar los dominios de los correos de acceso.
 - [x] Preparar los seis correos de autenticación con asuntos, textos y botones en español y nombre En Contacto; vistas previas verificadas y acceso sin autorización bloqueado; 98 pruebas pasan.
 - [ ] Publicar las plantillas de acceso en español y completar verificación de notify.demo.en-contacto.com para activar los envíos personalizados; el resumen diario conserva su envío actual con Resend.
 - [x] Editar nombre y correo del administrador desde P-80; guardado y recarga de invitación pendiente y rechazo de duplicados verificados en la app; sincronización y compensación de acceso cubiertas por pruebas.

@@ -6,7 +6,7 @@ describe('Destinos seguros de invitaciones', () => {
   const origen = 'https://a9b4c6db-3b77-4061-a6be-02eb0ee74643.lovableproject.com';
   expect(validarOrigenInvitacion(origen, 'http://localhost:8080/_serverFn/crear')).toBe(origen);
  });
- it.each(['https://demo.en-contacto.com', 'https://encontacto.lovable.app', 'https://id-preview--a9b4c6db-3b77-4061-a6be-02eb0ee74643.lovable.app'])('acepta el destino de este proyecto %s', origen => {
+ it.each(['https://en-contacto.com', 'https://demo.en-contacto.com', 'https://encontacto.lovable.app', 'https://id-preview--a9b4c6db-3b77-4061-a6be-02eb0ee74643.lovable.app'])('acepta el destino de este proyecto %s', origen => {
   expect(validarOrigenInvitacion(origen, 'https://demo.en-contacto.com/_serverFn/crear')).toBe(origen);
  });
  it.each(['https://evil.example', 'https://otro.lovable.app', 'https://demo.en-contacto.com.evil.example', 'https://demo.en-contacto.com/invitacion', 'https://demo.en-contacto.com/?next=evil', 'https://demo.en-contacto.com/#evil', 'https://user:pass@demo.en-contacto.com', 'javascript:alert(1)'])('rechaza destinos manipulados %s', origen => {
