@@ -1777,6 +1777,33 @@ export type Database = {
           },
         ]
       }
+      tenant_edicion_locks: {
+        Row: {
+          creado_en: string
+          operacion: string
+          organizacion_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          operacion: string
+          organizacion_id: string
+        }
+        Update: {
+          creado_en?: string
+          operacion?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_edicion_locks_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: true
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transacciones: {
         Row: {
           actualizado_en: string
@@ -2158,6 +2185,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      bloquear_edicion_tenant: {
+        Args: { _operacion: string; _org: string }
+        Returns: undefined
+      }
       calcular_salud: {
         Args: { _dias: number; _id: string; _respaldo: string }
         Returns: Record<string, unknown>
@@ -2240,6 +2271,10 @@ export type Database = {
         Returns: undefined
       }
       hoy_mx: { Args: Record<PropertyKey, never>; Returns: string }
+      liberar_edicion_tenant: {
+        Args: { _operacion: string; _org: string }
+        Returns: undefined
+      }
       listar_catalogos_admin: {
         Args: Record<PropertyKey, never>
         Returns: {

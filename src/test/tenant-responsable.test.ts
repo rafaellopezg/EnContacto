@@ -1,9 +1,31 @@
 import { describe, expect, it, vi } from 'vitest';
 import { actualizarTenantSchema } from '@/lib/tenants';
-import { guardarResponsable } from '@/lib/tenants.server';
+import { guardarResponsable, conEdicionExclusiva } from '@/lib/tenants.server';
 
 const datos = { id: '10000000-0000-4000-8000-000000000001', nombre: 'Cliente piloto', sector: '', fechaFinPrueba: null, estado: 'activa', responsableNombre: 'Ana Pérez', responsableCorreo: 'ANA@example.com', responsableCorreoAnterior: 'anterior@example.com' };
 describe('Edición del administrador del tenant', () => {
+ it('impide que un guardado concurrente cambie el acceso antes de terminar el primero', async () => {
+  let locked = false;
+  let continuar = () => {};
+  const pausa = new Promise<void>(resolve => { continuar = resolve; });
+  const bloquear = async () => { if (locked) throw new Error('En curso'); locked = true; };
+  const liberar = async () => { locked = false; };
+  const perder = vi.fn();
+  const primero = conEdicionExclusiva(bloquear, liberar, async () => { await pausa; return 'guardado'; });
+  await expect(conEdicionExclusiva(bloquear, liberar, perder)).rejects.toThrow('En curso');
+  expect(perder).not.toHaveBeenCalled(); expect(locked).toBe(true);
+  continuar(); await expect(primero).resolves.toBe('guardado'); expect(locked).toBe(false);
+ });
+ it('conserva el bloqueo si no se puede reconciliar el acceso', async () => {
+  const liberar = vi.fn();
+  let cambios = 0;
+  await expect(conEdicionExclusiva(async () => {}, liberar, () => guardarResponsable({
+   perfilId: datos.id, correoAnterior: 'anterior@example.com', correoNuevo: 'ana@example.com',
+   cambiarAcceso: async () => { cambios++; if (cambios === 2) throw new Error('Sin servicio'); },
+   guardar: async () => { throw new Error('Conflicto'); },
+  }))).rejects.toThrow('La edición quedó bloqueada');
+  expect(liberar).not.toHaveBeenCalled();
+ });
  it('permite modificar nombre y correo y normaliza el correo', () => {
   const result = actualizarTenantSchema.parse(datos);
   expect(result.responsableNombre).toBe('Ana Pérez');

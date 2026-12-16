@@ -51,12 +51,20 @@ export const crearTenant = createServerFn({ method: 'POST' }).middleware([requir
 
 export const actualizarTenant = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => actualizarTenantSchema.parse(input)).handler(async ({ data, context }) => {
  await validarSuperadmin(context);
+ const { guardarResponsable, conEdicionExclusiva } = await import('./tenants.server');
+ const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ const operacion = crypto.randomUUID();
+ return conEdicionExclusiva(async () => {
+  const { error } = await supabaseAdmin.rpc('bloquear_edicion_tenant', { _org: data.id, _operacion: operacion });
+  if (error) throw new Error('Ya hay una edición del administrador en curso. Vuelve a abrir el tenant cuando termine.');
+ }, async () => {
+  const { error } = await supabaseAdmin.rpc('liberar_edicion_tenant', { _org: data.id, _operacion: operacion });
+  if (error) throw new Error('Los datos se procesaron, pero la edición sigue bloqueada. No repitas el cambio de correo.');
+ }, async () => {
  const { data: rows, error: targetError } = await context.supabase.rpc('responsable_tenant', { _org: data.id });
  const target = rows?.[0];
  if (targetError || !target?.correo) throw new Error('No se encontró el administrador de esta empresa.');
  if (target.correo.toLowerCase() !== data.responsableCorreoAnterior.toLowerCase()) throw new Error('El responsable cambió; vuelve a abrir el tenant.');
- const { guardarResponsable } = await import('./tenants.server');
- const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
  await guardarResponsable({
   perfilId: target.perfil_id, correoAnterior: target.correo, correoNuevo: data.responsableCorreo,
   cambiarAcceso: async (id, correo) => {
@@ -75,6 +83,7 @@ export const actualizarTenant = createServerFn({ method: 'POST' }).middleware([r
   },
  });
  return { success: true };
+ });
 });
 
 export const reenviarInvitacionTenant = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => invitacionTenantSchema.parse(input)).handler(async ({ data, context }) => {
