@@ -1,8 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { actualizarTenantSchema } from '@/lib/tenants';
+import { actualizarTenantSchema, subdominioTenantSchema, urlAccesoTenant } from '@/lib/tenants';
 import { guardarResponsable, conEdicionExclusiva } from '@/lib/tenants.server';
 
-const datos = { id: '10000000-0000-4000-8000-000000000001', nombre: 'Cliente piloto', sector: '', fechaFinPrueba: null, estado: 'activa', responsableNombre: 'Ana Pérez', responsableCorreo: 'ANA@example.com', responsableCorreoAnterior: 'anterior@example.com' };
+const datos = { id: '10000000-0000-4000-8000-000000000001', nombre: 'Cliente piloto', sector: '', subdominio: 'cliente-piloto', fechaFinPrueba: null, estado: 'activa', responsableNombre: 'Ana Pérez', responsableCorreo: 'ANA@example.com', responsableCorreoAnterior: 'anterior@example.com' };
+
+describe('Subdominio de acceso del tenant', () => {
+ it('normaliza el nombre y construye la dirección de En Contacto', () => {
+  expect(subdominioTenantSchema.parse(' Anaryon ')).toBe('anaryon');
+  expect(urlAccesoTenant('anaryon')).toBe('https://anaryon.en-contacto.com');
+ });
+ it('permite dejarlo vacío', () => {
+  expect(subdominioTenantSchema.parse('')).toBeNull();
+  expect(urlAccesoTenant(null)).toBeNull();
+ });
+ it.each(['www', 'demo', '-anaryon', 'anaryon-', 'anaryon_cliente', 'anaryon.en-contacto.com', 'a'.repeat(64)])('rechaza un subdominio inválido o reservado: %s', value => {
+  expect(subdominioTenantSchema.safeParse(value).success).toBe(false);
+ });
+});
+
 describe('Edición del administrador del tenant', () => {
  it('impide que un guardado concurrente cambie el acceso antes de terminar el primero', async () => {
   let locked = false;

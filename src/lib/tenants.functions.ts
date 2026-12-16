@@ -17,7 +17,7 @@ function validarOrigen(origen: string) {
 export const listTenants = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  await validarSuperadmin(context);
  const [tenants, ia] = await Promise.all([
-  context.supabase.rpc('listar_tenants'),
+  context.supabase.rpc('listar_tenants_accesos'),
   context.supabase.rpc('consultar_control_ia', {}),
  ]);
  if (tenants.error || ia.error) throw new Error('No fue posible cargar los tenants y su consumo de IA.');
@@ -35,6 +35,7 @@ export const crearTenant = createServerFn({ method: 'POST' }).middleware([requir
  const { data: rows, error } = await context.supabase.rpc('crear_tenant', {
   _nombre: data.nombre, _sector: data.sector, _fecha_fin_prueba: data.fechaFinPrueba,
   _responsable_nombre: data.responsableNombre, _responsable_correo: data.responsableCorreo.toLowerCase(),
+  _subdominio: data.subdominio,
  });
  const created = rows?.[0];
  if (error || !created) throw new Error(error?.message ?? 'No se pudo crear el tenant.');
@@ -75,7 +76,7 @@ export const actualizarTenant = createServerFn({ method: 'POST' }).middleware([r
     _fin: data.fechaFinPrueba as string, _estado: data.estado,
     _perfil: target.perfil_id, _invitacion: target.invitacion_id,
     _correo_anterior: target.correo, _responsable_nombre: data.responsableNombre,
-    _responsable_correo: data.responsableCorreo,
+    _responsable_correo: data.responsableCorreo, _subdominio: data.subdominio,
    });
    if (error) throw new Error(error.message);
   },

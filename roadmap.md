@@ -1,5 +1,7 @@
 # En Contacto
-- [ ] Conectar en-contacto.com como dominio base: ya está conectado y con la propiedad verificada; faltan los registros DNS en Wix, esperar a que aparezca conectado y marcarlo como primario; después revisar los dominios de los correos de acceso.
+- [ ] Conectar en-contacto.com como dominio base: el dominio y www ya están conectados; falta marcar en-contacto.com como primario y revisar los dominios de los correos de acceso.
+- [x] Subdominios por tenant en P-80: alta, edición, enlace, recarga y rechazo de duplicados verificados; empresas ficticias archivadas.
+- [ ] Conectar en Dominios cada subdominio real que se asigne y comprobar después su apertura e invitaciones en internet; guardarlo en P-80 no lo activa.
 - [x] Preparar los seis correos de autenticación con asuntos, textos y botones en español y nombre En Contacto; vistas previas verificadas y acceso sin autorización bloqueado; 98 pruebas pasan.
 - [ ] Publicar las plantillas de acceso en español y completar verificación de notify.demo.en-contacto.com para activar los envíos personalizados; el resumen diario conserva su envío actual con Resend.
 - [x] Editar nombre y correo del administrador desde P-80; guardado y recarga de invitación pendiente y rechazo de duplicados verificados en la app; sincronización y compensación de acceso cubiertas por pruebas.

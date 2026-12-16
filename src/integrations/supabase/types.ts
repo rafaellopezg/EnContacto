@@ -1305,6 +1305,7 @@ export type Database = {
           nombre: string
           organizacion_id: string | null
           sector: string | null
+          subdominio: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1318,6 +1319,7 @@ export type Database = {
           nombre: string
           organizacion_id?: string | null
           sector?: string | null
+          subdominio?: string | null
         }
         Update: {
           actualizado_en?: string
@@ -1330,6 +1332,7 @@ export type Database = {
           nombre?: string
           organizacion_id?: string | null
           sector?: string | null
+          subdominio?: string | null
         }
         Relationships: []
       }
@@ -2209,19 +2212,34 @@ export type Database = {
       }
       consultar_control_ia: { Args: { _org?: string }; Returns: Json }
       crear_nota: { Args: { _datos: Json }; Returns: string }
-      crear_tenant: {
-        Args: {
-          _fecha_fin_prueba: string
-          _nombre: string
-          _responsable_correo: string
-          _responsable_nombre: string
-          _sector: string
-        }
-        Returns: {
-          invitacion_id: string
-          organizacion_id: string
-        }[]
-      }
+      crear_tenant:
+        | {
+            Args: {
+              _fecha_fin_prueba: string
+              _nombre: string
+              _responsable_correo: string
+              _responsable_nombre: string
+              _sector: string
+            }
+            Returns: {
+              invitacion_id: string
+              organizacion_id: string
+            }[]
+          }
+        | {
+            Args: {
+              _fecha_fin_prueba: string
+              _nombre: string
+              _responsable_correo: string
+              _responsable_nombre: string
+              _sector: string
+              _subdominio: string
+            }
+            Returns: {
+              invitacion_id: string
+              organizacion_id: string
+            }[]
+          }
       cuenta_de_registro: {
         Args: { _registro: Json; _tabla: string }
         Returns: string
@@ -2255,21 +2273,38 @@ export type Database = {
         }
         Returns: string
       }
-      guardar_tenant_responsable: {
-        Args: {
-          _correo_anterior: string
-          _estado: string
-          _fin: string
-          _invitacion: string
-          _nombre: string
-          _org: string
-          _perfil: string
-          _responsable_correo: string
-          _responsable_nombre: string
-          _sector: string
-        }
-        Returns: undefined
-      }
+      guardar_tenant_responsable:
+        | {
+            Args: {
+              _correo_anterior: string
+              _estado: string
+              _fin: string
+              _invitacion: string
+              _nombre: string
+              _org: string
+              _perfil: string
+              _responsable_correo: string
+              _responsable_nombre: string
+              _sector: string
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              _correo_anterior: string
+              _estado: string
+              _fin: string
+              _invitacion: string
+              _nombre: string
+              _org: string
+              _perfil: string
+              _responsable_correo: string
+              _responsable_nombre: string
+              _sector: string
+              _subdominio: string
+            }
+            Returns: undefined
+          }
       hoy_mx: { Args: Record<PropertyKey, never>; Returns: string }
       liberar_edicion_tenant: {
         Args: { _operacion: string; _org: string }
@@ -2302,6 +2337,25 @@ export type Database = {
           responsable_correo: string
           responsable_nombre: string
           sector: string
+          usuarios: number
+        }[]
+      }
+      listar_tenants_accesos: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          creado_en: string
+          cuentas: number
+          estado: string
+          fecha_fin_prueba: string
+          id: string
+          invitacion_estado: string
+          invitacion_id: string
+          invitaciones_pendientes: number
+          nombre: string
+          responsable_correo: string
+          responsable_nombre: string
+          sector: string
+          subdominio: string
           usuarios: number
         }[]
       }

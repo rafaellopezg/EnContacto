@@ -12,6 +12,12 @@ describe('Destinos seguros de invitaciones', () => {
  it.each(['https://evil.example', 'https://otro.lovable.app', 'https://demo.en-contacto.com.evil.example', 'https://demo.en-contacto.com/invitacion', 'https://demo.en-contacto.com/?next=evil', 'https://demo.en-contacto.com/#evil', 'https://user:pass@demo.en-contacto.com', 'javascript:alert(1)'])('rechaza destinos manipulados %s', origen => {
   expect(() => validarOrigenInvitacion(origen, `${origen}/_serverFn`)).toThrow('Origen de invitación inválido.');
  });
+ it.each(['https://anaryon.en-contacto.com', 'https://cliente-2.en-contacto.com'])('acepta el subdominio válido de un tenant %s', origen => {
+  expect(validarOrigenInvitacion(origen, `${origen}/_serverFn/crear`)).toBe(origen);
+ });
+ it.each(['https://demo.en-contacto.com.evil.example', 'https://otro.en-contacto.com:444', 'https://a.b.en-contacto.com', 'http://anaryon.en-contacto.com', 'https://www.en-contacto.com.evil.example'])('rechaza destinos que solo parecen subdominios del proyecto %s', origen => {
+  expect(() => validarOrigenInvitacion(origen, `${origen}/_serverFn`)).toThrow('Origen de invitación inválido.');
+ });
  it('solo acepta localhost cuando la solicitud también es local', () => {
   expect(validarOrigenInvitacion('http://localhost:8080', 'http://localhost:8080/_serverFn')).toBe('http://localhost:8080');
   expect(() => validarOrigenInvitacion('http://localhost:8080', 'https://demo.en-contacto.com/_serverFn')).toThrow();
