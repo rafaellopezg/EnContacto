@@ -183,6 +183,13 @@
       "when": 1797451434225,
       "tag": "0025_subdominios_acceso_tenants",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797458190495,
+      "tag": "0026_asegurar_guardado_catalogos_admin",
+      "breakpoints": true
     }
   ]
 }
