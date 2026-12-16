@@ -2224,6 +2224,21 @@ export type Database = {
         }
         Returns: string
       }
+      guardar_tenant_responsable: {
+        Args: {
+          _correo_anterior: string
+          _estado: string
+          _fin: string
+          _invitacion: string
+          _nombre: string
+          _org: string
+          _perfil: string
+          _responsable_correo: string
+          _responsable_nombre: string
+          _sector: string
+        }
+        Returns: undefined
+      }
       hoy_mx: { Args: Record<PropertyKey, never>; Returns: string }
       listar_catalogos_admin: {
         Args: Record<PropertyKey, never>
@@ -2280,6 +2295,15 @@ export type Database = {
       reservar_ia: {
         Args: { _cuenta: string; _funcion: string; _id: string }
         Returns: string
+      }
+      responsable_tenant: {
+        Args: { _org: string }
+        Returns: {
+          correo: string
+          invitacion_id: string
+          nombre: string
+          perfil_id: string
+        }[]
       }
       tiene_rol: { Args: { _rol: string }; Returns: boolean }
       usar_nota: {

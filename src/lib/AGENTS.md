@@ -1,0 +1,3 @@
+# Tenant administrator edits
+- Resolve the P-80 administrator through `responsable_tenant`; commit organization, profile and matching invitation through `guardar_tenant_responsable`, which checks global permission and Auth email consistency. This preserves roles and tenant ownership.
+- `tenants.server.ts` compensates Auth email changes when the transactional application save fails, because Auth and PostgreSQL cannot share a transaction.

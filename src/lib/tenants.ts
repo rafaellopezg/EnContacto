@@ -18,6 +18,9 @@ export const crearTenantSchema = z.object({
 export const actualizarTenantSchema = tenantBaseSchema.extend({
  id: z.guid(),
  estado: z.enum(['activa', 'inactiva']),
+ responsableNombre: z.string().trim().min(2, 'Escribe el nombre del administrador').max(120),
+ responsableCorreo: z.email('Escribe un correo válido').max(254).transform(value => value.toLowerCase()),
+ responsableCorreoAnterior: z.email(),
 });
 
 export const invitacionTenantSchema = z.object({ id: z.guid(), origen: z.url() });

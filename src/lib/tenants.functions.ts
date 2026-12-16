@@ -51,12 +51,29 @@ export const crearTenant = createServerFn({ method: 'POST' }).middleware([requir
 
 export const actualizarTenant = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => actualizarTenantSchema.parse(input)).handler(async ({ data, context }) => {
  await validarSuperadmin(context);
- const { error } = await context.supabase.rpc('actualizar_tenant', {
-  _id: data.id, _nombre: data.nombre, _sector: data.sector,
-  // El generador marca los argumentos RPC como no nulos; la función sí admite una prueba sin vencimiento.
-  _fecha_fin_prueba: data.fechaFinPrueba as string, _estado: data.estado,
+ const { data: rows, error: targetError } = await context.supabase.rpc('responsable_tenant', { _org: data.id });
+ const target = rows?.[0];
+ if (targetError || !target?.correo) throw new Error('No se encontró el administrador de esta empresa.');
+ if (target.correo.toLowerCase() !== data.responsableCorreoAnterior.toLowerCase()) throw new Error('El responsable cambió; vuelve a abrir el tenant.');
+ const { guardarResponsable } = await import('./tenants.server');
+ const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ await guardarResponsable({
+  perfilId: target.perfil_id, correoAnterior: target.correo, correoNuevo: data.responsableCorreo,
+  cambiarAcceso: async (id, correo) => {
+   const { error } = await supabaseAdmin.auth.admin.updateUserById(id, { email: correo });
+   if (error) throw new Error('No se pudo cambiar el correo de acceso. Comprueba que no lo use otra cuenta.');
+  },
+  guardar: async () => {
+   const { error } = await context.supabase.rpc('guardar_tenant_responsable', {
+    _org: data.id, _nombre: data.nombre, _sector: data.sector,
+    _fin: data.fechaFinPrueba as string, _estado: data.estado,
+    _perfil: target.perfil_id, _invitacion: target.invitacion_id,
+    _correo_anterior: target.correo, _responsable_nombre: data.responsableNombre,
+    _responsable_correo: data.responsableCorreo,
+   });
+   if (error) throw new Error(error.message);
+  },
  });
- if (error) throw new Error(error.message);
  return { success: true };
 });
 

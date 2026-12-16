@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Editar nombre y correo del administrador desde P-80; guardado y recarga de invitación pendiente y rechazo de duplicados verificados en la app; sincronización y compensación de acceso cubiertas por pruebas.
 - [x] Mostrar cuota, consumo mensual, activación y disponible por tenant en P-80; lectura comparada con consumo real.
 - [x] Permitir al administrador cambiar cuota y activación solo de su empresa en P-65; guardado y recarga verificados con Rafael, reglas puras probadas y valores originales restaurados.
 - [ ] Verificar P-65 con un administrador sin acceso global: el alta temporal fue rechazada por la regla de invitación; requiere una sesión autorizada de administrador ordinario.

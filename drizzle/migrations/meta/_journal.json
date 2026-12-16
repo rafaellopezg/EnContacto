@@ -162,6 +162,13 @@
       "when": 1796339187965,
       "tag": "0022_ia_configuracion_administrador_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797446592018,
+      "tag": "0023_editar_responsable_tenant",
+      "breakpoints": true
     }
   ]
 }
