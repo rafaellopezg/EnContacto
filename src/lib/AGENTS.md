@@ -1,4 +1,5 @@
 # Tenant administrator edits
+- Authentication email templates are generated through Lovable's scaffold and served by its SDK handler; keep all six actions and caller verification intact, and keep secrets server-only. This preserves secure delivery and recovery links.
 - Invitation and recovery destinations use the exact project-origin allowlist in `invitacion-origen.ts`, independent of proxy-stripped Origin headers; authentication and role checks remain mandatory. Update the list only with verified project URLs.
 - Resolve the P-80 administrator through `responsable_tenant`; commit organization, profile and matching invitation through `guardar_tenant_responsable`, which checks global permission and Auth email consistency. This preserves roles and tenant ownership.
 - `tenants.server.ts` compensates Auth email changes when the transactional application save fails, because Auth and PostgreSQL cannot share a transaction.

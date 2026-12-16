@@ -39,6 +39,8 @@ import { Route as ApiPublicIaRouteImport } from './routes/api/public/ia'
 import { Route as AuthenticatedCuentasCuentaIdEditarRouteImport } from './routes/_authenticated/cuentas.$cuentaId_.editar'
 import { Route as AuthenticatedPersonasPersonaIdEditarRouteImport } from './routes/_authenticated/personas.$personaId_.editar'
 import { Route as ApiPublicJobsResumenDiarioRouteImport } from './routes/api/public/jobs/resumen-diario'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -200,6 +202,16 @@ const ApiPublicJobsResumenDiarioRoute =
     path: '/api/public/jobs/resumen-diario',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -231,6 +243,8 @@ export interface FileRoutesByFullPath {
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
   '/personas/$personaId/editar': typeof AuthenticatedPersonasPersonaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -262,6 +276,8 @@ export interface FileRoutesByTo {
   '/cuentas/$cuentaId/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
   '/personas/$personaId/editar': typeof AuthenticatedPersonasPersonaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -295,6 +311,8 @@ export interface FileRoutesById {
   '/_authenticated/cuentas/$cuentaId_/editar': typeof AuthenticatedCuentasCuentaIdEditarRoute
   '/_authenticated/personas/$personaId_/editar': typeof AuthenticatedPersonasPersonaIdEditarRoute
   '/api/public/jobs/resumen-diario': typeof ApiPublicJobsResumenDiarioRoute
+  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
+  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -328,6 +346,8 @@ export interface FileRouteTypes {
     | '/cuentas/$cuentaId/editar'
     | '/personas/$personaId/editar'
     | '/api/public/jobs/resumen-diario'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -359,6 +379,8 @@ export interface FileRouteTypes {
     | '/cuentas/$cuentaId/editar'
     | '/personas/$personaId/editar'
     | '/api/public/jobs/resumen-diario'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
   id:
     | '__root__'
     | '/'
@@ -391,6 +413,8 @@ export interface FileRouteTypes {
     | '/_authenticated/cuentas/$cuentaId_/editar'
     | '/_authenticated/personas/$personaId_/editar'
     | '/api/public/jobs/resumen-diario'
+    | '/lovable/email/auth/preview'
+    | '/lovable/email/auth/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -402,6 +426,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicIaRoute: typeof ApiPublicIaRoute
   ApiPublicJobsResumenDiarioRoute: typeof ApiPublicJobsResumenDiarioRoute
+  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
+  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -616,6 +642,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsResumenDiarioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -683,6 +723,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicIaRoute: ApiPublicIaRoute,
   ApiPublicJobsResumenDiarioRoute: ApiPublicJobsResumenDiarioRoute,
+  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
+  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

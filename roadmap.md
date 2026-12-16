@@ -1,5 +1,6 @@
 # En Contacto
-- [ ] Traducir los correos de autenticación (asuntos, textos y botones) al español; requiere configurar el dominio de correo en Lovable para generar las plantillas personalizables. El resumen diario ya está en español; conservar su envío actual con Resend.
+- [x] Preparar los seis correos de autenticación con asuntos, textos y botones en español y nombre En Contacto; vistas previas verificadas y acceso sin autorización bloqueado; 98 pruebas pasan.
+- [ ] Publicar las plantillas de acceso en español y completar verificación de notify.demo.en-contacto.com para activar los envíos personalizados; el resumen diario conserva su envío actual con Resend.
 - [x] Editar nombre y correo del administrador desde P-80; guardado y recarga de invitación pendiente y rechazo de duplicados verificados en la app; sincronización y compensación de acceso cubiertas por pruebas.
 - [x] Mostrar cuota, consumo mensual, activación y disponible por tenant en P-80; lectura comparada con consumo real.
 - [x] Permitir al administrador cambiar cuota y activación solo de su empresa en P-65; guardado y recarga verificados con Rafael, reglas puras probadas y valores originales restaurados.
