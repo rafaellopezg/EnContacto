@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const subdominiosReservados = new Set(['www', 'demo', 'api', 'mail', 'smtp', 'imap', 'pop', 'ftp', 'localhost']);
+const subdominiosReservados = new Set(['www', 'api', 'mail', 'smtp', 'imap', 'pop', 'ftp', 'localhost']);
 
 export const subdominioTenantSchema = z.preprocess(
  value => typeof value === 'string' ? value.trim().toLowerCase() || null : value ?? null,

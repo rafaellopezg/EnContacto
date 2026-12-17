@@ -13,7 +13,11 @@ describe('Subdominio de acceso del tenant', () => {
   expect(subdominioTenantSchema.parse('')).toBeNull();
   expect(urlAccesoTenant(null)).toBeNull();
  });
- it.each(['www', 'demo', '-anaryon', 'anaryon-', 'anaryon_cliente', 'anaryon.en-contacto.com', 'a'.repeat(64)])('rechaza un subdominio inválido o reservado: %s', value => {
+ it('permite asignar el subdominio demo ya conectado al proyecto', () => {
+  expect(subdominioTenantSchema.parse('demo')).toBe('demo');
+  expect(urlAccesoTenant('demo')).toBe('https://demo.en-contacto.com');
+ });
+ it.each(['www', '-anaryon', 'anaryon-', 'anaryon_cliente', 'anaryon.en-contacto.com', 'a'.repeat(64)])('rechaza un subdominio inválido o reservado: %s', value => {
   expect(subdominioTenantSchema.safeParse(value).success).toBe(false);
  });
 });
