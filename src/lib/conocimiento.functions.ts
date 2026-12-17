@@ -66,7 +66,7 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
  ]);
  if (it.error || cm.error || pr.error || rs.error) throw new Error('No fue posible cargar la información de la cuenta.');
  const pids = (pe.data ?? []).map(p => p.id);
- const np = pids.length ? await sb.from('nota_personas').select('nota_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string }[] };
+ const np = pids.length ? await sb.from('nota_personas').select('nota_id,persona_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string; persona_id: string }[] };
  const nids = [...new Set([...(nc.data ?? []), ...(ni.data ?? []), ...(np.data ?? [])].map(n => n.nota_id))];
  const notas = nids.length ? (await sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').in('id', nids).eq('archivado', false).order('creado_en', { ascending: false })).data ?? [] : [];
  const voces = await firmar(sb, (it.data ?? []).map(i => i.nota_voz_url).filter((x): x is string => Boolean(x)));
@@ -76,7 +76,8 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
   interacciones: it.data.map(i => ({ ...i, personas: (ip.data ?? []).filter(x => x.interaccion_id === i.id).map(x => x.persona_id), voz: i.nota_voz_url ? voces.get(i.nota_voz_url) ?? null : null })),
   compromisos: cm.data.map(c => ({ ...c, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta.titular_id === context.userId || gestor })),
   preguntas: pr.data.map(p => ({ ...p, respuesta: rs.data.find(r => r.pregunta_id === p.id) ?? null })),
-  notas, transacciones: tx.data ?? [], yo: context.userId, razones: ra.data ?? [], lineas: lp.data ?? [],
+  notas: notas.map(n => ({ ...n, personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) })),
+  respuestas: rs.data ?? [], transacciones: tx.data ?? [], yo: context.userId, razones: ra.data ?? [], lineas: lp.data ?? [],
   permisos: { operar: Boolean(opera.data), plantilla: gestor, preguntaCuenta: gestor || Boolean(opera.data), notaRapida: gestor || roles.has('analista') || Boolean(opera.data), transacciones: Boolean(opera.data) },
  };
 });

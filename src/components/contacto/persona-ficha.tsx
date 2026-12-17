@@ -12,10 +12,11 @@ import { identityQuery } from '@/lib/contacto.queries';
 import { InteraccionDialog } from './interaccion-dialog';
 import { NotaRapidaDialog } from './notas';
 import { AdjuntosPanel } from './adjuntos-panel';
+import { BitacoraTab, NotasTab } from './cuenta-conocimiento';
 import { diasDesdeContacto, hoyMx, labels, meses } from '@/lib/cuentas';
 import { formatDate, initials } from '@/lib/contacto';
 
-const tabs = ['Resumen', 'Quién la conoce', 'Adjuntos'] as const;
+const tabs = ['Resumen', 'Quién la conoce', 'Notas', 'Bitácora', 'Adjuntos'] as const;
 const fecha = (d: string | null | undefined) => (d ? formatDate(`${d}T12:00:00`) : 'Sin registro');
 
 export function PersonaFicha({ id }: { id: string }) {
@@ -66,6 +67,8 @@ export function PersonaFicha({ id }: { id: string }) {
    <div className="info col-span-full"><span>Preferencias de trato</span><strong className="whitespace-pre-line font-normal">{String(p['preferencias_trato'] ?? '') || '—'}</strong></div>
   </div>}
   {tab === 'Quién la conoce' && <Relaciones personaId={id} cuentaId={cuentaId} relaciones={data.relaciones} puede={puede} usuarios={cat.usuarios.filter(u => u.activo)} todos={cat.usuarios} />}
+  {tab === 'Notas' && <NotasTab cuentaId={cuentaId} personaId={id} nombre={String(p['nombre'] ?? '')} />}
+  {tab === 'Bitácora' && <BitacoraTab cuentaId={cuentaId} personaId={id} personas={[{ id, nombre: String(p['nombre'] ?? '') }]} />}
   {tab === 'Adjuntos' && <div className="form-fields"><AdjuntosPanel tipo="personas" id={id} org={identity.profile.organizacion_id} carpeta={cuentaId} puedeAgregar={puede || analista} /></div>}
   <InteraccionDialog inicial={inter ? { cuentaId, personaId: id } : null} onClose={() => setInter(false)} />
   <NotaRapidaDialog open={nota} onClose={() => setNota(false)} cuentaId={cuentaId} personaId={id} nombre={String(p['nombre'] ?? '')} />
