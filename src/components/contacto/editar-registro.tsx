@@ -12,7 +12,7 @@ import { hoyMx } from '@/lib/cuentas';
 export type InterEdit = { id: string; folio: number; fecha: string; tipo: string; que_paso: string | null };
 export type CompEdit = { id: string; folio: number; descripcion: string; responsable_id: string; fecha_limite: string };
 const diaMx = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date(iso));
-const claves = ['compromisos', 'conocimiento', 'razones', 'cuenta', 'cuentas', 'persona'];
+const claves = ['interacciones', 'compromisos', 'conocimiento', 'razones', 'cuenta', 'cuentas', 'persona'];
 
 function useGuardar<T>(fn: (a: { data: T }) => Promise<unknown>, ok: string, onClose: () => void) {
  const client = useQueryClient(); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);

@@ -56,7 +56,7 @@ function Formulario({ inicial, onClose }: { inicial: InteraccionInicial; onClose
    const ruta = voz ? await subirArchivo(org, inicial.cuentaId, voz, `nota-de-voz.${voz.type.includes('mp4') ? 'm4a' : voz.type.includes('wav') ? 'wav' : voz.type.includes('mpeg') ? 'mp3' : voz.type.includes('ogg') ? 'ogg' : 'webm'}`) : null;
    const { id } = await save({ data: { ...parsed.data, nota_voz_url: ruta } });
    for (const f of files) { const r = await subirArchivo(org, inicial.cuentaId, f, f.name); await add({ data: { entidad_tipo: 'interacciones', entidad_id: id, tipo: 'archivo', nombre: f.name, ruta_storage: r, enlace: null, fuente: null, tamano_bytes: f.size } }); }
-   await Promise.all(['razones', 'cuenta', 'cuentas', 'conocimiento', 'persona', 'contexto-interaccion'].map(k => client.invalidateQueries({ queryKey: [k] })));
+   await Promise.all(['interacciones', 'razones', 'cuenta', 'cuentas', 'conocimiento', 'persona', 'contexto-interaccion'].map(k => client.invalidateQueries({ queryKey: [k] })));
    toast.success('Interacción registrada.'); onClose();
   } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar.'); } finally { setBusy(false); }
  }

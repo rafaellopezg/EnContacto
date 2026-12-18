@@ -1,4 +1,6 @@
 # En Contacto
+- [x] Interacciones P-36 en el menú con tabla, búsqueda, filtros, ordenamiento y apertura de registro y edición verificadas.
+- [x] Rangos inclusivos en México para Notas P-40 e Interacciones P-36; registros de un mismo día, limpieza y recarga verificados, 122 pruebas pasan.
 - [ ] Conectar en-contacto.com como dominio base: el dominio y www ya están conectados; falta marcar en-contacto.com como primario y revisar los dominios de los correos de acceso.
 - [x] Subdominios por tenant en P-80: alta, edición, enlace, recarga y rechazo de duplicados verificados; empresas ficticias archivadas.
 - [ ] Conectar en Dominios cada subdominio real que se asigne y comprobar después su apertura e invitaciones en internet; guardarlo en P-80 no lo activa.

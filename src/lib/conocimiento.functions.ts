@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
+import { limitesFechasMx, rangoFechasSchema, listaInteraccionesSchema } from './listas-conocimiento';
 import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
@@ -123,10 +124,13 @@ export const setRiesgo = auth({ method: 'POST' }).middleware([requireSupabaseAut
  if (error) falla(error, 'No se pudo cambiar el estado.'); if (!r) throw new Error('Solo analistas, directores o quien creó la nota pueden cambiar su estado.'); return { ok: true };
 });
 
-export const listNotas = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
- const sb = context.supabase;
+export const listNotas = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => rangoFechasSchema.parse(d ?? {})).handler(async ({ context, data }) => {
+ const sb = context.supabase; const limites = limitesFechasMx(data.desde, data.hasta);
+ let consulta = sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').eq('archivado', false);
+ if (limites.desde) consulta = consulta.gte('creado_en', limites.desde);
+ if (limites.hasta) consulta = consulta.lt('creado_en', limites.hasta);
  const [no, nc, ni, np, pe, roles] = await Promise.all([
-  sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').eq('archivado', false).order('creado_en', { ascending: false }).limit(300),
+  consulta.order('creado_en', { ascending: false }).order('id').limit(300),
   sb.from('nota_cuentas').select('nota_id,cuenta_id').eq('archivado', false), sb.from('nota_industrias').select('nota_id,industria_id').eq('archivado', false), sb.from('nota_personas').select('nota_id,persona_id').eq('archivado', false),
   sb.from('personas').select('id,nombre,cuenta_id').eq('archivado', false).order('nombre'), rolesDe(sb, context.userId),
  ]);
@@ -214,4 +218,26 @@ export const listCompromisos = auth({ method: 'GET' }).middleware([requireSupaba
   compromisos: cm.data.map(c => { const cuenta = c.cuentas as unknown as { nombre: string; titular_id: string } | null; return { id: c.id, folio: c.folio, cuenta_id: c.cuenta_id, cuenta: cuenta?.nombre ?? '—', descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite, creado_en: c.creado_en, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta?.titular_id === context.userId || gestor, puedeEditar: gestor || c.creado_por === context.userId }; }),
   cuentas: cu.data ?? [],
  };
+});
+
+export const listInteracciones = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => listaInteraccionesSchema.parse(d)).handler(async ({ context, data }) => {
+ const sb = context.supabase; const limites = limitesFechasMx(data.desde, data.hasta);
+ // The inner relation is used only when filtering a participant; caller RLS applies to all joins.
+ const seleccion = data.persona
+  ? 'id,folio,cuenta_id,fecha,tipo,que_paso,creado_por,cuentas(nombre),interaccion_personas!inner(persona_id,archivado,personas(id,nombre))'
+  : 'id,folio,cuenta_id,fecha,tipo,que_paso,creado_por,cuentas(nombre),interaccion_personas(persona_id,archivado,personas(id,nombre))';
+ let query = sb.from('interacciones').select(seleccion, { count: 'exact' }).eq('archivado', false);
+ if (data.cuenta) query = query.eq('cuenta_id', data.cuenta);
+ if (data.persona) query = query.eq('interaccion_personas.persona_id', data.persona).eq('interaccion_personas.archivado', false);
+ if (data.tipo) query = query.eq('tipo', data.tipo);
+ if (data.autor) query = query.eq('creado_por', data.autor);
+ if (limites.desde) query = query.gte('fecha', limites.desde);
+ if (limites.hasta) query = query.lt('fecha', limites.hasta);
+ const term = data.q.trim().replace(/[,().%_]/g, ' ');
+ if (term) { const folio = /^I-?(\d+)$/i.exec(term)?.[1]; query = folio ? query.eq('folio', Number(folio)) : query.ilike('que_paso', `%${term}%`); }
+ const offset = (data.page - 1) * 50;
+ const [result, roles] = await Promise.all([query.order(data.sort, { ascending: data.dir === 'asc' }).order('id').range(offset, offset + 49), rolesDe(sb, context.userId)]);
+ if (result.error) throw new Error('No fue posible cargar las interacciones.');
+ type Registro = { id: string; folio: number; cuenta_id: string; fecha: string; tipo: string; que_paso: string | null; creado_por: string; cuentas: { nombre: string } | null; interaccion_personas: { persona_id: string; archivado: boolean; personas: { id: string; nombre: string } | null }[] };
+ return { total: result.count ?? 0, interacciones: (result.data as unknown as Registro[]).map(i => ({ ...i, cuenta: i.cuentas?.nombre ?? '—', personas: i.interaccion_personas.filter(p => !p.archivado && p.personas).map(p => ({ id: p.persona_id, nombre: p.personas!.nombre })), puedeEditar: roles.has('administrador') || roles.has('director') || i.creado_por === context.userId })) };
 });

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Link } from '@tanstack/react-router';
+import { Link, getRouteApi } from '@tanstack/react-router';
 import { Check, CheckCircle2, Download, ExternalLink, FileUp, Paperclip, Pencil, Plus, Search, SlidersHorizontal, Upload, X } from 'lucide-react';
 import { ordenar, type Orden } from '@/lib/pantallas';
 import { Th } from './orden';
@@ -12,11 +12,13 @@ import { crearNota, editarNota, validarNota, setRiesgo, addAdjunto } from '@/lib
 import { notaSchema, tiposNota, tipoNotaLabel, validacionNota, estadosRiesgo, riesgoLabel, type EstadoNota } from '@/lib/conocimiento';
 import { catalogosQuery, cuentasQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
-import { notasQuery } from '@/lib/conocimiento.queries';
+import { notasQuery, notasRangoQuery } from '@/lib/conocimiento.queries';
 import { formatDate } from '@/lib/contacto';
 import { AdjuntosPanel, subirArchivo, validarArchivo, ACEPTA } from './adjuntos-panel';
 import { useApertura } from './use-apertura';
 
+import { fechaFiltro, errorRangoFechas } from '@/lib/listas-conocimiento';
+const notasRoute = getRouteApi('/_authenticated/notas');
 const fecha = (d: string) => formatDate(d.length === 10 ? `${d}T12:00:00` : d);
 export type NotaVista = { id: string; tipo: string; estado: string; titulo: string; contenido: string | null; fuente: string | null; enlace: string | null; fecha_ultima_validacion: string | null; estado_riesgo: string | null; creado_por: string | null; creado_en: string; cuentas?: string[]; industrias?: string[]; personas?: string[] };
 
@@ -157,9 +159,14 @@ function ImportarNotasDialog({ open, onClose, industrias, cuentas }: { open: boo
 }
 
 export function NotasPage() {
- const { data } = useSuspenseQuery(notasQuery); const { data: cat } = useSuspenseQuery(catalogosQuery); const { data: identity } = useSuspenseQuery(identityQuery); const { data: cuentas = [] } = useQuery(cuentasQuery);
- const [q, setQ] = useState(''); const [show, setShow] = useState(false); const [orden, setOrden] = useState<Orden>(null);
- const vacio = { tipo: '', industria: '', cuenta: '', validacion: '', riesgo: '', autor: '' }; const [f, setF] = useState(vacio);
+ const search = notasRoute.useSearch(); const navigate = notasRoute.useNavigate();
+ const desde = fechaFiltro(search.desde); const hasta = fechaFiltro(search.hasta);
+ const { data } = useSuspenseQuery(notasRangoQuery(desde, hasta)); const { data: cat } = useSuspenseQuery(catalogosQuery); const { data: identity } = useSuspenseQuery(identityQuery); const { data: cuentas = [] } = useQuery(cuentasQuery);
+ const q = search.q ?? ''; const setQ = (q: string) => void navigate({ search: prev => ({ ...prev, q: q || undefined }), replace: true });
+ const [show, setShow] = useState(false); const [orden, setOrden] = useState<Orden>(null);
+ const vacio = { tipo: '', industria: '', cuenta: '', validacion: '', riesgo: '', autor: '', desde: '', hasta: '' };
+ const f = { tipo: search.tipo ?? '', industria: search.industria ?? '', cuenta: search.cuenta ?? '', validacion: search.validacion ?? '', riesgo: search.riesgo ?? '', autor: search.autor ?? '', desde, hasta };
+ const setF = (value: typeof vacio) => void navigate({ search: { ...value, q }, replace: true });
  const [nueva, setNueva] = useState(false); const [importar, setImportar] = useState(false); const [abierta, setAbierta] = useState<string | null>(null);
  const ind = new Map(cat.industrias.map(i => [i.id, i.nombre])); const cu = new Map(cuentas.map(c => [c.id, c.nombre])); const pe = new Map(data.personas.map(p => [p.id, p.nombre])); const us = new Map(cat.usuarios.map(u => [u.id, u.nombre]));
  const analista = identity.roles.some(r => r === 'analista' || r === 'director' || r === 'administrador');
@@ -181,6 +188,9 @@ export function NotasPage() {
    <Sel label="Validación" value={f.validacion} onChange={v => set('validacion', v)} options={[['vigente', 'Vigente'], ['desactualizada', 'Desactualizada']] as const} />
    <Sel label="Estado del riesgo" value={f.riesgo} onChange={v => set('riesgo', v)} options={estadosRiesgo.map(s => [s, riesgoLabel[s] ?? s] as const)} />
    <Sel label="Autor" value={f.autor} onChange={v => set('autor', v)} options={cat.usuarios.map(u => [u.id, u.nombre] as const)} />
+   <label><span className="mini-label">Creada desde</span><input aria-label="Creada desde" type="date" className="filter-select w-full" value={desde} onChange={e => set('desde', e.target.value)} /></label>
+   <label><span className="mini-label">Creada hasta</span><input aria-label="Creada hasta" type="date" className="filter-select w-full" value={hasta} onChange={e => set('hasta', e.target.value)} /></label>
+   {errorRangoFechas(desde, hasta) && <p role="alert" className="form-error">{errorRangoFechas(desde, hasta)}</p>}
    {activos > 0 && <Button variant="ghost" onClick={() => setF(vacio)}><X />Limpiar filtros</Button>}
   </div>}
   <div className="user-count">{rows.length} {rows.length === 1 ? 'nota' : 'notas'}</div>

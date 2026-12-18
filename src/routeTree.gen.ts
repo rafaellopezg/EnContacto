@@ -23,6 +23,7 @@ import { Route as AuthenticatedCompromisosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedControlIaRouteImport } from './routes/_authenticated/control-ia'
 import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
+import { Route as AuthenticatedInteraccionesRouteImport } from './routes/_authenticated/interacciones'
 import { Route as AuthenticatedMiPerfilRouteImport } from './routes/_authenticated/mi-perfil'
 import { Route as AuthenticatedNotasRouteImport } from './routes/_authenticated/notas'
 import { Route as AuthenticatedTableroRouteImport } from './routes/_authenticated/tablero'
@@ -113,6 +114,12 @@ const AuthenticatedInicioRoute = AuthenticatedInicioRouteImport.update({
   path: '/inicio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedInteraccionesRoute =
+  AuthenticatedInteraccionesRouteImport.update({
+    id: '/interacciones',
+    path: '/interacciones',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMiPerfilRoute = AuthenticatedMiPerfilRouteImport.update({
   id: '/mi-perfil',
   path: '/mi-perfil',
@@ -227,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/control-ia': typeof AuthenticatedControlIaRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
+  '/interacciones': typeof AuthenticatedInteraccionesRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/notas': typeof AuthenticatedNotasRoute
   '/tablero': typeof AuthenticatedTableroRoute
@@ -260,6 +268,7 @@ export interface FileRoutesByTo {
   '/control-ia': typeof AuthenticatedControlIaRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
+  '/interacciones': typeof AuthenticatedInteraccionesRoute
   '/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/notas': typeof AuthenticatedNotasRoute
   '/tablero': typeof AuthenticatedTableroRoute
@@ -295,6 +304,7 @@ export interface FileRoutesById {
   '/_authenticated/control-ia': typeof AuthenticatedControlIaRoute
   '/_authenticated/importar': typeof AuthenticatedImportarRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
+  '/_authenticated/interacciones': typeof AuthenticatedInteraccionesRoute
   '/_authenticated/mi-perfil': typeof AuthenticatedMiPerfilRoute
   '/_authenticated/notas': typeof AuthenticatedNotasRoute
   '/_authenticated/tablero': typeof AuthenticatedTableroRoute
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/control-ia'
     | '/importar'
     | '/inicio'
+    | '/interacciones'
     | '/mi-perfil'
     | '/notas'
     | '/tablero'
@@ -363,6 +374,7 @@ export interface FileRouteTypes {
     | '/control-ia'
     | '/importar'
     | '/inicio'
+    | '/interacciones'
     | '/mi-perfil'
     | '/notas'
     | '/tablero'
@@ -397,6 +409,7 @@ export interface FileRouteTypes {
     | '/_authenticated/control-ia'
     | '/_authenticated/importar'
     | '/_authenticated/inicio'
+    | '/_authenticated/interacciones'
     | '/_authenticated/mi-perfil'
     | '/_authenticated/notas'
     | '/_authenticated/tablero'
@@ -528,6 +541,13 @@ declare module '@tanstack/react-router' {
       path: '/inicio'
       fullPath: '/inicio'
       preLoaderRoute: typeof AuthenticatedInicioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/interacciones': {
+      id: '/_authenticated/interacciones'
+      path: '/interacciones'
+      fullPath: '/interacciones'
+      preLoaderRoute: typeof AuthenticatedInteraccionesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/mi-perfil': {
@@ -668,6 +688,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedControlIaRoute: typeof AuthenticatedControlIaRoute
   AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
+  AuthenticatedInteraccionesRoute: typeof AuthenticatedInteraccionesRoute
   AuthenticatedMiPerfilRoute: typeof AuthenticatedMiPerfilRoute
   AuthenticatedNotasRoute: typeof AuthenticatedNotasRoute
   AuthenticatedTableroRoute: typeof AuthenticatedTableroRoute
@@ -693,6 +714,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedControlIaRoute: AuthenticatedControlIaRoute,
   AuthenticatedImportarRoute: AuthenticatedImportarRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
+  AuthenticatedInteraccionesRoute: AuthenticatedInteraccionesRoute,
   AuthenticatedMiPerfilRoute: AuthenticatedMiPerfilRoute,
   AuthenticatedNotasRoute: AuthenticatedNotasRoute,
   AuthenticatedTableroRoute: AuthenticatedTableroRoute,
