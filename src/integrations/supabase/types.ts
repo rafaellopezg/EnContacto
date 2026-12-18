@@ -1602,8 +1602,9 @@ export type Database = {
           creado_por: string | null
           fuerza: number | null
           id: string
+          nombre: string | null
           organizacion_id: string
-          perfil_id: string
+          perfil_id: string | null
           persona_id: string
         }
         ComputedFields: never
@@ -1614,8 +1615,9 @@ export type Database = {
           creado_por?: string | null
           fuerza?: number | null
           id?: string
+          nombre?: string | null
           organizacion_id: string
-          perfil_id: string
+          perfil_id?: string | null
           persona_id: string
         }
         Update: {
@@ -1625,8 +1627,9 @@ export type Database = {
           creado_por?: string | null
           fuerza?: number | null
           id?: string
+          nombre?: string | null
           organizacion_id?: string
-          perfil_id?: string
+          perfil_id?: string | null
           persona_id?: string
         }
         Relationships: [

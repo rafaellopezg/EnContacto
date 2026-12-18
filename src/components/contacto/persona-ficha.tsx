@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
+import { useSuspenseQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link } from '@tanstack/react-router';
 import { Archive, ExternalLink, Eye, MessageSquarePlus, Pencil, Plus, ShieldAlert, StickyNote } from 'lucide-react';
@@ -66,7 +66,7 @@ export function PersonaFicha({ id }: { id: string }) {
    <div className="info col-span-full"><span>Ganancia profesional</span><strong className="whitespace-pre-line font-normal">{String(p['ganancia_profesional'] ?? '') || '—'}</strong></div>
    <div className="info col-span-full"><span>Preferencias de trato</span><strong className="whitespace-pre-line font-normal">{String(p['preferencias_trato'] ?? '') || '—'}</strong></div>
   </div>}
-  {tab === 'Quién la conoce' && <Relaciones personaId={id} cuentaId={cuentaId} relaciones={data.relaciones} puede={puede} usuarios={cat.usuarios.filter(u => u.activo)} todos={cat.usuarios} />}
+  {tab === 'Quién la conoce' && <Relaciones personaId={id} cuentaId={cuentaId} relaciones={data.relaciones} puede={puede} todos={cat.usuarios} />}
   {tab === 'Interacciones' && <InteraccionesTab cuentaId={cuentaId} personaId={id} personas={[{ id, nombre: String(p['nombre'] ?? '') }]} />}
   {tab === 'Compromisos' && <CompromisosTab cuentaId={cuentaId} personaId={id} />}
   {tab === 'Notas' && <NotasTab cuentaId={cuentaId} personaId={id} nombre={String(p['nombre'] ?? '')} />}
@@ -79,14 +79,17 @@ export function PersonaFicha({ id }: { id: string }) {
 
 function Info({ label, value }: { label: string; value: string }) { return <div className="info"><span>{label}</span><strong>{value}</strong></div>; }
 
-function Relaciones({ personaId, cuentaId, relaciones, puede, usuarios, todos }: { personaId: string; cuentaId: string; relaciones: { id: string; perfil_id: string; fuerza: number | null }[]; puede: boolean; usuarios: { id: string; nombre: string }[]; todos: { id: string; nombre: string }[] }) {
- const client = useQueryClient(); const run = useServerFn(saveRelacion); const [perfil, setPerfil] = useState(''); const [fuerza, setFuerza] = useState('3'); const [error, setError] = useState('');
- async function go(data: { id?: string; perfil_id: string; fuerza: number; archivar?: boolean }) { setError(''); try { await run({ data: { persona_id: personaId, archivar: false, ...data } }); await Promise.all([client.invalidateQueries({ queryKey: ['persona', personaId] }), client.invalidateQueries({ queryKey: ['cuenta', cuentaId] })]); toast.success('Relación guardada.'); setPerfil(''); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar.'); } }
- const nombre = (id: string) => todos.find(u => u.id === id)?.nombre ?? '—';
- return <section className="form-section"><div><h2>Quién la conoce</h2><p>Personas de nuestro equipo con relación directa. Fuerza de 1 (apenas) a 5 (confianza total).</p></div><div className="form-fields">
-  {relaciones.length === 0 && <p className="field-help">Nadie de tu equipo la conoce todavía.</p>}
-  {relaciones.map(r => <div key={r.id} className="relation-row"><div className="avatar">{initials(nombre(r.perfil_id))}</div><strong className="min-w-0 truncate">{nombre(r.perfil_id)}</strong><select aria-label={`Fuerza de ${nombre(r.perfil_id)}`} value={r.fuerza ?? 3} disabled={!puede} onChange={e => go({ id: r.id, perfil_id: r.perfil_id, fuerza: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}</select>{puede && <Button variant="ghost" size="icon" aria-label={`Quitar a ${nombre(r.perfil_id)}`} title="Archivar relación" onClick={() => go({ id: r.id, perfil_id: r.perfil_id, fuerza: r.fuerza ?? 3, archivar: true })}><Archive size={15} /></Button>}</div>)}
-  {puede && <div className="relation-row add"><select aria-label="Persona del equipo" value={perfil} onChange={e => setPerfil(e.target.value)}><option value="">Agrega a alguien del equipo</option>{usuarios.filter(u => !relaciones.some(r => r.perfil_id === u.id)).map(u => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select><select aria-label="Fuerza de la relación" value={fuerza} onChange={e => setFuerza(e.target.value)}>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}</select><Button type="button" variant="outline" disabled={!perfil} onClick={() => go({ perfil_id: perfil, fuerza: Number(fuerza) })}><Plus />Agregar</Button></div>}
-  {error && <p role="alert" className="form-error">{error}</p>}
+function Relaciones({ personaId, cuentaId, relaciones, puede, todos }: { personaId: string; cuentaId: string; relaciones: { id: string; perfil_id: string | null; nombre: string | null; fuerza: number | null }[]; puede: boolean; todos: { id: string; nombre: string }[] }) {
+ const client = useQueryClient(); const run = useServerFn(saveRelacion); const [nombreNuevo, setNombreNuevo] = useState(''); const [fuerza, setFuerza] = useState('3');
+ const guardar = useMutation({
+  mutationFn: (data: { id?: string; nombre: string; fuerza: number; archivar?: boolean }) => run({ data: { persona_id: personaId, archivar: false, ...data } }),
+  onSuccess: async (_result, data) => { await Promise.all([client.invalidateQueries({ queryKey: ['persona', personaId] }), client.invalidateQueries({ queryKey: ['cuenta', cuentaId] })]); toast.success('Relación guardada.'); if (!data.id) setNombreNuevo(''); },
+ });
+ const nombre = (r: typeof relaciones[number]) => r.nombre ?? todos.find(u => u.id === r.perfil_id)?.nombre ?? 'Sin nombre';
+ return <section className="form-section"><div><h2>Quién la conoce</h2><p>Escribe el nombre de quien tiene relación directa; no necesita ser usuario de En Contacto. Fuerza de 1 (apenas) a 5 (confianza total).</p></div><div className="form-fields">
+  {relaciones.length === 0 && <p className="field-help">Aún no hay personas registradas que la conozcan.</p>}
+  {relaciones.map(r => <div key={r.id} className="relation-row"><div className="avatar">{initials(nombre(r))}</div><strong className="min-w-0 truncate">{nombre(r)}</strong><select aria-label={`Fuerza de ${nombre(r)}`} value={r.fuerza ?? 3} disabled={!puede || guardar.isPending} onChange={e => guardar.mutate({ id: r.id, nombre: nombre(r), fuerza: Number(e.target.value) })}>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}</select>{puede && <Button variant="ghost" size="icon" disabled={guardar.isPending} aria-label={`Quitar a ${nombre(r)}`} title="Archivar relación" onClick={() => guardar.mutate({ id: r.id, nombre: nombre(r), fuerza: r.fuerza ?? 3, archivar: true })}><Archive size={15} /></Button>}</div>)}
+  {puede && <form className="relation-row add" onSubmit={e => { e.preventDefault(); guardar.mutate({ nombre: nombreNuevo, fuerza: Number(fuerza) }); }}><input aria-label="Nombre de quien la conoce" placeholder="Nombre de quien la conoce" value={nombreNuevo} maxLength={160} required onChange={e => setNombreNuevo(e.target.value)} /><select aria-label="Fuerza de la relación" value={fuerza} onChange={e => setFuerza(e.target.value)}>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}</select><Button type="submit" variant="outline" disabled={!nombreNuevo.trim() || guardar.isPending}><Plus />{guardar.isPending ? 'Guardando…' : 'Agregar'}</Button></form>}
+  {guardar.error && <p role="alert" className="form-error">{guardar.error instanceof Error ? guardar.error.message : 'No se pudo guardar.'}</p>}
  </div></section>;
 }

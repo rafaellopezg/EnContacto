@@ -1,5 +1,5 @@
 # En Contacto
-- [ ] Permitir nombres libres en Quién la conoce de P-32, conservar relaciones existentes y verificar guardado y recarga.
+- [x] Nombres libres en Quién la conoce de P-32; guardado, recarga, fuerza, archivo y visualización en cuenta verificados. 124 pruebas pasan; registro temporal eliminado.
 - [x] Interacciones P-36 en el menú con tabla, búsqueda, filtros, ordenamiento y apertura de registro y edición verificadas.
 - [x] Rangos inclusivos en México para Notas P-40 e Interacciones P-36; registros de un mismo día, limpieza y recarga verificados, 122 pruebas pasan.
 - [ ] Conectar en-contacto.com como dominio base: el dominio y www ya están conectados; falta marcar en-contacto.com como primario y revisar los dominios de los correos de acceso.

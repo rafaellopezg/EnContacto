@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { cuentaSchema, personaSchema, coberturaSchema, esMiCuenta, validarImportacion, filasAGuardar, hoyMx, type ImportContext } from './cuentas';
+import { cuentaSchema, relacionSchema, personaSchema, coberturaSchema, esMiCuenta, validarImportacion, filasAGuardar, hoyMx, type ImportContext } from './cuentas';
 
 type Db = { message: string; code?: string; details?: string } | null;
 function amigable(error: Db, fallback: string): never {
@@ -65,7 +65,7 @@ export const getCuenta = createServerFn({ method: 'GET' }).middleware([requireSu
   misRoles(sb, context.userId),
  ]);
  const ids = (per.data ?? []).map(p => p.id);
- const rel = ids.length ? await sb.from('relaciones_internas').select('id,persona_id,perfil_id,fuerza').in('persona_id', ids).eq('archivado', false) : { data: [], error: null };
+ const rel = ids.length ? await sb.from('relaciones_internas').select('id,persona_id,perfil_id,nombre,fuerza').in('persona_id', ids).eq('archivado', false) : { data: [], error: null };
  if (per.error || trx.error || cob.error || rel.error) throw new Error('No fue posible cargar la cuenta.');
  const hoy = hoyMx();
  const gestor = roles.has('administrador') || roles.has('director');
@@ -111,7 +111,7 @@ export const getPersona = createServerFn({ method: 'GET' }).middleware([requireS
  const [cuentas, companeros, rel] = await Promise.all([
   sb.from('cuentas').select('id,nombre').eq('archivado', false).order('nombre'),
   cuentaId ? sb.from('personas').select('id,nombre').eq('cuenta_id', cuentaId).eq('archivado', false).order('nombre') : Promise.resolve({ data: [], error: null }),
-  data.id ? sb.from('relaciones_internas').select('id,perfil_id,fuerza,creado_por').eq('persona_id', data.id).eq('archivado', false) : Promise.resolve({ data: [], error: null }),
+  data.id ? sb.from('relaciones_internas').select('id,perfil_id,nombre,fuerza,creado_por').eq('persona_id', data.id).eq('archivado', false) : Promise.resolve({ data: [], error: null }),
  ]);
  const puede = cuentaId ? (await sb.rpc('puede_editar_cuenta', { _cuenta_id: cuentaId })).data : false;
  const gestor = ['administrador', 'director', 'analista'].some(r => roles.has(r));
@@ -127,15 +127,14 @@ export const savePersona = createServerFn({ method: 'POST' }).middleware([requir
  return { id: r.id };
 });
 
-export const saveRelacion = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid().optional(), persona_id: z.guid(), perfil_id: z.guid(), fuerza: z.number().int().min(1).max(5), archivar: z.boolean().default(false) }).parse(d)).handler(async ({ data, context }) => {
+export const saveRelacion = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => relacionSchema.parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase;
- if (data.id) { const { data: r, error } = await sb.from('relaciones_internas').update(data.archivar ? { archivado: true } : { fuerza: data.fuerza, perfil_id: data.perfil_id }).eq('id', data.id).select('id').maybeSingle(); if (error) amigable(error, 'No se pudo guardar la relación.'); if (!r) throw new Error('No tienes permiso para cambiar esta relación.'); return { ok: true }; }
- const { data: dup } = await sb.from('relaciones_internas').select('id').eq('persona_id', data.persona_id).eq('perfil_id', data.perfil_id).eq('archivado', false).maybeSingle();
- if (dup) throw new Error('Esa persona de tu equipo ya está registrada; edita su fuerza.');
- const { data: org } = await sb.rpc('mi_organizacion');
- const { error } = await sb.from('relaciones_internas').insert({ persona_id: data.persona_id, perfil_id: data.perfil_id, fuerza: data.fuerza, organizacion_id: org as string, creado_por: context.userId });
- if (error) amigable(error, 'No se pudo guardar la relación.');
- return { ok: true };
+ if (data.id) { const { data: r, error } = await sb.from('relaciones_internas').update(data.archivar ? { archivado: true } : { fuerza: data.fuerza, nombre: data.nombre }).eq('id', data.id).eq('persona_id', data.persona_id).select('id').maybeSingle(); if (error) amigable(error, 'No se pudo guardar la relación.'); if (!r) throw new Error('No tienes permiso para cambiar esta relación.'); return { ok: true }; }
+ const { data: org, error: orgError } = await sb.rpc('mi_organizacion');
+ if (orgError || !org) throw new Error('No fue posible verificar tu empresa.');
+ const { data: r, error } = await sb.from('relaciones_internas').insert({ persona_id: data.persona_id, nombre: data.nombre, fuerza: data.fuerza, organizacion_id: org, creado_por: context.userId }).select('id').single();
+ if (error || !r) amigable(error, 'No se pudo guardar la relación.');
+ return { ok: true, id: r.id };
 });
 
 export const listCoberturas = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {

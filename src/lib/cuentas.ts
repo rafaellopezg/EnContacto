@@ -13,6 +13,10 @@ const opt = (max: number) => z.string().trim().max(max).optional().transform(v =
 const optUuid = z.union([z.guid(), z.literal(''), z.null()]).optional().transform(v => v ? v : null);
 const url = (msg: string) => z.string().trim().max(500).optional().transform(v => v ? v : null).refine(v => v === null || /^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v), msg);
 
+export const relacionSchema = z.object({
+ id: z.guid().optional(), persona_id: z.guid(), nombre: z.string().trim().min(1, 'Escribe el nombre de quien la conoce').max(160), fuerza: z.number().int().min(1).max(5), archivar: z.boolean().default(false),
+});
+
 export const cuentaSchema = z.object({
  id: z.guid().optional(),
  nombre: z.string().trim().min(2, 'Escribe el nombre de la cuenta').max(160),

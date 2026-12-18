@@ -204,6 +204,13 @@
       "when": 1797552371138,
       "tag": "0028_bitacora_persona_y_compromisos",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797616321963,
+      "tag": "0029_nombre_libre_quien_conoce",
+      "breakpoints": true
     }
   ]
 }
