@@ -30,6 +30,11 @@ export function filtrarCompromisosPersona<T extends { persona_id: string | null 
  return personaId ? compromisos.filter(c => c.persona_id === personaId) : compromisos;
 }
 
+/** Las bitácoras de cuenta y de persona son independientes. */
+export function filtrarPreguntasBitacora<T extends { origen: string }>(preguntas: T[], personaId?: string): T[] {
+ return preguntas.filter(p => personaId ? p.origen === 'persona' : p.origen !== 'persona');
+}
+
 const siguientes: Record<EstadoTransaccion, EstadoTransaccion[]> = { cotizada: ['ganada', 'perdida'], ganada: ['entregada'], entregada: [], perdida: [] };
 export function estadosPosibles(actual?: EstadoTransaccion | null): EstadoTransaccion[] { return actual ? [actual, ...siguientes[actual]] : [...estadosTransaccion]; }
 /** Devuelve el error de la transición o null. La razón es obligatoria al ganar o perder. */
