@@ -39,7 +39,7 @@ export function CuentaFicha({ id }: { id: string }) {
    <Info label="Último contacto" value={fecha(c.fecha_ultimo_contacto)} /><Info label="Días sin contacto permitidos" value={String(c.dias_sin_contacto)} />
    <Info label="Grupo empresarial" value={nombreDe(cat.grupos, c.grupo_id)} /><Info label="ID del ERP" value={c.id_erp ?? '—'} /><Info label="RFC" value={c.rfc ?? '—'} />
    <div className="info"><span>Sitio web</span>{c.sitio_web ? <a href={c.sitio_web} target="_blank" rel="noopener noreferrer" className="table-link inline-flex items-center gap-1">{c.sitio_web.replace(/^https?:\/\//, '')}<ExternalLink size={12} /></a> : <strong>—</strong>}</div>
-   <Info label="Giro" value={nombreDe(cat.giros, c.giro_id)} /><Info label="Zona" value={nombreDe(cat.zonas, c.zona_id)} /><Info label="Ubicación" value={[c.municipio, c.estado, c.pais].filter(Boolean).join(', ') || '—'} />
+   <Info label="Giro" value={nombreDe(cat.giros, c.giro_id)} /><Info label="Zona" value={nombreDe(cat.zonas, c.zona_id)} /><Info label="Dirección" value={[c.calle_numero, c.colonia, c.codigo_postal ? `C. P. ${c.codigo_postal}` : null].filter(Boolean).join(', ') || '—'} /><Info label="Ubicación" value={[c.municipio, c.estado, c.pais].filter(Boolean).join(', ') || '—'} />
    <Info label="Etapa" value={c.etapa_relacion ?? '—'} /><Info label="Valor estimado anual" value={c.valor_estimado_anual != null ? mxn.format(Number(c.valor_estimado_anual)) : '—'} /><Info label="Rango de potencial" value={c.potencial_rango ? labels[c.potencial_rango] ?? '—' : '—'} />
    <div className="info col-span-full"><span>Potencial</span><strong className="whitespace-pre-line font-normal">{c.potencial || '—'}</strong></div>
   </div>}

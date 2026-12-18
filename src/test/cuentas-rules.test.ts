@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cuentaSchema, relacionSchema, personaSchema, coberturaSchema, coberturaVigente, esMiCuenta, validarImportacion, filasAGuardar, diasDesdeContacto, hoyMx, type ImportContext } from '@/lib/cuentas';
+import { cuentaSchema, relacionSchema, personaSchema, coberturaSchema, coberturaVigente, esMiCuenta, validarImportacion, filasAGuardar, diasDesdeContacto, hoyMx, columnasCuentas, type ImportContext } from '@/lib/cuentas';
 import { ordenar } from '@/lib/pantallas';
 const A = '10000000-0000-4000-8000-00000000000a', B = '10000000-0000-4000-8000-00000000000b', C = '10000000-0000-4000-8000-00000000000c', IND = '20000000-0000-4000-8000-000000000001';
 const base = { nombre: 'Cuenta Prueba', industria_id: IND, titular_id: A };
@@ -34,6 +34,12 @@ describe('Coberturas', () => {
  it('fin no anterior al inicio y quien cubre distinto del ausente', () => { expect(coberturaSchema.safeParse({ ...co, fecha_fin: '2026-10-31' }).success).toBe(false); expect(coberturaSchema.safeParse({ ...co, cubre_id: A }).success).toBe(false); });
 });
 describe('Importación', () => {
+ it('incluye y conserva los campos del domicilio al importar cuentas', () => {
+  expect(columnasCuentas).toEqual(expect.arrayContaining(['calle_numero', 'colonia', 'codigo_postal']));
+  const filas = validarImportacion('cuentas', [{ nombre: 'Cuenta con domicilio', industria: 'Manufactura', correo_titular: 'titular@empresa.com', calle_numero: 'Av. Constitución 2450', colonia: 'Centro', codigo_postal: '06400' }], ctx);
+  expect(filas[0]?.errores).toEqual([]);
+  expect(filas[0]?.registro).toMatchObject({ calle_numero: 'Av. Constitución 2450', colonia: 'Centro', codigo_postal: '06400' });
+ });
  it('marca el correo duplicado y no lo guarda', () => { const filas = validarImportacion('personas', [{ nombre_cuenta: 'Existente SA', nombre: 'Ana', puesto: 'Compras', correo_laboral: 'ANA@cliente.com' }, { nombre_cuenta: 'Existente SA', nombre: 'Luis', puesto: 'TI', correo_laboral: 'luis@cliente.com' }], ctx); expect(filas[0]?.duplicado).toMatch(/correo/); expect(filasAGuardar(filas, true).map(f => f.fila)).toEqual([3]); });
  it('marca duplicados por nombre, RFC o ID del ERP', () => { const f = validarImportacion('cuentas', [{ nombre: 'existente sa', industria: 'Manufactura', correo_titular: 'titular@empresa.com' }, { nombre: 'Nueva', rfc: 'EXI010101AA1', industria: 'Manufactura', correo_titular: 'titular@empresa.com' }, { nombre: 'Otra', id_erp: 'e-1', industria: 'Manufactura', correo_titular: 'titular@empresa.com' }], ctx); expect(f.every(x => x.duplicado)).toBe(true); });
  it('giro de otra industria y RFC inválido solo se guardan si el usuario decide omitirlos', () => { const f = validarImportacion('cuentas', [{ nombre: 'Nueva SA', industria: 'Manufactura', giro: 'Software', rfc: 'MAL', correo_titular: 'titular@empresa.com' }], ctx); expect(f[0]?.omitible).toBe(true); expect(filasAGuardar(f, false)).toHaveLength(0); expect(filasAGuardar(f, true)).toHaveLength(1); expect(filasAGuardar(f, true)[0]?.registro?.['giro_id']).toBeNull(); expect(filasAGuardar(f, true)[0]?.registro?.['rfc']).toBeNull(); });

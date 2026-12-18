@@ -25,6 +25,7 @@ export const cuentaSchema = z.object({
  sitio_web: url('Escribe un sitio web válido que empiece con https://'),
  industria_id: z.guid('Selecciona la industria'), giro_id: optUuid, zona_id: optUuid,
  pais: z.string().trim().min(2).max(80).default('México'), estado: opt(80), municipio: opt(120),
+ calle_numero: opt(200), colonia: opt(120), codigo_postal: opt(10),
  titular_id: z.guid('Selecciona el titular'), respaldo_id: optUuid,
  etapa_relacion: opt(80), valor_estimado_anual: z.number().nonnegative().max(1e13).nullable().optional().transform(v => v ?? null),
  potencial: opt(4000), potencial_rango: z.enum(rangos).default('medio'),
@@ -65,7 +66,7 @@ export function esMiCuenta(cuenta: { titular_id: string; respaldo_id: string | n
 }
 
 // ---------- Importación ----------
-export const columnasCuentas = ['nombre', 'id_erp', 'rfc', 'industria', 'giro', 'grupo', 'sitio_web', 'potencial', 'rango_potencial', 'zona', 'pais', 'estado', 'municipio', 'valor_estimado_anual', 'etapa', 'correo_titular', 'correo_respaldo', 'dias_sin_contacto'] as const;
+export const columnasCuentas = ['nombre', 'id_erp', 'rfc', 'industria', 'giro', 'grupo', 'sitio_web', 'potencial', 'rango_potencial', 'zona', 'pais', 'estado', 'municipio', 'calle_numero', 'colonia', 'codigo_postal', 'valor_estimado_anual', 'etapa', 'correo_titular', 'correo_respaldo', 'dias_sin_contacto'] as const;
 export const columnasPersonas = ['nombre_cuenta', 'nombre', 'puesto', 'area', 'correo_laboral', 'telefono_laboral', 'rol_compra', 'influencia', 'postura', 'linkedin', 'institucion_estudios', 'dia_nacimiento', 'mes_nacimiento'] as const;
 export type TipoImport = 'cuentas' | 'personas';
 type Named = { id: string; nombre: string };
@@ -99,7 +100,7 @@ export function validarImportacion(tipo: TipoImport, filas: Record<string, unkno
    else if (rfc && (ctx.cuentas.some(c => c.rfc?.toUpperCase() === rfc) || vistos.rfc.has(rfc))) duplicado = 'Ya existe una cuenta con este RFC';
    else if (d('id_erp') && (ctx.cuentas.some(c => c.id_erp && key(c.id_erp) === key(d('id_erp'))) || vistos.erp.has(key(d('id_erp'))))) duplicado = 'Ya existe una cuenta con este ID del ERP';
    if (n) vistos.nombres.add(n); if (rfc) vistos.rfc.add(rfc); if (d('id_erp')) vistos.erp.add(key(d('id_erp')));
-   const candidato = { nombre: d('nombre'), id_erp: d('id_erp'), rfc: omitible && rfc && !RFC_REGEX.test(rfc) ? '' : rfc, industria_id: industria?.id ?? '', giro_id: giroId, grupo_id: grupo?.id ?? null, sitio_web: d('sitio_web'), potencial: d('potencial'), potencial_rango: rango ?? 'medio', zona_id: zona?.id ?? null, pais: d('pais') || 'México', estado: d('estado'), municipio: d('municipio'), valor_estimado_anual: num(d('valor_estimado_anual')), etapa_relacion: d('etapa'), titular_id: titular?.id ?? '', respaldo_id: respaldo?.id ?? null, dias_sin_contacto: num(d('dias_sin_contacto')) ?? 30 };
+   const candidato = { nombre: d('nombre'), id_erp: d('id_erp'), rfc: omitible && rfc && !RFC_REGEX.test(rfc) ? '' : rfc, industria_id: industria?.id ?? '', giro_id: giroId, grupo_id: grupo?.id ?? null, sitio_web: d('sitio_web'), potencial: d('potencial'), potencial_rango: rango ?? 'medio', zona_id: zona?.id ?? null, pais: d('pais') || 'México', estado: d('estado'), municipio: d('municipio'), calle_numero: d('calle_numero'), colonia: d('colonia'), codigo_postal: d('codigo_postal'), valor_estimado_anual: num(d('valor_estimado_anual')), etapa_relacion: d('etapa'), titular_id: titular?.id ?? '', respaldo_id: respaldo?.id ?? null, dias_sin_contacto: num(d('dias_sin_contacto')) ?? 30 };
    const parsed = cuentaSchema.safeParse(candidato);
    if (!parsed.success) for (const issue of parsed.error.issues) { const m = issue.message.startsWith('Invalid') ? `Campo ${String(issue.path[0])} inválido` : issue.message; if (!errores.includes(m) && !(issue.path[0] === 'titular_id' && !titular) && !(issue.path[0] === 'industria_id' && d('industria') && !industria)) errores.push(issue.path[0] === 'industria_id' ? 'Falta la industria' : m); }
    else registro = parsed.data;

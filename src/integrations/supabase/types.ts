@@ -305,6 +305,9 @@ export type Database = {
         Row: {
           actualizado_en: string
           archivado: boolean
+          calle_numero: string | null
+          codigo_postal: string | null
+          colonia: string | null
           creado_en: string
           creado_por: string | null
           dias_sin_contacto: number
@@ -335,6 +338,9 @@ export type Database = {
         Insert: {
           actualizado_en?: string
           archivado?: boolean
+          calle_numero?: string | null
+          codigo_postal?: string | null
+          colonia?: string | null
           creado_en?: string
           creado_por?: string | null
           dias_sin_contacto?: number
@@ -364,6 +370,9 @@ export type Database = {
         Update: {
           actualizado_en?: string
           archivado?: boolean
+          calle_numero?: string | null
+          codigo_postal?: string | null
+          colonia?: string | null
           creado_en?: string
           creado_por?: string | null
           dias_sin_contacto?: number

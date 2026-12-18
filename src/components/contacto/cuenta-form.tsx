@@ -21,7 +21,7 @@ export function CuentaForm({ cuenta }: { cuenta?: Cuenta }) {
  const lockOwners = Boolean(cuenta) && !gestor;
  const [v, setV] = useState<Record<string, string>>(() => {
   const s = (k: string, d = '') => cuenta?.[k] == null ? d : String(cuenta[k]);
-  return { nombre: s('nombre'), grupo_id: s('grupo_id'), id_erp: s('id_erp'), rfc: s('rfc'), sitio_web: s('sitio_web'), industria_id: s('industria_id'), giro_id: s('giro_id'), zona_id: s('zona_id'), pais: s('pais', 'México'), estado: s('estado'), municipio: s('municipio'), titular_id: s('titular_id'), respaldo_id: s('respaldo_id'), etapa_relacion: s('etapa_relacion'), valor_estimado_anual: s('valor_estimado_anual'), potencial: s('potencial'), potencial_rango: s('potencial_rango', 'medio'), dias_sin_contacto: s('dias_sin_contacto', '30') };
+  return { nombre: s('nombre'), grupo_id: s('grupo_id'), id_erp: s('id_erp'), rfc: s('rfc'), sitio_web: s('sitio_web'), industria_id: s('industria_id'), giro_id: s('giro_id'), zona_id: s('zona_id'), pais: s('pais', 'México'), estado: s('estado'), municipio: s('municipio'), calle_numero: s('calle_numero'), colonia: s('colonia'), codigo_postal: s('codigo_postal'), titular_id: s('titular_id'), respaldo_id: s('respaldo_id'), etapa_relacion: s('etapa_relacion'), valor_estimado_anual: s('valor_estimado_anual'), potencial: s('potencial'), potencial_rango: s('potencial_rango', 'medio'), dias_sin_contacto: s('dias_sin_contacto', '30') };
  });
  const [grupos, setGrupos] = useState(cat.grupos); const [nuevoGrupo, setNuevoGrupo] = useState<string | null>(null);
  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
@@ -56,6 +56,9 @@ export function CuentaForm({ cuenta }: { cuenta?: Cuenta }) {
    <Field id="c-pais" label="País"><input id="c-pais" value={v['pais']} onChange={set('pais')} maxLength={80} /></Field>
    <Field id="c-estado" label="Estado">{esMexico ? <select id="c-estado" value={v['estado']} onChange={set('estado')}><option value="">Selecciona un estado</option>{cat.estados.map(e => <option key={e} value={e}>{e}</option>)}</select> : <input id="c-estado" value={v['estado']} onChange={set('estado')} maxLength={80} />}</Field>
    <Field id="c-municipio" label="Municipio"><input id="c-municipio" value={v['municipio']} onChange={set('municipio')} maxLength={120} /></Field>
+   <Field id="c-calle-numero" label="Calle y número"><input id="c-calle-numero" value={v['calle_numero']} onChange={set('calle_numero')} maxLength={200} autoComplete="street-address" /></Field>
+   <Field id="c-colonia" label="Colonia"><input id="c-colonia" value={v['colonia']} onChange={set('colonia')} maxLength={120} /></Field>
+   <Field id="c-codigo-postal" label="Código postal"><input id="c-codigo-postal" value={v['codigo_postal']} onChange={set('codigo_postal')} maxLength={10} inputMode="numeric" autoComplete="postal-code" /></Field>
   </Section>
   <Section title="Relación" help={lockOwners ? 'Solo un director o administrador cambia titular y respaldo.' : cuenta ? 'Quién atiende la cuenta y cómo va la relación.' : 'Propón titular y respaldo; un director puede ajustarlos después.'}>
    <Field id="c-titular" label="Titular" required><select id="c-titular" value={v['titular_id']} onChange={set('titular_id')} disabled={lockOwners} required><option value="">Selecciona al titular</option>{activos.map(u => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></Field>
