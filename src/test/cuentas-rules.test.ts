@@ -5,6 +5,7 @@ const A = '10000000-0000-4000-8000-00000000000a', B = '10000000-0000-4000-8000-0
 const base = { nombre: 'Cuenta Prueba', industria_id: IND, titular_id: A };
 const ctx: ImportContext = { cuentas: [{ id: C, nombre: 'Existente SA', rfc: 'EXI010101AA1', id_erp: 'E-1' }], correosPersonas: ['ana@cliente.com'], industrias: [{ id: IND, nombre: 'Manufactura' }], giros: [{ id: B, nombre: 'Autopartes', industria_id: IND }, { id: C, nombre: 'Software', industria_id: '20000000-0000-4000-8000-000000000002' }], grupos: [], zonas: [], usuarios: [{ id: A, correo: 'titular@empresa.com' }] };
 describe('Cuentas', () => {
+ it('acepta Giro como texto libre opcional', () => { expect(cuentaSchema.parse({ ...base, giro: '  Consultoría y servicios especializados  ' }).giro).toBe('Consultoría y servicios especializados'); expect(cuentaSchema.parse({ ...base, giro: '' }).giro).toBeNull(); expect(cuentaSchema.parse({ ...base, giro: 'a'.repeat(500) }).giro).toHaveLength(500); expect(cuentaSchema.safeParse({ ...base, giro: 'a'.repeat(501) }).success).toBe(false); });
  it('calcula los días desde el último contacto hasta hoy en México', () => {
   const hoy = hoyMx(new Date('2026-11-29T02:00:00Z'));
   expect(hoy).toBe('2026-11-28');
@@ -34,6 +35,7 @@ describe('Coberturas', () => {
  it('fin no anterior al inicio y quien cubre distinto del ausente', () => { expect(coberturaSchema.safeParse({ ...co, fecha_fin: '2026-10-31' }).success).toBe(false); expect(coberturaSchema.safeParse({ ...co, cubre_id: A }).success).toBe(false); });
 });
 describe('Importación', () => {
+ it('importa un giro sin catálogo ni vínculo con industria', () => { const f = validarImportacion('cuentas', [{ nombre: 'Giro libre', industria: 'Manufactura', giro: 'Consultoría y servicios especializados', correo_titular: 'titular@empresa.com' }], ctx); expect(f[0]?.errores).toEqual([]); expect(f[0]?.registro?.['giro']).toBe('Consultoría y servicios especializados'); expect(filasAGuardar(f, false)).toHaveLength(1); });
  it('incluye y conserva los campos del domicilio al importar cuentas', () => {
   expect(columnasCuentas).toEqual(expect.arrayContaining(['calle_numero', 'colonia', 'codigo_postal']));
   const filas = validarImportacion('cuentas', [{ nombre: 'Cuenta con domicilio', industria: 'Manufactura', correo_titular: 'titular@empresa.com', calle_numero: 'Av. Constitución 2450', colonia: 'Centro', codigo_postal: '06400' }], ctx);
@@ -42,7 +44,7 @@ describe('Importación', () => {
  });
  it('marca el correo duplicado y no lo guarda', () => { const filas = validarImportacion('personas', [{ nombre_cuenta: 'Existente SA', nombre: 'Ana', puesto: 'Compras', correo_laboral: 'ANA@cliente.com' }, { nombre_cuenta: 'Existente SA', nombre: 'Luis', puesto: 'TI', correo_laboral: 'luis@cliente.com' }], ctx); expect(filas[0]?.duplicado).toMatch(/correo/); expect(filasAGuardar(filas, true).map(f => f.fila)).toEqual([3]); });
  it('marca duplicados por nombre, RFC o ID del ERP', () => { const f = validarImportacion('cuentas', [{ nombre: 'existente sa', industria: 'Manufactura', correo_titular: 'titular@empresa.com' }, { nombre: 'Nueva', rfc: 'EXI010101AA1', industria: 'Manufactura', correo_titular: 'titular@empresa.com' }, { nombre: 'Otra', id_erp: 'e-1', industria: 'Manufactura', correo_titular: 'titular@empresa.com' }], ctx); expect(f.every(x => x.duplicado)).toBe(true); });
- it('giro de otra industria y RFC inválido solo se guardan si el usuario decide omitirlos', () => { const f = validarImportacion('cuentas', [{ nombre: 'Nueva SA', industria: 'Manufactura', giro: 'Software', rfc: 'MAL', correo_titular: 'titular@empresa.com' }], ctx); expect(f[0]?.omitible).toBe(true); expect(filasAGuardar(f, false)).toHaveLength(0); expect(filasAGuardar(f, true)).toHaveLength(1); expect(filasAGuardar(f, true)[0]?.registro?.['giro_id']).toBeNull(); expect(filasAGuardar(f, true)[0]?.registro?.['rfc']).toBeNull(); });
+ it('conserva el giro libre aunque el usuario decida omitir un RFC inválido', () => { const f = validarImportacion('cuentas', [{ nombre: 'Nueva SA', industria: 'Manufactura', giro: 'Software', rfc: 'MAL', correo_titular: 'titular@empresa.com' }], ctx); expect(f[0]?.omitible).toBe(true); expect(filasAGuardar(f, false)).toHaveLength(0); expect(filasAGuardar(f, true)).toHaveLength(1); expect(filasAGuardar(f, true)[0]?.registro?.['giro']).toBe('Software'); expect(filasAGuardar(f, true)[0]?.registro?.['rfc']).toBeNull(); });
 });
 
 describe('Quién la conoce', () => {

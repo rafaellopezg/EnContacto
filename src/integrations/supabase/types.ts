@@ -315,6 +315,7 @@ export type Database = {
           estado_salud: string
           etapa_relacion: string | null
           fecha_ultimo_contacto: string | null
+          giro: string | null
           giro_id: string | null
           grupo_id: string | null
           id: string
@@ -348,6 +349,7 @@ export type Database = {
           estado_salud?: string
           etapa_relacion?: string | null
           fecha_ultimo_contacto?: string | null
+          giro?: string | null
           giro_id?: string | null
           grupo_id?: string | null
           id?: string
@@ -380,6 +382,7 @@ export type Database = {
           estado_salud?: string
           etapa_relacion?: string | null
           fecha_ultimo_contacto?: string | null
+          giro?: string | null
           giro_id?: string | null
           grupo_id?: string | null
           id?: string

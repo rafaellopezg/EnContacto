@@ -21,11 +21,11 @@ export function CuentaForm({ cuenta }: { cuenta?: Cuenta }) {
  const lockOwners = Boolean(cuenta) && !gestor;
  const [v, setV] = useState<Record<string, string>>(() => {
   const s = (k: string, d = '') => cuenta?.[k] == null ? d : String(cuenta[k]);
-  return { nombre: s('nombre'), grupo_id: s('grupo_id'), id_erp: s('id_erp'), rfc: s('rfc'), sitio_web: s('sitio_web'), industria_id: s('industria_id'), giro_id: s('giro_id'), zona_id: s('zona_id'), pais: s('pais', 'México'), estado: s('estado'), municipio: s('municipio'), calle_numero: s('calle_numero'), colonia: s('colonia'), codigo_postal: s('codigo_postal'), titular_id: s('titular_id'), respaldo_id: s('respaldo_id'), etapa_relacion: s('etapa_relacion'), valor_estimado_anual: s('valor_estimado_anual'), potencial: s('potencial'), potencial_rango: s('potencial_rango', 'medio'), dias_sin_contacto: s('dias_sin_contacto', '30') };
+  return { nombre: s('nombre'), grupo_id: s('grupo_id'), id_erp: s('id_erp'), rfc: s('rfc'), sitio_web: s('sitio_web'), industria_id: s('industria_id'), giro: s('giro'), giro_id: '', zona_id: s('zona_id'), pais: s('pais', 'México'), estado: s('estado'), municipio: s('municipio'), calle_numero: s('calle_numero'), colonia: s('colonia'), codigo_postal: s('codigo_postal'), titular_id: s('titular_id'), respaldo_id: s('respaldo_id'), etapa_relacion: s('etapa_relacion'), valor_estimado_anual: s('valor_estimado_anual'), potencial: s('potencial'), potencial_rango: s('potencial_rango', 'medio'), dias_sin_contacto: s('dias_sin_contacto', '30') };
  });
  const [grupos, setGrupos] = useState(cat.grupos); const [nuevoGrupo, setNuevoGrupo] = useState<string | null>(null);
  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
- const set = (k: string) => (e: { target: { value: string } }) => setV(p => ({ ...p, [k]: e.target.value, ...(k === 'industria_id' ? { giro_id: '' } : {}), ...(k === 'pais' ? { estado: '' } : {}) }));
+ const set = (k: string) => (e: { target: { value: string } }) => setV(p => ({ ...p, [k]: e.target.value, ...(k === 'pais' ? { estado: '' } : {}) }));
  const activos = cat.usuarios.filter(u => u.activo);
  const esMexico = v['pais']?.trim().toLowerCase() === 'méxico' || v['pais']?.trim().toLowerCase() === 'mexico';
  async function agregarGrupo() { const n = (nuevoGrupo ?? '').trim(); if (n.length < 2) return; try { const g = await addGrupo({ data: { nombre: n } }); setGrupos([...grupos, g].sort((a, b) => a.nombre.localeCompare(b.nombre))); setV(p => ({ ...p, grupo_id: g.id })); setNuevoGrupo(null); await client.invalidateQueries({ queryKey: ['catalogos'] }); toast.success('Grupo agregado.'); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo crear el grupo.'); } }
@@ -49,7 +49,7 @@ export function CuentaForm({ cuenta }: { cuenta?: Cuenta }) {
   </Section>
   <Section title="Clasificación" help="Para encontrarla y compararla con otras cuentas.">
    <Field id="c-industria" label="Industria" required><select id="c-industria" value={v['industria_id']} onChange={set('industria_id')} required><option value="">Selecciona una industria</option>{cat.industrias.map(i => <option key={i.id} value={i.id}>{i.nombre}</option>)}</select></Field>
-   <Field id="c-giro" label="Giro" help={v['industria_id'] ? undefined : 'Elige primero la industria.'}><select id="c-giro" value={v['giro_id']} onChange={set('giro_id')} disabled={!v['industria_id']}><option value="">Sin giro</option>{cat.giros.filter(g => g.industria_id === v['industria_id']).map(g => <option key={g.id} value={g.id}>{g.nombre}</option>)}</select></Field>
+   <Field id="c-giro" label="Giro"><input id="c-giro" value={v['giro']} onChange={set('giro')} maxLength={500} /></Field>
    <Field id="c-zona" label="Zona"><select id="c-zona" value={v['zona_id']} onChange={set('zona_id')}><option value="">Sin zona</option>{cat.zonas.map(z => <option key={z.id} value={z.id}>{z.nombre}</option>)}</select></Field>
   </Section>
   <Section title="Ubicación" help="Dónde opera principalmente.">

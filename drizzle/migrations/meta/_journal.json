@@ -218,6 +218,20 @@
       "when": 1797620519503,
       "tag": "0030_agregar_domicilio_cuentas",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797637747443,
+      "tag": "0031_giro_texto_libre",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797637864057,
+      "tag": "0032_conservar_giros_largos",
+      "breakpoints": true
     }
   ]
 }
