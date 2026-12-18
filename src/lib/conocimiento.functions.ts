@@ -54,8 +54,8 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
  const [it, ip, cm, pr, rs, nc, ni, pe, ra, lp, opera, roles, tx] = await Promise.all([
   sb.from('interacciones').select('id,folio,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('interaccion_personas').select('interaccion_id,persona_id,interacciones!inner(cuenta_id)').eq('interacciones.cuenta_id', id).eq('archivado', false),
-  sb.from('compromisos').select('id,folio,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
-  sb.from('preguntas').select('id,texto,origen,orden,cuenta_id').eq('archivado', false).or(`origen.eq.plantilla,cuenta_id.eq.${id}`).order('orden'),
+  sb.from('compromisos').select('id,folio,persona_id,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
+  sb.from('preguntas').select('id,texto,origen,orden,cuenta_id').eq('archivado', false).or(`origen.eq.plantilla,origen.eq.persona,cuenta_id.eq.${id}`).order('orden'),
   sb.from('respuestas').select('id,pregunta_id,persona_id,contenido,autor_id,fecha').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('nota_cuentas').select('nota_id').eq('cuenta_id', id).eq('archivado', false),
   cuenta.industria_id ? sb.from('nota_industrias').select('nota_id').eq('industria_id', cuenta.industria_id).eq('archivado', false) : Promise.resolve({ data: [] as { nota_id: string }[], error: null }),
@@ -143,12 +143,14 @@ export const getUsoNotas = auth({ method: 'GET' }).middleware([requireSupabaseAu
  return { usos: us.data, notas: no.data, personas: pe.data ?? [], total: no.data.length, usadas: no.data.filter(n => usadas.has(n.id)).length };
 });
 
-const preguntaSchema = z.object({ id: z.guid().optional(), texto: z.string().trim().min(3, 'Escribe la pregunta').max(500), cuenta_id: z.guid().nullable(), archivar: z.boolean().default(false) });
+const preguntaSchema = z.object({ id: z.guid().optional(), texto: z.string().trim().min(3, 'Escribe la pregunta').max(500), cuenta_id: z.guid().nullable(), origen: z.enum(['cuenta', 'plantilla', 'persona']).optional(), archivar: z.boolean().default(false) });
 export const savePregunta = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => preguntaSchema.parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase;
  if (data.id) { const { data: r, error } = await sb.from('preguntas').update({ texto: data.texto, archivado: data.archivar }).eq('id', data.id).select('id').maybeSingle(); if (error) falla(error, 'No se pudo guardar la pregunta.'); if (!r) throw new Error('No tienes permiso para editar esta pregunta.'); return { id: data.id }; }
+ const origen = data.origen ?? (data.cuenta_id ? 'cuenta' : 'plantilla'); const cuentaId = origen === 'cuenta' ? data.cuenta_id : null;
+ if (origen === 'cuenta' && !cuentaId) throw new Error('Elige la cuenta de la pregunta.');
  const { data: org } = await sb.rpc('mi_organizacion'); const { count } = await sb.from('preguntas').select('id', { count: 'exact', head: true });
- const { data: r, error } = await sb.from('preguntas').insert({ texto: data.texto, origen: data.cuenta_id ? 'cuenta' : 'plantilla', cuenta_id: data.cuenta_id, orden: (count ?? 0) + 1, organizacion_id: org as string, creado_por: context.userId }).select('id').single();
+ const { data: r, error } = await sb.from('preguntas').insert({ texto: data.texto, origen, cuenta_id: cuentaId, orden: (count ?? 0) + 1, organizacion_id: org as string, creado_por: context.userId }).select('id').single();
  if (error || !r) falla(error, 'No se pudo guardar la pregunta.'); return { id: r.id };
 });
 
@@ -196,7 +198,7 @@ export const editarNota = auth({ method: 'POST' }).middleware([requireSupabaseAu
 export const crearCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => crearCompromisoSchema.parse(d)).handler(async ({ data, context }) => {
  if (data.fecha_limite < hoyMx()) throw new Error('La fecha límite no puede ser pasada.');
  const sb = context.supabase; const { data: org } = await sb.rpc('mi_organizacion');
- const { data: r, error } = await sb.from('compromisos').insert({ organizacion_id: org as string, cuenta_id: data.cuenta_id, descripcion: data.descripcion, responsable_id: data.responsable_id, fecha_limite: data.fecha_limite, estado: 'pendiente', creado_por: context.userId }).select('id').maybeSingle();
+ const { data: r, error } = await sb.from('compromisos').insert({ organizacion_id: org as string, cuenta_id: data.cuenta_id, persona_id: data.persona_id, descripcion: data.descripcion, responsable_id: data.responsable_id, fecha_limite: data.fecha_limite, estado: 'pendiente', creado_por: context.userId }).select('id').maybeSingle();
  if (error) falla(error, 'No se pudo registrar el compromiso.'); if (!r) throw new Error('No tienes permiso para registrar compromisos en esta cuenta.'); return { id: r.id };
 });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estadoCompromiso, diasParaFechaLimite, errorTransaccion, construirRazones, filtrarRazones, estadoNotaSchema, proximoCumple, validacionNota, interaccionSchema, notaSchema, type RazonesInput, type Razon } from '@/lib/conocimiento';
+import { estadoCompromiso, diasParaFechaLimite, errorTransaccion, construirRazones, filtrarRazones, filtrarCompromisosPersona, estadoNotaSchema, proximoCumple, validacionNota, interaccionSchema, notaSchema, crearCompromisoSchema, type RazonesInput, type Razon } from '@/lib/conocimiento';
 import { ordenar } from '@/lib/pantallas';
 const C1 = '10000000-0000-4000-8000-0000000000c1', C2 = '10000000-0000-4000-8000-0000000000c2', IND = '20000000-0000-4000-8000-000000000001', P1 = '30000000-0000-4000-8000-000000000001', N1 = '40000000-0000-4000-8000-000000000001', R = '50000000-0000-4000-8000-000000000001';
 const persona = (o: Partial<RazonesInput['personas'][number]> = {}) => ({ id: P1, nombre: 'Ana Ruiz', cuenta_id: C1, estado: 'activa', fecha_ultimo_contacto: '2026-11-20', dia_nacimiento: null, mes_nacimiento: null, influencia: 'alta', actualizado_en: '2026-01-01T00:00:00Z', ...o });
@@ -17,6 +17,14 @@ describe('Compromisos', () => {
   const valor = (c: typeof cm[number]) => diasParaFechaLimite(c.f, '2026-11-26');
   expect(ordenar(cm, { col: 'dias', dir: 'asc' }, valor).map(c => c.id)).toEqual(['vencido', 'hoy', 'lejos']);
   expect(ordenar(cm, { col: 'dias', dir: 'desc' }, valor).map(c => c.id)).toEqual(['lejos', 'hoy', 'vencido']);
+ });
+ it('la ficha de persona muestra solo sus compromisos y conserva el vínculo al registrarlos', () => {
+  const compromisos = [{ id: 'persona', persona_id: P1 }, { id: 'otra', persona_id: 'otra-persona' }, { id: 'cuenta', persona_id: null }];
+  expect(filtrarCompromisosPersona(compromisos, P1).map(c => c.id)).toEqual(['persona']);
+  expect(filtrarCompromisosPersona(compromisos)).toEqual(compromisos);
+  const datos = { cuenta_id: C1, persona_id: P1, descripcion: 'Enviar propuesta', responsable_id: R, fecha_limite: '2026-12-31' };
+  expect(crearCompromisoSchema.parse(datos).persona_id).toBe(P1);
+  expect(crearCompromisoSchema.parse({ ...datos, persona_id: undefined }).persona_id).toBeNull();
  });
 });
 describe('Transacciones', () => {

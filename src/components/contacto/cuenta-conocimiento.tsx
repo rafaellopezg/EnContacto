@@ -10,7 +10,7 @@ import { catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
 import { EditarInteraccion, EditarCompromiso, RegistrarCompromiso, type InterEdit, type CompEdit } from './editar-registro';
 import { cumplirCompromiso, saveTransaccion, savePregunta, responderPregunta } from '@/lib/conocimiento.functions';
-import { compromisoLabel, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
+import { compromisoLabel, filtrarCompromisosPersona, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
 import { formatDate } from '@/lib/contacto';
 import { hoyMx } from '@/lib/cuentas';
 import { InteraccionDialog, type InteraccionInicial } from './interaccion-dialog';
@@ -38,19 +38,20 @@ export function InteraccionesTab({ cuentaId, personas }: { cuentaId: string; per
  </>;
 }
 
-export function CompromisosTab({ cuentaId }: { cuentaId: string }) {
+export function CompromisosTab({ cuentaId, personaId }: { cuentaId: string; personaId?: string }) {
  const { data } = useCon(cuentaId); const { data: cat } = useSuspenseQuery(catalogosQuery); const client = useQueryClient(); const cumplir = useServerFn(cumplirCompromiso); const [ed, setEd] = useState<CompEdit | null>(null);
  const [nuevo, setNuevo] = useState(false); const [orden, setOrden] = useState<Orden>(null);
  if (!data) return <Cargando />;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre]));
+ const compromisos = filtrarCompromisosPersona(data.compromisos, personaId);
  async function go(id: string) { try { await cumplir({ data: { id } }); await Promise.all(['conocimiento', 'razones', 'compromisos'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Compromiso cumplido.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo.'); } }
- const rows = ordenar(data.compromisos, orden, (c, col) => col === 'folio' ? c.folio : col === 'responsable' ? user.get(c.responsable_id) : col === 'estado' ? compromisoLabel[c.estado] : (c as Record<string, unknown>)[col] as string);
+ const rows = ordenar(compromisos, orden, (c, col) => col === 'folio' ? c.folio : col === 'responsable' ? user.get(c.responsable_id) : col === 'estado' ? compromisoLabel[c.estado] : (c as Record<string, unknown>)[col] as string);
  const p = { orden, setOrden };
  return <>
-  <div className="tab-actions"><p className="coverage-note">Acuerdos con el cliente, con responsable y fecha límite.</p>{(data.permisos.operar || data.permisos.plantilla) && <Button onClick={() => setNuevo(true)}><Plus />Registrar compromiso</Button>}</div>
-  {data.compromisos.length === 0 ? <div className="empty-state"><h2>Sin compromisos</h2><p>Registra uno aquí o al capturar una interacción.</p></div> :
+  <div className="tab-actions"><p className="coverage-note">{personaId ? 'Acuerdos relacionados con esta persona, con responsable y fecha límite.' : 'Acuerdos con el cliente, con responsable y fecha límite.'}</p>{(data.permisos.operar || data.permisos.plantilla) && <Button onClick={() => setNuevo(true)}><Plus />Registrar compromiso</Button>}</div>
+  {compromisos.length === 0 ? <div className="empty-state"><h2>Sin compromisos</h2><p>Registra uno aquí o al capturar una interacción.</p></div> :
   <div className="table-wrap"><table className="user-table"><thead><tr><Th col="folio" label="ID" {...p} /><Th col="descripcion" label="Compromiso" {...p} /><Th col="responsable" label="Responsable" {...p} /><Th col="fecha_limite" label="Fecha límite" {...p} /><Th col="estado" label="Estado" {...p} /><th></th></tr></thead><tbody>{rows.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}</td><td>{user.get(c.responsable_id) ?? '—'}</td><td>{f(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}{(data.permisos.plantilla || c.creado_por === data.yo) && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}</tbody></table></div>}
-  <EditarCompromiso c={ed} onClose={() => setEd(null)} /><RegistrarCompromiso open={nuevo} cuentaId={cuentaId} onClose={() => setNuevo(false)} />
+  <EditarCompromiso c={ed} onClose={() => setEd(null)} /><RegistrarCompromiso open={nuevo} cuentaId={cuentaId} {...(personaId ? { personaId } : {})} onClose={() => setNuevo(false)} />
  </>;
 }
 
@@ -111,22 +112,22 @@ export function BitacoraTab({ cuentaId, personas, personaId }: { cuentaId: strin
  const [sinResp, setSinResp] = useState(false); const [nueva, setNueva] = useState(''); const [plantilla, setPlantilla] = useState(false); const [abierta, setAbierta] = useState<string | null>(null); const [resp, setResp] = useState(''); const [respPersona, setRespPersona] = useState(''); const [editando, setEditando] = useState<{ id: string; texto: string } | null>(null);
  if (!data) return <Cargando />;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre])); const per = new Map(personas.map(p => [p.id, p.nombre]));
- const preguntas = data.preguntas.map(p => ({ ...p, respuesta: personaId ? data.respuestas.find(r => r.pregunta_id === p.id && r.persona_id === personaId) ?? null : p.respuesta }));
+ const preguntas = data.preguntas.filter(p => personaId || p.origen !== 'persona').map(p => ({ ...p, respuesta: personaId ? data.respuestas.find(r => r.pregunta_id === p.id && r.persona_id === personaId) ?? null : p.respuesta }));
  const refrescar = () => Promise.all(['conocimiento', 'contexto-interaccion'].map(k => client.invalidateQueries({ queryKey: [k] })));
- async function agregar(e: FormEvent) { e.preventDefault(); try { await guardar({ data: { texto: nueva, cuenta_id: plantilla ? null : cuentaId, archivar: false } }); setNueva(''); await refrescar(); toast.success('Pregunta agregada.'); } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo.'); } }
+ async function agregar(e: FormEvent) { e.preventDefault(); const origen = personaId && plantilla ? 'persona' as const : undefined; try { await guardar({ data: { texto: nueva, cuenta_id: plantilla ? null : cuentaId, ...(origen ? { origen } : {}), archivar: false } }); setNueva(''); await refrescar(); toast.success('Pregunta agregada.'); } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo.'); } }
  async function editar(id: string, texto: string, archivar: boolean) { try { await guardar({ data: { id, texto, cuenta_id: null, archivar } }); setEditando(null); await refrescar(); } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo.'); } }
  async function enviar(e: FormEvent, pregunta_id: string) { e.preventDefault(); try { await responder({ data: { pregunta_id, cuenta_id: cuentaId, persona_id: personaId ?? (respPersona || null), contenido: resp } }); setResp(''); setRespPersona(''); setAbierta(null); await refrescar(); toast.success('Respuesta guardada.'); } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo.'); } }
  const lista = preguntas.filter(p => !sinResp || !p.respuesta);
  return <>
   <div className="tab-actions"><label className="check-line"><input type="checkbox" checked={sinResp} onChange={e => setSinResp(e.target.checked)} />Sin responder ({preguntas.filter(p => !p.respuesta).length})</label></div>
-  {lista.length === 0 ? <div className="empty-state"><h2>{sinResp ? 'Todo respondido' : 'Sin preguntas'}</h2><p>Las preguntas de la plantilla y las de esta cuenta aparecen aquí.</p></div> :
-  <ul className="question-list">{lista.map(p => { const puedeEditar = p.origen === 'plantilla' ? data.permisos.plantilla : data.permisos.preguntaCuenta; return <li key={p.id}>
-   <div className="question-head">{editando?.id === p.id ? <form className="inline-row flex-1" onSubmit={e => { e.preventDefault(); void editar(p.id, editando.texto, false); }}><input aria-label="Texto de la pregunta" value={editando.texto} onChange={e => setEditando({ id: p.id, texto: e.target.value })} /><Button size="sm" type="submit">Guardar</Button></form> : <strong>{p.texto}</strong>}<span className="role-tag">{p.origen === 'plantilla' ? 'Plantilla' : 'De esta cuenta'}</span>
+  {lista.length === 0 ? <div className="empty-state"><h2>{sinResp ? 'Todo respondido' : 'Sin preguntas'}</h2><p>{personaId ? 'Las preguntas del perfil de persona, de la plantilla y de esta cuenta aparecen aquí.' : 'Las preguntas de la plantilla y las de esta cuenta aparecen aquí.'}</p></div> :
+  <ul className="question-list">{lista.map(p => { const puedeEditar = p.origen === 'cuenta' ? data.permisos.preguntaCuenta : data.permisos.plantilla; return <li key={p.id}>
+   <div className="question-head">{editando?.id === p.id ? <form className="inline-row flex-1" onSubmit={e => { e.preventDefault(); void editar(p.id, editando.texto, false); }}><input aria-label="Texto de la pregunta" value={editando.texto} onChange={e => setEditando({ id: p.id, texto: e.target.value })} /><Button size="sm" type="submit">Guardar</Button></form> : <strong>{p.texto}</strong>}<span className="role-tag">{p.origen === 'persona' ? 'Perfil de persona' : p.origen === 'plantilla' ? 'Plantilla' : 'De esta cuenta'}</span>
     {puedeEditar && editando?.id !== p.id && <><Button size="icon" variant="ghost" aria-label="Editar pregunta" onClick={() => setEditando({ id: p.id, texto: p.texto })}><Pencil /></Button><Button size="icon" variant="ghost" aria-label="Archivar pregunta" onClick={() => editar(p.id, p.texto, true)}><Archive /></Button></>}</div>
    {p.respuesta ? <p className="answer">{p.respuesta.contenido}<small>{user.get(p.respuesta.autor_id) ?? '—'} · {f(p.respuesta.fecha)}{p.respuesta.persona_id ? ` · ${per.get(p.respuesta.persona_id) ?? ''}` : ' · a nivel cuenta'}</small></p> : <p className="answer empty">Sin responder</p>}
    {data.permisos.operar && (abierta === p.id ? <form className="answer-form" onSubmit={e => enviar(e, p.id)}><textarea rows={2} aria-label="Respuesta" value={resp} onChange={e => setResp(e.target.value)} autoFocus /><div className="inline-row">{personaId ? <span className="field-help">Respuesta para {per.get(personaId) ?? 'esta persona'}.</span> : <select aria-label="Persona" value={respPersona} onChange={e => setRespPersona(e.target.value)}><option value="">A nivel cuenta</option>{personas.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}<Button size="sm" type="submit" disabled={!resp.trim()}>Guardar respuesta</Button><Button size="sm" variant="ghost" type="button" onClick={() => setAbierta(null)}>Cancelar</Button></div></form> : <Button size="sm" variant="ghost" onClick={() => { setAbierta(p.id); setResp(''); }}>{p.respuesta ? 'Actualizar respuesta' : 'Responder'}</Button>)}
   </li>; })}</ul>}
-  {(data.permisos.preguntaCuenta || data.permisos.plantilla) && <form className="question-add" onSubmit={agregar}><input aria-label="Nueva pregunta" placeholder="Agrega una pregunta" value={nueva} onChange={e => setNueva(e.target.value)} />{data.permisos.plantilla && <label className="check-line"><input type="checkbox" checked={plantilla} onChange={e => setPlantilla(e.target.checked)} />En la plantilla de la organización</label>}<Button type="submit" variant="outline" disabled={nueva.trim().length < 3}><Plus />Agregar pregunta</Button></form>}
+  {(data.permisos.preguntaCuenta || data.permisos.plantilla) && <form className="question-add" onSubmit={agregar}><input aria-label="Nueva pregunta" placeholder="Agrega una pregunta" value={nueva} onChange={e => setNueva(e.target.value)} />{data.permisos.plantilla && <label className="check-line"><input type="checkbox" checked={plantilla} onChange={e => setPlantilla(e.target.checked)} />{personaId ? 'En la plantilla de personas de la organización' : 'En la plantilla de la organización'}</label>}<Button type="submit" variant="outline" disabled={nueva.trim().length < 3}><Plus />Agregar pregunta</Button></form>}
  </>;
 }
 

@@ -59,16 +59,16 @@ function FormComp({ c, onClose }: { c: CompEdit; onClose: () => void }) {
  </>;
 }
 
-export function RegistrarCompromiso({ open, cuentaId, cuentas, onClose }: { open: boolean; cuentaId?: string; cuentas?: { id: string; nombre: string }[]; onClose: () => void }) {
- return <Dialog open={open} onOpenChange={o => { if (!o) onClose(); }}><DialogContent>{open && <FormNuevo cuentaId={cuentaId} cuentas={cuentas} onClose={onClose} />}</DialogContent></Dialog>;
+export function RegistrarCompromiso({ open, cuentaId, cuentas, personaId, onClose }: { open: boolean; cuentaId?: string; cuentas?: { id: string; nombre: string }[]; personaId?: string; onClose: () => void }) {
+ return <Dialog open={open} onOpenChange={o => { if (!o) onClose(); }}><DialogContent>{open && <FormNuevo cuentaId={cuentaId} cuentas={cuentas} personaId={personaId} onClose={onClose} />}</DialogContent></Dialog>;
 }
-function FormNuevo({ cuentaId, cuentas, onClose }: { cuentaId?: string | undefined; cuentas?: { id: string; nombre: string }[] | undefined; onClose: () => void }) {
+function FormNuevo({ cuentaId, cuentas, personaId, onClose }: { cuentaId?: string | undefined; cuentas?: { id: string; nombre: string }[] | undefined; personaId?: string | undefined; onClose: () => void }) {
  const { data: cat } = useSuspenseQuery(catalogosQuery); const usuarios = cat.usuarios.filter(u => u.activo);
  const [cuenta, setCuenta] = useState(cuentaId ?? ''); const [descripcion, setDescripcion] = useState(''); const [resp, setResp] = useState(usuarios[0]?.id ?? ''); const [fecha, setFecha] = useState('');
  const g = useGuardar(useServerFn(crearCompromiso), 'Compromiso registrado.', onClose);
- function submit(e: FormEvent) { e.preventDefault(); const p = crearCompromisoSchema.safeParse({ cuenta_id: cuenta, descripcion, responsable_id: resp, fecha_limite: fecha }); if (!p.success) { g.setError(p.error.issues[0]?.message ?? 'Revisa los datos.'); return; } if (p.data.fecha_limite < hoyMx()) { g.setError('La fecha límite no puede ser pasada.'); return; } void g.run(p.data); }
+ function submit(e: FormEvent) { e.preventDefault(); const p = crearCompromisoSchema.safeParse({ cuenta_id: cuenta, descripcion, responsable_id: resp, fecha_limite: fecha, persona_id: personaId ?? null }); if (!p.success) { g.setError(p.error.issues[0]?.message ?? 'Revisa los datos.'); return; } if (p.data.fecha_limite < hoyMx()) { g.setError('La fecha límite no puede ser pasada.'); return; } void g.run(p.data); }
  return <>
-  <DialogHeader><DialogTitle>Registrar compromiso</DialogTitle><DialogDescription>Un acuerdo con el cliente, con responsable y fecha límite.</DialogDescription></DialogHeader>
+  <DialogHeader><DialogTitle>Registrar compromiso</DialogTitle><DialogDescription>{personaId ? 'Un acuerdo vinculado a esta persona, con responsable y fecha límite.' : 'Un acuerdo con el cliente, con responsable y fecha límite.'}</DialogDescription></DialogHeader>
   <form className="dialog-form" onSubmit={submit} noValidate>
    {!cuentaId && <label><span className="mini-label">Cuenta *</span><select value={cuenta} onChange={e => setCuenta(e.target.value)}><option value="">Elige una cuenta</option>{(cuentas ?? []).map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></label>}
    <label><span className="mini-label">Qué se acordó *</span><input value={descripcion} onChange={e => setDescripcion(e.target.value)} placeholder="Ej. Enviar propuesta" /></label>

@@ -197,6 +197,13 @@
       "when": 1797530345066,
       "tag": "0027_permit_demo_tenant_subdomain",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797552371138,
+      "tag": "0028_bitacora_persona_y_compromisos",
+      "breakpoints": true
     }
   ]
 }

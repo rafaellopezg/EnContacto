@@ -25,6 +25,11 @@ export const diasParaFechaLimite = (fechaLimite: string, hoy: string = hoyLocal(
 /** Un compromiso pendiente pasa a vencido solo cuando hoy ya es posterior a su fecha límite. */
 export function estadoCompromiso(estado: string, fechaLimite: string, hoy: string) { return estado === 'pendiente' && fechaLimite < hoy ? 'vencido' : estado; }
 
+/** En una ficha de persona solo aparecen sus compromisos; sin persona se conserva la lista de cuenta. */
+export function filtrarCompromisosPersona<T extends { persona_id: string | null }>(compromisos: T[], personaId?: string): T[] {
+ return personaId ? compromisos.filter(c => c.persona_id === personaId) : compromisos;
+}
+
 const siguientes: Record<EstadoTransaccion, EstadoTransaccion[]> = { cotizada: ['ganada', 'perdida'], ganada: ['entregada'], entregada: [], perdida: [] };
 export function estadosPosibles(actual?: EstadoTransaccion | null): EstadoTransaccion[] { return actual ? [actual, ...siguientes[actual]] : [...estadosTransaccion]; }
 /** Devuelve el error de la transición o null. La razón es obligatoria al ganar o perder. */
@@ -119,4 +124,4 @@ export function construirRazones(i: RazonesInput): Razon[] {
 const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha');
 export const editarInteraccionSchema = z.object({ id: z.guid(), fecha: fechaIso, tipo: z.enum(tiposInteraccion), que_paso: z.string().trim().max(8000) });
 export const editarCompromisoSchema = z.object({ id: z.guid(), descripcion: z.string().trim().min(2, 'Describe el compromiso').max(500), responsable_id: z.guid(), fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha límite') });
-export const crearCompromisoSchema = z.object({ cuenta_id: z.guid('Elige la cuenta'), descripcion: z.string().trim().min(2, 'Describe el compromiso').max(500), responsable_id: z.guid('Elige el responsable'), fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha límite') });
+export const crearCompromisoSchema = z.object({ cuenta_id: z.guid('Elige la cuenta'), persona_id: guid.nullable().default(null), descripcion: z.string().trim().min(2, 'Describe el compromiso').max(500), responsable_id: z.guid('Elige el responsable'), fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha límite') });
