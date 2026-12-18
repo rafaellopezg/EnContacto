@@ -30,6 +30,11 @@ export function filtrarCompromisosPersona<T extends { persona_id: string | null 
  return personaId ? compromisos.filter(c => c.persona_id === personaId) : compromisos;
 }
 
+/** En una ficha de persona solo aparecen las interacciones en las que participó; la cuenta conserva todas. */
+export function filtrarInteraccionesPersona<T extends { personas: string[] }>(interacciones: T[], personaId?: string): T[] {
+ return personaId ? interacciones.filter(i => i.personas.includes(personaId)) : interacciones;
+}
+
 /** Las bitácoras de cuenta y de persona son independientes. */
 export function filtrarPreguntasBitacora<T extends { origen: string }>(preguntas: T[], personaId?: string): T[] {
  return preguntas.filter(p => personaId ? p.origen === 'persona' : p.origen !== 'persona');

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { estadoCompromiso, diasParaFechaLimite, errorTransaccion, construirRazones, filtrarRazones, filtrarCompromisosPersona, filtrarPreguntasBitacora, estadoNotaSchema, proximoCumple, validacionNota, interaccionSchema, notaSchema, crearCompromisoSchema, type RazonesInput, type Razon } from '@/lib/conocimiento';
+import { estadoCompromiso, diasParaFechaLimite, errorTransaccion, construirRazones, filtrarRazones, filtrarCompromisosPersona, filtrarInteraccionesPersona, filtrarPreguntasBitacora, estadoNotaSchema, proximoCumple, validacionNota, interaccionSchema, notaSchema, crearCompromisoSchema, type RazonesInput, type Razon } from '@/lib/conocimiento';
 import { ordenar } from '@/lib/pantallas';
 const C1 = '10000000-0000-4000-8000-0000000000c1', C2 = '10000000-0000-4000-8000-0000000000c2', IND = '20000000-0000-4000-8000-000000000001', P1 = '30000000-0000-4000-8000-000000000001', N1 = '40000000-0000-4000-8000-000000000001', R = '50000000-0000-4000-8000-000000000001';
 const persona = (o: Partial<RazonesInput['personas'][number]> = {}) => ({ id: P1, nombre: 'Ana Ruiz', cuenta_id: C1, estado: 'activa', fecha_ultimo_contacto: '2026-11-20', dia_nacimiento: null, mes_nacimiento: null, influencia: 'alta', actualizado_en: '2026-01-01T00:00:00Z', ...o });
@@ -30,6 +30,11 @@ describe('Compromisos', () => {
   const preguntas = [{ id: 'cuenta', origen: 'cuenta' }, { id: 'plantilla', origen: 'plantilla' }, { id: 'perfil', origen: 'persona' }];
   expect(filtrarPreguntasBitacora(preguntas).map(p => p.id)).toEqual(['cuenta', 'plantilla']);
   expect(filtrarPreguntasBitacora(preguntas, P1).map(p => p.id)).toEqual(['perfil']);
+ });
+ it('la ficha de persona muestra solo las interacciones en las que participó', () => {
+  const interacciones = [{ id: 'persona', personas: [P1, 'otra-persona'] }, { id: 'otra', personas: ['otra-persona'] }, { id: 'sin-personas', personas: [] }];
+  expect(filtrarInteraccionesPersona(interacciones, P1).map(i => i.id)).toEqual(['persona']);
+  expect(filtrarInteraccionesPersona(interacciones)).toEqual(interacciones);
  });
 });
 describe('Transacciones', () => {

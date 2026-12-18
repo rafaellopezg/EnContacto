@@ -10,7 +10,7 @@ import { catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
 import { EditarInteraccion, EditarCompromiso, RegistrarCompromiso, type InterEdit, type CompEdit } from './editar-registro';
 import { cumplirCompromiso, saveTransaccion, savePregunta, responderPregunta } from '@/lib/conocimiento.functions';
-import { compromisoLabel, filtrarCompromisosPersona, filtrarPreguntasBitacora, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
+import { compromisoLabel, filtrarCompromisosPersona, filtrarInteraccionesPersona, filtrarPreguntasBitacora, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
 import { formatDate } from '@/lib/contacto';
 import { hoyMx } from '@/lib/cuentas';
 import { InteraccionDialog, type InteraccionInicial } from './interaccion-dialog';
@@ -25,14 +25,15 @@ type Personas = { id: string; nombre: string }[];
 function useCon(id: string) { return useQuery(conocimientoQuery(id)); }
 const Cargando = () => <p className="field-help">Cargando…</p>;
 
-export function InteraccionesTab({ cuentaId, personas }: { cuentaId: string; personas: Personas }) {
+export function InteraccionesTab({ cuentaId, personas, personaId }: { cuentaId: string; personas: Personas; personaId?: string }) {
  const { data } = useCon(cuentaId); const [inter, setInter] = useState<InteraccionInicial | null>(null); const [ed, setEd] = useState<InterEdit | null>(null);
  if (!data) return <Cargando />;
  const nombre = new Map(personas.map(p => [p.id, p.nombre])); const titulo = new Map(data.notas.map(n => [n.id, n.titulo]));
+ const interacciones = filtrarInteraccionesPersona(data.interacciones, personaId);
  return <>
-  <div className="tab-actions"><p className="coverage-note">{data.interacciones.length} interacciones registradas.</p>{data.permisos.operar && <Button onClick={() => setInter({ cuentaId })}><MessageSquarePlus />Registrar interacción</Button>}</div>
-  {data.interacciones.length === 0 ? <div className="empty-state"><h2>Sin interacciones</h2><p>Registra la primera conversación con esta cuenta: toma menos de 3 minutos.</p></div> :
-  <ol className="timeline">{data.interacciones.map(i => <li key={i.id}><div className="timeline-date">{f(i.fecha)}<small>{interaccionLabel[i.tipo]}</small></div><div className="min-w-0"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><span className="folio">I-{i.folio}</span> <strong>{i.personas.map(p => nombre.get(p) ?? '—').join(', ')}</strong></div>{(data.permisos.plantilla || i.creado_por === data.yo) && <Button size="sm" variant="ghost" className="shrink-0" aria-label={`Editar interacción I-${i.folio}`} onClick={() => setEd({ id: i.id, folio: i.folio, fecha: i.fecha, tipo: i.tipo, que_paso: i.que_paso })}><Pencil />Editar</Button>}</div>{i.que_paso && <p className="whitespace-pre-line">{i.que_paso}</p>}{i.voz && <audio controls src={i.voz} className="h-8 mt-2" />}{i.nota_origen_id && <small className="block text-muted-foreground mt-1">A partir de la nota: {titulo.get(i.nota_origen_id) ?? 'nota'}</small>}{data.compromisos.filter(c => c.interaccion_id === i.id).map(c => <small key={c.id} className="block mt-1"><span className="folio">C-{c.folio}</span> Compromiso: {c.descripcion} · {f(c.fecha_limite)}</small>)}</div></li>)}</ol>}
+  <div className="tab-actions"><p className="coverage-note">{interacciones.length} {interacciones.length === 1 ? 'interacción registrada' : 'interacciones registradas'}{personaId ? ' con esta persona.' : '.'}</p>{data.permisos.operar && <Button onClick={() => setInter({ cuentaId, ...(personaId ? { personaId } : {}) })}><MessageSquarePlus />Registrar interacción</Button>}</div>
+  {interacciones.length === 0 ? <div className="empty-state"><h2>Sin interacciones</h2><p>{personaId ? 'Registra la primera conversación con esta persona: toma menos de 3 minutos.' : 'Registra la primera conversación con esta cuenta: toma menos de 3 minutos.'}</p></div> :
+  <ol className="timeline">{interacciones.map(i => <li key={i.id}><div className="timeline-date">{f(i.fecha)}<small>{interaccionLabel[i.tipo]}</small></div><div className="min-w-0"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><span className="folio">I-{i.folio}</span> <strong>{(personaId ? [personaId] : i.personas).map(p => nombre.get(p) ?? '—').join(', ')}</strong></div>{(data.permisos.plantilla || i.creado_por === data.yo) && <Button size="sm" variant="ghost" className="shrink-0" aria-label={`Editar interacción I-${i.folio}`} onClick={() => setEd({ id: i.id, folio: i.folio, fecha: i.fecha, tipo: i.tipo, que_paso: i.que_paso })}><Pencil />Editar</Button>}</div>{i.que_paso && <p className="whitespace-pre-line">{i.que_paso}</p>}{i.voz && <audio controls src={i.voz} className="h-8 mt-2" />}{i.nota_origen_id && <small className="block text-muted-foreground mt-1">A partir de la nota: {titulo.get(i.nota_origen_id) ?? 'nota'}</small>}{data.compromisos.filter(c => c.interaccion_id === i.id).map(c => <small key={c.id} className="block mt-1"><span className="folio">C-{c.folio}</span> Compromiso: {c.descripcion} · {f(c.fecha_limite)}</small>)}</div></li>)}</ol>}
   <InteraccionDialog inicial={inter} onClose={() => setInter(null)} />
   <EditarInteraccion i={ed} onClose={() => setEd(null)} />
  </>;
