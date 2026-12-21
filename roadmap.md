@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Crear Grupos P-15 en el menú principal con mantenimiento administrativo propio, retirarlo de Catálogos P-63 y conservar su uso en cuentas; alta, edición, selección, archivo, reactivación, filtros y orden verificados; 128 pruebas pasan.
 - [x] Nombres libres en Quién la conoce de P-32; guardado, recarga, fuerza, archivo y visualización en cuenta verificados. 124 pruebas pasan; registro temporal eliminado.
 - [x] Interacciones P-36 en el menú con tabla, búsqueda, filtros, ordenamiento y apertura de registro y edición verificadas.
 - [x] Rangos inclusivos en México para Notas P-40 e Interacciones P-36; registros de un mismo día, limpieza y recarga verificados, 122 pruebas pasan.

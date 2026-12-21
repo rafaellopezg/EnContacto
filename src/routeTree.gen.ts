@@ -21,6 +21,7 @@ import { Route as AuthenticatedCatalogosRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCoberturasRouteImport } from './routes/_authenticated/coberturas'
 import { Route as AuthenticatedCompromisosRouteImport } from './routes/_authenticated/compromisos'
 import { Route as AuthenticatedControlIaRouteImport } from './routes/_authenticated/control-ia'
+import { Route as AuthenticatedGruposRouteImport } from './routes/_authenticated/grupos'
 import { Route as AuthenticatedImportarRouteImport } from './routes/_authenticated/importar'
 import { Route as AuthenticatedInicioRouteImport } from './routes/_authenticated/inicio'
 import { Route as AuthenticatedInteraccionesRouteImport } from './routes/_authenticated/interacciones'
@@ -102,6 +103,11 @@ const AuthenticatedCompromisosRoute =
 const AuthenticatedControlIaRoute = AuthenticatedControlIaRouteImport.update({
   id: '/control-ia',
   path: '/control-ia',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedGruposRoute = AuthenticatedGruposRouteImport.update({
+  id: '/grupos',
+  path: '/grupos',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedImportarRoute = AuthenticatedImportarRouteImport.update({
@@ -232,6 +238,7 @@ export interface FileRoutesByFullPath {
   '/coberturas': typeof AuthenticatedCoberturasRoute
   '/compromisos': typeof AuthenticatedCompromisosRoute
   '/control-ia': typeof AuthenticatedControlIaRoute
+  '/grupos': typeof AuthenticatedGruposRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/interacciones': typeof AuthenticatedInteraccionesRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/coberturas': typeof AuthenticatedCoberturasRoute
   '/compromisos': typeof AuthenticatedCompromisosRoute
   '/control-ia': typeof AuthenticatedControlIaRoute
+  '/grupos': typeof AuthenticatedGruposRoute
   '/importar': typeof AuthenticatedImportarRoute
   '/inicio': typeof AuthenticatedInicioRoute
   '/interacciones': typeof AuthenticatedInteraccionesRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/_authenticated/coberturas': typeof AuthenticatedCoberturasRoute
   '/_authenticated/compromisos': typeof AuthenticatedCompromisosRoute
   '/_authenticated/control-ia': typeof AuthenticatedControlIaRoute
+  '/_authenticated/grupos': typeof AuthenticatedGruposRoute
   '/_authenticated/importar': typeof AuthenticatedImportarRoute
   '/_authenticated/inicio': typeof AuthenticatedInicioRoute
   '/_authenticated/interacciones': typeof AuthenticatedInteraccionesRoute
@@ -338,6 +347,7 @@ export interface FileRouteTypes {
     | '/coberturas'
     | '/compromisos'
     | '/control-ia'
+    | '/grupos'
     | '/importar'
     | '/inicio'
     | '/interacciones'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/coberturas'
     | '/compromisos'
     | '/control-ia'
+    | '/grupos'
     | '/importar'
     | '/inicio'
     | '/interacciones'
@@ -407,6 +418,7 @@ export interface FileRouteTypes {
     | '/_authenticated/coberturas'
     | '/_authenticated/compromisos'
     | '/_authenticated/control-ia'
+    | '/_authenticated/grupos'
     | '/_authenticated/importar'
     | '/_authenticated/inicio'
     | '/_authenticated/interacciones'
@@ -527,6 +539,13 @@ declare module '@tanstack/react-router' {
       path: '/control-ia'
       fullPath: '/control-ia'
       preLoaderRoute: typeof AuthenticatedControlIaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/grupos': {
+      id: '/_authenticated/grupos'
+      path: '/grupos'
+      fullPath: '/grupos'
+      preLoaderRoute: typeof AuthenticatedGruposRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/importar': {
@@ -686,6 +705,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCoberturasRoute: typeof AuthenticatedCoberturasRoute
   AuthenticatedCompromisosRoute: typeof AuthenticatedCompromisosRoute
   AuthenticatedControlIaRoute: typeof AuthenticatedControlIaRoute
+  AuthenticatedGruposRoute: typeof AuthenticatedGruposRoute
   AuthenticatedImportarRoute: typeof AuthenticatedImportarRoute
   AuthenticatedInicioRoute: typeof AuthenticatedInicioRoute
   AuthenticatedInteraccionesRoute: typeof AuthenticatedInteraccionesRoute
@@ -712,6 +732,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCoberturasRoute: AuthenticatedCoberturasRoute,
   AuthenticatedCompromisosRoute: AuthenticatedCompromisosRoute,
   AuthenticatedControlIaRoute: AuthenticatedControlIaRoute,
+  AuthenticatedGruposRoute: AuthenticatedGruposRoute,
   AuthenticatedImportarRoute: AuthenticatedImportarRoute,
   AuthenticatedInicioRoute: AuthenticatedInicioRoute,
   AuthenticatedInteraccionesRoute: AuthenticatedInteraccionesRoute,

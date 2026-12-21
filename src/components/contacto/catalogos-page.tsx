@@ -5,14 +5,14 @@ import { Archive, Pencil, Plus, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { catalogosAdmin, catalogoLabels, type CatalogoInput } from '@/lib/administracion';
+import { catalogosGenerales, catalogoLabels, type CatalogoInput } from '@/lib/administracion';
 import { adminCatalogosQuery } from '@/lib/administracion.queries';
 import { guardarCatalogoAdmin } from '@/lib/administracion.functions';
 
 export function CatalogosPage() {
  const { data: rows } = useSuspenseQuery(adminCatalogosQuery);
  const client = useQueryClient(); const guardar = useServerFn(guardarCatalogoAdmin);
- const [catalogo, setCatalogo] = useState<typeof catalogosAdmin[number]>('industrias');
+ const [catalogo, setCatalogo] = useState<typeof catalogosGenerales[number]>('industrias');
  const [buscar, setBuscar] = useState(''); const [estado, setEstado] = useState('activos');
  const [form, setForm] = useState<CatalogoInput | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
  const visibles = rows.filter(r => r.catalogo === catalogo && r.nombre.toLowerCase().includes(buscar.toLowerCase()) && (estado === 'todos' || r.archivado === (estado === 'archivados')));
@@ -26,7 +26,7 @@ export function CatalogosPage() {
  function nuevo() { setError(''); setForm({ catalogo, id: null, nombre: '', archivado: false, industria_id: null, aplica_a: catalogo === 'razones' ? 'compra' : null, orden: 0 }); }
  return <>
   <div className="page-heading"><div><div className="section-eyebrow">Administración</div><h1>Catálogos</h1></div><Button disabled={busy} onClick={nuevo}><Plus />Nuevo registro</Button></div>
-  <div className="filter-grid mb-5"><label><span className="mini-label">Catálogo</span><select aria-label="Catálogo" className="filter-select w-full" value={catalogo} onChange={e => { const valor = catalogosAdmin.find(c => c === e.target.value); if (valor) { setCatalogo(valor); setBuscar(''); } }}>{catalogosAdmin.map(c => <option key={c} value={c}>{catalogoLabels[c]}</option>)}</select></label><label><span className="mini-label">Estado</span><select aria-label="Estado del catálogo" className="filter-select w-full" value={estado} onChange={e => setEstado(e.target.value)}><option value="activos">Activos</option><option value="archivados">Archivados</option><option value="todos">Todos</option></select></label></div>
+  <div className="filter-grid mb-5"><label><span className="mini-label">Catálogo</span><select aria-label="Catálogo" className="filter-select w-full" value={catalogo} onChange={e => { const valor = catalogosGenerales.find(c => c === e.target.value); if (valor) { setCatalogo(valor); setBuscar(''); } }}>{catalogosGenerales.map(c => <option key={c} value={c}>{catalogoLabels[c]}</option>)}</select></label><label><span className="mini-label">Estado</span><select aria-label="Estado del catálogo" className="filter-select w-full" value={estado} onChange={e => setEstado(e.target.value)}><option value="activos">Activos</option><option value="archivados">Archivados</option><option value="todos">Todos</option></select></label></div>
   <div className="user-toolbar"><div className="search-box"><Search /><input aria-label="Buscar en catálogo" value={buscar} onChange={e => setBuscar(e.target.value)} placeholder="Buscar por nombre" /></div></div>
   <div className="user-count">{visibles.length} registros</div>
   <div className="table-wrap"><table className="user-table"><thead><tr><th>Nombre</th>{catalogo === 'giros' && <th>Industria</th>}{catalogo === 'razones' && <th>Aplica a</th>}{catalogo === 'preguntas' && <th>Orden</th>}<th>Estado</th><th>Acciones</th></tr></thead><tbody>{visibles.map(r => <tr key={r.id}><td className="whitespace-normal">{r.nombre}</td>{catalogo === 'giros' && <td>{rows.find(i => i.id === r.industria_id)?.nombre ?? '—'}</td>}{catalogo === 'razones' && <td>{r.aplica_a === 'compra' ? 'Compra' : 'No compra'}</td>}{catalogo === 'preguntas' && <td>{r.orden}</td>}<td>{r.archivado ? 'Archivado' : 'Activo'}</td><td><div className="flex gap-1"><Button variant="ghost" size="icon" title="Editar" aria-label={`Editar ${r.nombre}`} onClick={() => editar(r)}><Pencil /></Button><Button variant="ghost" size="icon" disabled={busy} title={r.archivado ? 'Reactivar' : 'Archivar'} aria-label={`${r.archivado ? 'Reactivar' : 'Archivar'} ${r.nombre}`} onClick={() => void save({ catalogo, id: r.id, nombre: r.nombre, archivado: !r.archivado, industria_id: r.industria_id, aplica_a: r.aplica_a === 'no_compra' ? 'no_compra' : r.aplica_a === 'compra' ? 'compra' : null, orden: r.orden ?? 0 })}>{r.archivado ? <RotateCcw /> : <Archive />}</Button></div></td></tr>)}{!visibles.length && <tr><td colSpan={4} className="text-muted-foreground text-center">No se encontraron registros.</td></tr>}</tbody></table></div>
