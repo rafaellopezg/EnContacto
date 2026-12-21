@@ -20,6 +20,10 @@ describe('Exportación y orden del registro de aperturas', () => {
   expect(cab).toBe('"Fecha y hora","Usuario","Tipo de ficha","Nombre de la ficha"');
   expect(fila).toBe('"03/12/2026 · 14:26:00","Ana ""La Jefa"" Pérez","Cuenta","Industrias, S.A."');
  });
+ it.each(['=HYPERLINK("https://example.com")', '+1+1', '-1+1', '@SUM(1)', '  =1+1', '\t=1+1', '\n=1+1'])('neutraliza fórmulas en los valores exportados: %s', valor => {
+  const csv = csvAperturas([{ fecha: '21/12/2026', usuario: valor, tipo: 'Persona', nombre: valor }]);
+  expect(csv).toContain(`"'${valor.replace(/"/g, '""')}"`);
+ });
  it('termina cada archivo con un salto de línea y BOM para Excel', () => {
   const csv = csvAperturas([]);
   expect(csv.startsWith('\uFEFF')).toBe(true);

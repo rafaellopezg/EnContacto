@@ -19,7 +19,11 @@ export const tipoFichaLabel: Record<'cuentas' | 'personas' | 'notas', string> = 
 
 export type AperturaCsv = { fecha: string; usuario: string; tipo: string; nombre: string };
 const APERTURAS_CABECERA = ['Fecha y hora', 'Usuario', 'Tipo de ficha', 'Nombre de la ficha'];
-const celda = (v: string) => `"${(v ?? '').replace(/"/g, '""')}"`;
+const celda = (v: string) => {
+ const texto = v ?? '';
+ const seguro = /^[\s\u0000-\u001f]*[=+@-]/.test(texto) || /^[\t\r\n]/.test(texto) ? `'${texto}` : texto;
+ return `"${seguro.replace(/"/g, '""')}"`;
+};
 
 // CSV con BOM (Excel lee los acentos) y saltos de línea CRLF.
 export function csvAperturas(filas: AperturaCsv[]): string {

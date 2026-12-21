@@ -169,8 +169,7 @@ export const listAdjuntos = auth({ method: 'GET' }).middleware([requireSupabaseA
  const sb = context.supabase;
  const { data: rows, error } = await sb.from('adjuntos').select('id,tipo,nombre,ruta_storage,enlace,fuente,tamano_bytes,creado_en').eq('entidad_tipo', data.tipo).eq('entidad_id', data.id).eq('archivado', false).order('creado_en', { ascending: false });
  if (error) throw new Error('No fue posible cargar los adjuntos.');
- const urls = await firmar(sb, rows.map(r => r.ruta_storage).filter((x): x is string => Boolean(x)));
- return rows.map(r => ({ ...r, url: r.ruta_storage ? urls.get(r.ruta_storage) ?? null : r.enlace }));
+ return rows.map(r => ({ ...r, url: r.ruta_storage ? null : r.enlace }));
 });
 
 export const addAdjunto = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ entidad_tipo: entidad, entidad_id: z.guid(), tipo: z.enum(['archivo', 'enlace', 'voz']), nombre: z.string().trim().min(1, 'Escribe el título').max(200), ruta_storage: z.string().max(500).nullable(), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]).nullable(), fuente: z.string().trim().max(200).nullable(), tamano_bytes: z.number().int().min(0).max(20 * 1024 * 1024, 'El archivo supera 20 MB').nullable() }).parse(d)).handler(async ({ data, context }) => {

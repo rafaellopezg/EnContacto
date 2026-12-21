@@ -1,4 +1,6 @@
 # En Contacto
+- [x] Nueve hallazgos seleccionados corregidos y marcados: actividad, roles, coberturas, parámetros de salud, recálculo interno, validación de notas, reasignación y fórmulas CSV; 139 pruebas pasan y pantallas/descargas verificadas.
+- [ ] Cinco hallazgos seleccionados pendientes de decisión: restringir cuota de IA, edición de personas/vínculos y exigir evidencia de cumplimiento (reglas actuales permitidas); retirar lectura directa de almacenamiento para impedir enlaces firmados exigiría cambiar también la reproducción de voz. Los adjuntos ya abren con autorización vigente pero los enlaces firmados aún posibles no se consideran corregidos.
 - [x] Crear Grupos P-15 en el menú principal con mantenimiento administrativo propio, retirarlo de Catálogos P-63 y conservar su uso en cuentas; alta, edición, selección, archivo, reactivación, filtros y orden verificados; 128 pruebas pasan.
 - [x] Nombres libres en Quién la conoce de P-32; guardado, recarga, fuerza, archivo y visualización en cuenta verificados. 124 pruebas pasan; registro temporal eliminado.
 - [x] Interacciones P-36 en el menú con tabla, búsqueda, filtros, ordenamiento y apertura de registro y edición verificadas.

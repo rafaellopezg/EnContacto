@@ -1,0 +1,1 @@
+CREATE POLICY propia_read ON public.usos_nota FOR SELECT TO authenticated USING (organizacion_id=public.mi_organizacion() AND perfil_id=auth.uid());

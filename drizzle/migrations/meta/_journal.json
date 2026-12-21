@@ -232,6 +232,20 @@
       "when": 1797637864057,
       "tag": "0032_conservar_giros_largos",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797881026792,
+      "tag": "0033_restringir_permisos_hallazgos_seleccionados",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797881050134,
+      "tag": "0034_mantener_lectura_actividad_propia",
+      "breakpoints": true
     }
   ]
 }

@@ -33,6 +33,19 @@ export function AdjuntosPanel({ tipo, id, org, carpeta, puedeAgregar }: { tipo: 
   catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir.'); } finally { setBusy(false); if (input.current) input.current.value = ''; }
  }
  async function guardarEnlace(e: FormEvent) { e.preventDefault(); setError(''); try { await add({ data: { entidad_tipo: tipo, entidad_id: id, tipo: 'enlace', nombre: enlace.nombre, enlace: enlace.enlace, fuente: enlace.fuente || null, ruta_storage: null, tamano_bytes: null } }); setEnlace({ nombre: '', enlace: '', fuente: '' }); await refrescar(); toast.success('Enlace guardado.'); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar.'); } }
+ async function abrirArchivo(ruta: string, nombre: string) {
+  setError('');
+  const ventana = window.open('', '_blank');
+  if (ventana) ventana.opener = null;
+  try {
+   const { data: archivo, error: fallo } = await supabase.storage.from('adjuntos').download(ruta);
+   if (fallo || !archivo) throw new Error('No tienes acceso a este archivo o ya no está disponible.');
+   const url = URL.createObjectURL(archivo);
+   if (ventana) ventana.location.href = url;
+   else { const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); }
+   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) { ventana?.close(); setError(e instanceof Error ? e.message : 'No se pudo abrir el archivo.'); }
+ }
  const Icon = { archivo: FileText, enlace: Link2, voz: Mic } as const;
  return <div className="grid gap-5">
   {puedeAgregar && <div className="attach-tools">
@@ -41,6 +54,6 @@ export function AdjuntosPanel({ tipo, id, org, carpeta, puedeAgregar }: { tipo: 
   </div>}
   {error && <p role="alert" className="form-error">{error}</p>}
   {isLoading ? <p className="field-help">Cargando…</p> : data.length === 0 ? <div className="empty-state small"><Paperclip size={22} strokeWidth={1.3} /><p>Sin adjuntos todavía.</p></div> :
-   <ul className="attach-list">{data.map(a => { const I = Icon[a.tipo as keyof typeof Icon] ?? FileText; return <li key={a.id}><I size={16} className="shrink-0 text-muted-foreground" /><div className="min-w-0">{a.tipo === 'voz' && a.url ? <audio controls src={a.url} className="h-8" /> : a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer" className="table-link truncate block">{a.nombre}</a> : <strong>{a.nombre}</strong>}<small>{[a.fuente, a.tamano_bytes ? `${(a.tamano_bytes / 1048576).toFixed(1)} MB` : null, formatDate(a.creado_en)].filter(Boolean).join(' · ')}</small></div></li>; })}</ul>}
+   <ul className="attach-list">{data.map(a => { const I = Icon[a.tipo as keyof typeof Icon] ?? FileText; return <li key={a.id}><I size={16} className="shrink-0 text-muted-foreground" /><div className="min-w-0">{a.ruta_storage ? <button type="button" className="table-link truncate block text-left" onClick={() => abrirArchivo(a.ruta_storage!, a.nombre)}>{a.nombre}</button> : a.tipo === 'voz' && a.url ? <audio controls src={a.url} className="h-8" /> : a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer" className="table-link truncate block">{a.nombre}</a> : <strong>{a.nombre}</strong>}<small>{[a.fuente, a.tamano_bytes ? `${(a.tamano_bytes / 1048576).toFixed(1)} MB` : null, formatDate(a.creado_en)].filter(Boolean).join(' · ')}</small></div></li>; })}</ul>}
  </div>;
 }

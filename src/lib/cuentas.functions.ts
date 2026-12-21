@@ -91,6 +91,8 @@ export const saveCuenta = createServerFn({ method: 'POST' }).middleware([require
 });
 
 export const reasignarCuenta = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid(), titular_id: z.guid(), respaldo_id: z.guid().nullable() }).refine(v => v.titular_id !== v.respaldo_id, 'El respaldo debe ser distinto del titular').parse(d)).handler(async ({ data, context }) => {
+ const roles = await misRoles(context.supabase, context.userId);
+ if (!roles.has('administrador') && !roles.has('director')) throw new Error('Solo un director o administrador puede reasignar cuentas.');
  const { data: r, error } = await context.supabase.from('cuentas').update({ titular_id: data.titular_id, respaldo_id: data.respaldo_id }).eq('id', data.id).select('id').maybeSingle();
  if (error) amigable(error, 'No se pudo reasignar la cuenta.'); if (!r) throw new Error('No tienes permiso para reasignar esta cuenta.');
  return { ok: true };
@@ -138,6 +140,8 @@ export const saveRelacion = createServerFn({ method: 'POST' }).middleware([requi
 });
 
 export const listCoberturas = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+ const roles = await misRoles(context.supabase, context.userId);
+ if (!roles.has('administrador') && !roles.has('director')) throw new Error('Solo directores y administradores pueden consultar todas las coberturas.');
  const { data, error } = await context.supabase.from('coberturas').select('id,ausente_id,cubre_id,fecha_inicio,fecha_fin,motivo,archivado').eq('archivado', false).order('fecha_inicio', { ascending: false });
  if (error) throw new Error('No fue posible cargar las coberturas.');
  return data;
