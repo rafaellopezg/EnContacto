@@ -32,9 +32,6 @@ export const inviteUser = createServerFn({ method: 'POST' }).middleware([require
  const { data: org } = await context.supabase.rpc('mi_organizacion');
  if (!org) throw new Error('Organización no disponible.');
  const origen = validarOrigenInvitacion(data.origen, getRequest().url);
- const { data: me } = await context.supabase.from('profiles').select('correo').eq('id', context.userId).single();
- const ownDomain = me?.correo.split('@')[1]?.toLowerCase();
- if (!ownDomain || data.correo.toLowerCase().split('@')[1] !== ownDomain) throw new Error(`Solo puedes invitar correos de tu organización (@${ownDomain ?? 'dominio'}).`);
  const { data: existing } = await context.supabase.from('profiles').select('id').ilike('correo', data.correo).maybeSingle();
  if (existing) throw new Error('Ese correo ya tiene acceso. Puedes editar sus roles.');
  const { data: pending } = await context.supabase.from('invitaciones').select('id').ilike('correo', data.correo).eq('estado', 'pendiente').eq('archivado', false).maybeSingle();
@@ -73,9 +70,6 @@ async function objetivoAdmin(context: { supabase: any; userId: string }, id: str
 export const cambiarCorreoUsuario = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => correoSchema.parse(input)).handler(async ({ data, context }) => {
  await objetivoAdmin(context, data.id, data.origen);
  const correo = data.correo.toLowerCase();
- const { data: me } = await context.supabase.from('profiles').select('correo').eq('id', context.userId).single();
- const ownDomain = me?.correo.split('@')[1]?.toLowerCase();
- if (!ownDomain || correo.split('@')[1] !== ownDomain) throw new Error(`Solo puedes usar correos de tu organización (@${ownDomain ?? 'dominio'}).`);
  const { data: existing } = await context.supabase.from('profiles').select('id').ilike('correo', correo).neq('id', data.id).maybeSingle();
  if (existing) throw new Error('Ese correo ya lo usa otra persona.');
  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
