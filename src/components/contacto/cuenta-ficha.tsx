@@ -46,12 +46,12 @@ export function CuentaFicha({ id }: { id: string }) {
   </div>}
   {tab === 'Personas' && <>
    <div className="flex justify-between items-center gap-4 flex-wrap mb-5"><p className="coverage-note"><strong>{conRelacion.size} de {personas.length}</strong> personas del cliente tienen al menos una relación con nuestro equipo.</p>{permisos.agregarPersona && <Button asChild><Link to="/personas/nueva" search={{ cuenta: c.id }}><Plus />Agregar persona</Link></Button>}</div>
-   <div className="person-grid">{personas.map(p => <Link key={p.id} to="/personas/$personaId" params={{ personaId: p.id }} className="person-card">
-    <div className="flex gap-3 items-center">{p.foto_url ? <img src={p.foto_url} alt="" className="avatar object-cover" loading="lazy" /> : <div className="avatar">{initials(p.nombre)}</div>}<div className="min-w-0"><strong className="block truncate">{p.nombre}</strong><small className="block truncate text-muted-foreground">{p.puesto}</small></div></div>
-    <dl><div><dt>Rol en la compra</dt><dd>{p.rol_compra ? labels[p.rol_compra] : '—'}</dd></div><div><dt>Influencia</dt><dd>{p.influencia ? labels[p.influencia] : '—'}</dd></div><div><dt>Postura</dt><dd><span className={`posture ${p.postura ?? ''}`}>{p.postura ? labels[p.postura] : '—'}</span></dd></div></dl>
-    <div className="knows"><span>La conoce</span>{relaciones.filter(r => r.persona_id === p.id).length ? relaciones.filter(r => r.persona_id === p.id).map(r => <span key={r.id} className="know-chip" title={`${(r.nombre ?? (r.perfil_id ? user.get(r.perfil_id) : undefined))} · fuerza ${r.fuerza} de 5`}>{initials((r.nombre ?? (r.perfil_id ? user.get(r.perfil_id) : undefined)) ?? '?')}<b>{r.fuerza}</b></span>) : <em>Nadie todavía</em>}</div>
-    {p.estado !== 'activa' && <small className="text-muted-foreground">{labels[p.estado]}</small>}
-   </Link>)}{personas.length === 0 && <div className="empty-state col-span-full"><h2>Aún no hay personas</h2><p>Agrega a quienes deciden, usan o influyen en esta cuenta.</p></div>}</div>
+   <div className="table-wrap"><table className="user-table" aria-label="Personas de la cuenta"><thead><tr>{['Nombre', 'Puesto', 'Rol en la compra', 'Influencia', 'Postura', 'Quién la conoce', 'Estado'].map(col => <th key={col} scope="col">{col}</th>)}</tr></thead><tbody>{personas.map(p => <tr key={p.id}>
+    <td><Link to="/personas/$personaId" params={{ personaId: p.id }} className="table-link inline-flex items-center gap-3">{p.foto_url ? <img src={p.foto_url} alt="" className="avatar object-cover shrink-0" loading="lazy" /> : <span className="avatar shrink-0">{initials(p.nombre)}</span>}{p.nombre}</Link></td>
+    <td>{p.puesto || '—'}</td><td>{p.rol_compra ? labels[p.rol_compra] : '—'}</td><td>{p.influencia ? labels[p.influencia] : '—'}</td><td><span className={`posture ${p.postura ?? ''}`}>{p.postura ? labels[p.postura] : '—'}</span></td>
+    <td className="whitespace-normal"><div className="flex flex-col gap-1">{relaciones.filter(r => r.persona_id === p.id).length ? relaciones.filter(r => r.persona_id === p.id).map(r => <span key={r.id}>{r.nombre ?? (r.perfil_id ? user.get(r.perfil_id) : undefined) ?? '—'} <small className="text-muted-foreground">· fuerza {r.fuerza} de 5</small></span>) : <span className="text-muted-foreground">Nadie todavía</span>}</div></td>
+    <td>{labels[p.estado] ?? p.estado}</td>
+   </tr>)}{personas.length === 0 && <tr><td colSpan={7} className="text-center text-muted-foreground">Aún no hay personas. Agrega a quienes deciden, usan o influyen en esta cuenta.</td></tr>}</tbody></table></div>
   </>}
   {tab === 'Interacciones' && <InteraccionesTab cuentaId={c.id} personas={personas} />}
   {tab === 'Compromisos' && <CompromisosTab cuentaId={c.id} />}
