@@ -17,14 +17,16 @@ export const getIdentity = createServerFn({ method: 'GET' }).middleware([require
 export const listUsers = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const { data: isAdmin } = await context.supabase.rpc('tiene_rol', { _rol: 'administrador' });
  if (!isAdmin) throw new Error('Solo un administrador puede consultar Usuarios.');
- const [profiles, assigned, accounts, invitations] = await Promise.all([
+ const [profiles, assigned, accounts, invitations, visibilities, relations] = await Promise.all([
   context.supabase.from('profiles').select('*').eq('archivado', false).order('nombre'),
   context.supabase.from('usuario_roles').select('perfil_id,rol').eq('archivado', false),
   context.supabase.from('cuentas').select('id,nombre,titular_id').eq('archivado', false),
-  context.supabase.from('invitaciones').select('id,nombre,correo,roles,estado,creado_en').eq('archivado', false).eq('estado', 'pendiente')
+  context.supabase.from('invitaciones').select('id,nombre,correo,roles,estado,creado_en').eq('archivado', false).eq('estado', 'pendiente'),
+  context.supabase.from('usuario_relaciones_visibles').select('perfil_id,relacion_id'),
+  context.supabase.from('relaciones_cuenta').select('id,nombre,archivado').order('nombre')
  ]);
- if (profiles.error || assigned.error || accounts.error || invitations.error) throw new Error('No fue posible cargar los usuarios.');
- return { users: (profiles.data ?? []).map(p => ({ ...p, roles: (assigned.data ?? []).filter(r => r.perfil_id === p.id).map(r => r.rol as Role), accounts: (accounts.data ?? []).filter(c => c.titular_id === p.id), pending: (invitations.data ?? []).some(i => i.correo.toLowerCase() === p.correo.toLowerCase()) })), invitations: invitations.data ?? [] };
+ if (profiles.error || assigned.error || accounts.error || invitations.error || visibilities.error || relations.error) throw new Error('No fue posible cargar los usuarios.');
+ return { users: (profiles.data ?? []).map(p => ({ ...p, roles: (assigned.data ?? []).filter(r => r.perfil_id === p.id).map(r => r.rol as Role), relaciones: (visibilities.data ?? []).filter(r => r.perfil_id === p.id).map(r => r.relacion_id), accounts: (accounts.data ?? []).filter(c => c.titular_id === p.id), pending: (invitations.data ?? []).some(i => i.correo.toLowerCase() === p.correo.toLowerCase()) })), invitations: invitations.data ?? [], catalogoRelaciones: relations.data ?? [] };
 });
 export const inviteUser = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => inviteSchema.parse(input)).handler(async ({ data, context }) => {
  const { data: isAdmin } = await context.supabase.rpc('tiene_rol', { _rol: 'administrador' });
@@ -47,7 +49,7 @@ export const inviteUser = createServerFn({ method: 'POST' }).middleware([require
  return { success: true };
 });
 export const manageUser = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => manageSchema.parse(input)).handler(async ({ data, context }) => {
- const { error } = await context.supabase.rpc('gestionar_usuario', { _perfil_id: data.id, _roles: data.roles, _activo: data.activo, _reasignaciones: data.reasignaciones });
+ const { error } = await context.supabase.rpc('gestionar_usuario', { _perfil_id: data.id, _roles: data.roles, _activo: data.activo, _reasignaciones: data.reasignaciones, _relaciones: data.relaciones });
  if (error) throw new Error(error.message);
  return { success: true };
 });

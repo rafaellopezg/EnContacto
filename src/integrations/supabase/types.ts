@@ -2172,6 +2172,63 @@ export type Database = {
           },
         ]
       }
+      usuario_relaciones_visibles: {
+        Row: {
+          creado_en: string
+          creado_por: string | null
+          id: string
+          organizacion_id: string
+          perfil_id: string
+          relacion_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          organizacion_id: string
+          perfil_id: string
+          relacion_id: string
+        }
+        Update: {
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          organizacion_id?: string
+          perfil_id?: string
+          relacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usuario_relaciones_visibles_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usuario_relaciones_visibles_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usuario_relaciones_visibles_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usuario_relaciones_visibles_relacion_id_fkey"
+            columns: ["relacion_id"]
+            isOneToOne: false
+            referencedRelation: "relaciones_cuenta"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       usuario_roles: {
         Row: {
           actualizado_en: string
@@ -2463,15 +2520,26 @@ export type Database = {
         Returns: undefined
       }
       finalizar_limpieza_tenant: { Args: { _org: string }; Returns: undefined }
-      gestionar_usuario: {
-        Args: {
-          _activo: boolean
-          _perfil_id: string
-          _reasignaciones?: Json
-          _roles: string[]
-        }
-        Returns: undefined
-      }
+      gestionar_usuario:
+        | {
+            Args: {
+              _activo: boolean
+              _perfil_id: string
+              _reasignaciones?: Json
+              _roles: string[]
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              _activo: boolean
+              _perfil_id: string
+              _reasignaciones: Json
+              _relaciones: string[]
+              _roles: string[]
+            }
+            Returns: undefined
+          }
       guardar_catalogo_admin: {
         Args: {
           _aplica?: string
@@ -2595,6 +2663,22 @@ export type Database = {
         Returns: boolean
       }
       puede_operar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
+      puede_ver_adjunto: {
+        Args: { _id: string; _tipo: string }
+        Returns: boolean
+      }
+      puede_ver_archivo: { Args: { _ruta: string }; Returns: boolean }
+      puede_ver_cuenta: { Args: { _cuenta: string }; Returns: boolean }
+      puede_ver_interaccion: {
+        Args: { _interaccion: string }
+        Returns: boolean
+      }
+      puede_ver_nota: { Args: { _nota: string }; Returns: boolean }
+      puede_ver_persona: { Args: { _persona: string }; Returns: boolean }
+      puede_ver_relacion: {
+        Args: { _org: string; _relacion: string }
+        Returns: boolean
+      }
       recalcular_salud: { Args: { _cuenta: string }; Returns: undefined }
       recalcular_salud_todas: {
         Args: Record<PropertyKey, never>
@@ -2624,6 +2708,7 @@ export type Database = {
         Returns: undefined
       }
       validar_nota: { Args: { _nota: string }; Returns: undefined }
+      visibilidad_restringida: { Args: { _org: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

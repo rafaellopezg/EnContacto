@@ -281,6 +281,13 @@
       "when": 1797983045049,
       "tag": "0039_evidencia_tambien_al_registrar_cumplido",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797983687981,
+      "tag": "0040_visibilidad_cuentas_por_relacion",
+      "breakpoints": true
     }
   ]
 }

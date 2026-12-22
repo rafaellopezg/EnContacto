@@ -56,7 +56,7 @@ export const listCuentas = createServerFn({ method: 'GET' }).middleware([require
  const refresh = await sb.rpc('actualizar_salud_inicial');
  if (refresh.error) throw new Error('No fue posible actualizar la salud de las cuentas.');
  const [cu, co] = await Promise.all([
-  sb.from('cuentas').select('id,nombre,rfc,id_erp,industria_id,giro,grupo_id,zona_id,estado,potencial_rango,estado_salud,motivo_salud,titular_id,respaldo_id,fecha_ultimo_contacto').eq('archivado', false).order('nombre'),
+  sb.from('cuentas').select('id,nombre,rfc,id_erp,industria_id,giro,grupo_id,zona_id,estado,potencial_rango,estado_salud,motivo_salud,titular_id,respaldo_id,fecha_ultimo_contacto,relacion_id').eq('archivado', false).order('nombre'),
   sb.from('coberturas').select('ausente_id,cubre_id,fecha_inicio,fecha_fin,archivado').eq('archivado', false),
  ]);
  if (cu.error || co.error) throw new Error('No fue posible cargar las cuentas.');
