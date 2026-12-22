@@ -253,6 +253,13 @@
       "when": 1797966217219,
       "tag": "0035_importar_cuentas_catalogos_administrador",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797970619106,
+      "tag": "0036_limpieza_integral_tenant",
+      "breakpoints": true
     }
   ]
 }

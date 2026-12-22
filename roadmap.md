@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Limpiar completamente un tenant desde P-80 con confirmación exacta LIMPIAR; conserva tenant, consumo de IA y superadministradores globales, elimina datos, usuarios y archivos y deja una invitación pendiente para reutilizarlo. Verificado con tenant temporal, archivo real y consumo histórico; 156 pruebas pasan y registros temporales archivados.
 - [x] Importación de cuentas: crea grupos e industrias faltantes al confirmar y asigna el administrador principal cuando el titular está vacío; CSV, Excel, reutilización y reversión de filas fallidas verificados; 155 pruebas pasan, revisión sin hallazgos críticos o altos y registros temporales archivados.
 - [x] Mostrar el grupo de cada cuenta en P-20 y abrir esa lista desde el nombre del grupo en P-15 con el filtro seleccionado; navegación, resultados y limpieza verificados en la aplicación, 144 pruebas pasan.
 - [x] Invitaciones y cambios de correo admiten cualquier dominio; autorización administrativa y organización conservadas, 144 pruebas pasan y formularios verificados sin enviar correos reales.

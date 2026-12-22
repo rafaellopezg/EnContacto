@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Building2, ExternalLink, Mail, Pencil, Plus, Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Building2, ExternalLink, Mail, Pencil, Plus, Search, ShieldCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,8 +11,8 @@ import { identityQuery } from '@/lib/contacto.queries';
 import { formatDate } from '@/lib/contacto';
 import { hoyMx } from '@/lib/cuentas';
 import { tenantsQuery } from '@/lib/tenants.queries';
-import { actualizarTenant, crearTenant, reenviarInvitacionTenant } from '@/lib/tenants.functions';
-import { actualizarTenantSchema, crearTenantSchema, estadoTenant, urlAccesoTenant } from '@/lib/tenants';
+import { actualizarTenant, crearTenant, limpiarTenant, reenviarInvitacionTenant } from '@/lib/tenants.functions';
+import { actualizarTenantSchema, crearTenantSchema, estadoTenant, limpiarTenantSchema, urlAccesoTenant } from '@/lib/tenants';
 import { estadoCuota } from '@/lib/ia';
 
 type TenantRow = {
@@ -36,6 +36,7 @@ export function TenantsPage() {
  const crear = useServerFn(crearTenant);
  const actualizar = useServerFn(actualizarTenant);
  const reenviar = useServerFn(reenviarInvitacionTenant);
+ const ejecutarLimpieza = useServerFn(limpiarTenant);
  const [search, setSearch] = useState('');
  const [filter, setFilter] = useState('todos');
  const [createOpen, setCreateOpen] = useState(false);
@@ -50,6 +51,17 @@ export function TenantsPage() {
  const [error, setError] = useState('');
  const [busy, setBusy] = useState(false);
  const [resendingId, setResendingId] = useState('');
+ const [cleanupOpen, setCleanupOpen] = useState(false);
+ const [confirmacion, setConfirmacion] = useState('');
+ const limpieza = useMutation({
+  mutationFn: (input: { id: string; confirmacion: string }) => ejecutarLimpieza({ data: input }),
+  onSuccess: async () => {
+   await queryClient.invalidateQueries();
+   setCleanupOpen(false); setEditing(null); setConfirmacion('');
+   toast.success('Tenant limpiado. Se conservaron su consumo de IA y los superadministradores globales.');
+  },
+  onError: async () => { await queryClient.invalidateQueries(); },
+ });
  const hoy = hoyMx();
  const rows = data as TenantRow[];
  const filtered = rows.filter(tenant => {
@@ -94,6 +106,15 @@ export function TenantsPage() {
   catch (cause) { await refresh(); toast.error(cause instanceof Error ? cause.message : 'No se pudo reenviar.'); }
   finally { setResendingId(''); }
  }
+ function abrirLimpieza() {
+  setConfirmacion(''); limpieza.reset(); setCleanupOpen(true);
+ }
+ function submitLimpieza(event: FormEvent) {
+  event.preventDefault(); if (!editing) return;
+  const parsed = limpiarTenantSchema.safeParse({ id: editing.id, confirmacion });
+  if (!parsed.success) return;
+  limpieza.mutate(parsed.data);
+ }
 
  return <>
   <div className="page-heading"><div><div className="section-eyebrow">Plataforma</div><h1>Tenants</h1><p>Crea un espacio aislado para cada cliente y controla el tiempo de su prueba.</p></div><div className="flex gap-2 flex-wrap"><Button variant="outline" asChild><Link to="/control-ia"><ShieldCheck/>Control de IA</Link></Button><Button onClick={openCreate}><Plus />Nuevo tenant</Button></div></div>
@@ -114,6 +135,8 @@ export function TenantsPage() {
 
   <Dialog open={createOpen} onOpenChange={setCreateOpen}><DialogContent className="max-h-[90svh] overflow-y-auto"><DialogHeader><DialogTitle>Nuevo tenant</DialogTitle><DialogDescription>Crearemos un espacio independiente y enviaremos una invitación a su primer administrador.</DialogDescription></DialogHeader><form className="dialog-form" onSubmit={submitCreate}><div className="form-grid-2"><div><label htmlFor="tenant-name">Nombre de la organización</label><input id="tenant-name" value={nombre} onChange={event => setNombre(event.target.value)} placeholder="Empresa del cliente" required maxLength={120} /></div><div><label htmlFor="tenant-sector">Sector</label><input id="tenant-sector" value={sector} onChange={event => setSector(event.target.value)} placeholder="Ej. Servicios industriales" maxLength={120} /></div></div><div><label htmlFor="tenant-end">Fin de la prueba</label><input id="tenant-end" type="date" value={fechaFin} min={hoy} onChange={event => setFechaFin(event.target.value)} required /><p className="field-help">El acceso estará disponible hasta esta fecha, inclusive; se cerrará al día siguiente.</p></div><div><label htmlFor="tenant-subdomain">Subdominio de acceso (opcional)</label><div className="flex items-center gap-2"><input id="tenant-subdomain" value={subdominio} onChange={event => setSubdominio(event.target.value)} placeholder="anaryon" autoCapitalize="none" autoComplete="off" maxLength={63} className="min-w-0 flex-1" /><span className="shrink-0 text-sm text-muted-foreground">.en-contacto.com</span></div><p className="field-help">Escribe solo la primera parte, por ejemplo anaryon. Después conecta la dirección en Más → Dominios.</p></div><div className="border-t pt-5"><div><label htmlFor="tenant-owner-name">Nombre del responsable</label><input id="tenant-owner-name" value={responsableNombre} onChange={event => setResponsableNombre(event.target.value)} placeholder="Nombre y apellidos" required maxLength={120} /></div><div className="mt-4"><label htmlFor="tenant-owner-email">Correo del responsable</label><input id="tenant-owner-email" type="email" value={responsableCorreo} onChange={event => setResponsableCorreo(event.target.value)} placeholder="nombre@empresa.com" required maxLength={254} /><p className="field-help">Recibirá una invitación para definir su contraseña; tendrá el rol de administrador.</p></div></div>{error && <p role="alert" className="form-error">{error}</p>}<div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>Cancelar</Button><Button disabled={busy}><Mail />{busy ? 'Creando…' : 'Crear e invitar'}</Button></div></form></DialogContent></Dialog>
 
-  <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open) setEditing(null); }}><DialogContent className="max-h-[90svh] overflow-y-auto"><DialogHeader><DialogTitle>Editar tenant</DialogTitle><DialogDescription>{editing?.nombre} · los cambios no afectan a las demás organizaciones.</DialogDescription></DialogHeader><form className="dialog-form" onSubmit={submitEdit}><div><label htmlFor="edit-tenant-name">Nombre de la organización</label><input id="edit-tenant-name" value={nombre} onChange={event => setNombre(event.target.value)} required maxLength={120} /></div><div><label htmlFor="edit-tenant-sector">Sector</label><input id="edit-tenant-sector" value={sector} onChange={event => setSector(event.target.value)} maxLength={120} /></div><div><label htmlFor="edit-tenant-subdomain">Subdominio de acceso</label><div className="flex items-center gap-2"><input id="edit-tenant-subdomain" value={subdominio} onChange={event => setSubdominio(event.target.value)} placeholder="anaryon" autoCapitalize="none" autoComplete="off" maxLength={63} className="min-w-0 flex-1" /><span className="shrink-0 text-sm text-muted-foreground">.en-contacto.com</span></div><p className="field-help">Déjalo vacío para quitarlo. Al cambiarlo, conecta la nueva dirección en Más → Dominios.</p></div><div><label htmlFor="edit-tenant-end">Fin de la prueba</label><input id="edit-tenant-end" type="date" value={fechaFin} min={activo ? hoy : undefined} onChange={event => setFechaFin(event.target.value)} /><p className="field-help">Déjala vacía para que no tenga vencimiento.</p></div><div className="border-t pt-5"><div><label htmlFor="edit-owner-name">Nombre del administrador</label><input id="edit-owner-name" value={responsableNombre} onChange={event => setResponsableNombre(event.target.value)} required maxLength={120} /></div><div className="mt-4"><label htmlFor="edit-owner-email">Correo del administrador</label><input id="edit-owner-email" type="email" value={responsableCorreo} onChange={event => setResponsableCorreo(event.target.value)} required maxLength={254} /><p className="field-help">Este será su correo de acceso. Se conservan su contraseña, permisos y datos. Si su invitación sigue pendiente, reenvíala después de guardar.</p></div></div><div className="flex items-center justify-between border-t pt-5"><div><label htmlFor="tenant-active" className="mb-1">Acceso activo</label><p className="field-help">Al suspenderlo, sus usuarios no podrán entrar y los datos se conservarán.</p></div><Switch id="tenant-active" checked={activo} onCheckedChange={setActivo} disabled={editing?.id === identity.profile.organizacion_id} /></div>{error && <p role="alert" className="form-error">{error}</p>}<div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancelar</Button><Button disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</Button></div></form></DialogContent></Dialog>
+  <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open) setEditing(null); }}><DialogContent className="max-h-[90svh] overflow-y-auto"><DialogHeader><DialogTitle>Editar tenant</DialogTitle><DialogDescription>{editing?.nombre} · los cambios no afectan a las demás organizaciones.</DialogDescription></DialogHeader><form className="dialog-form" onSubmit={submitEdit}><div><label htmlFor="edit-tenant-name">Nombre de la organización</label><input id="edit-tenant-name" value={nombre} onChange={event => setNombre(event.target.value)} required maxLength={120} /></div><div><label htmlFor="edit-tenant-sector">Sector</label><input id="edit-tenant-sector" value={sector} onChange={event => setSector(event.target.value)} maxLength={120} /></div><div><label htmlFor="edit-tenant-subdomain">Subdominio de acceso</label><div className="flex items-center gap-2"><input id="edit-tenant-subdomain" value={subdominio} onChange={event => setSubdominio(event.target.value)} placeholder="anaryon" autoCapitalize="none" autoComplete="off" maxLength={63} className="min-w-0 flex-1" /><span className="shrink-0 text-sm text-muted-foreground">.en-contacto.com</span></div><p className="field-help">Déjalo vacío para quitarlo. Al cambiarlo, conecta la nueva dirección en Más → Dominios.</p></div><div><label htmlFor="edit-tenant-end">Fin de la prueba</label><input id="edit-tenant-end" type="date" value={fechaFin} min={activo ? hoy : undefined} onChange={event => setFechaFin(event.target.value)} /><p className="field-help">Déjala vacía para que no tenga vencimiento.</p></div><div className="border-t pt-5"><div><label htmlFor="edit-owner-name">Nombre del administrador</label><input id="edit-owner-name" value={responsableNombre} onChange={event => setResponsableNombre(event.target.value)} required maxLength={120} /></div><div className="mt-4"><label htmlFor="edit-owner-email">Correo del administrador</label><input id="edit-owner-email" type="email" value={responsableCorreo} onChange={event => setResponsableCorreo(event.target.value)} required maxLength={254} /><p className="field-help">Este será su correo de acceso. Se conservan su contraseña, permisos y datos. Si su invitación sigue pendiente, reenvíala después de guardar.</p></div></div><div className="flex items-center justify-between border-t pt-5"><div><label htmlFor="tenant-active" className="mb-1">Acceso activo</label><p className="field-help">Al suspenderlo, sus usuarios no podrán entrar y los datos se conservarán.</p></div><Switch id="tenant-active" checked={activo} onCheckedChange={setActivo} disabled={editing?.id === identity.profile.organizacion_id} /></div><div className="border-t pt-5"><h2 className="font-semibold text-destructive">Zona de peligro</h2><p className="field-help mt-1">Elimina definitivamente los datos, usuarios y archivos de este tenant. Conserva la empresa, su configuración y consumo de IA y a los superadministradores globales.</p><Button type="button" variant="destructive" className="mt-3" onClick={abrirLimpieza}><Trash2 />Limpiar bases de datos</Button></div>{error && <p role="alert" className="form-error">{error}</p>}<div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancelar</Button><Button disabled={busy}>{busy ? 'Guardando…' : 'Guardar cambios'}</Button></div></form></DialogContent></Dialog>
+
+  <Dialog open={cleanupOpen} onOpenChange={open => { if (!limpieza.isPending) { setCleanupOpen(open); if (!open) limpieza.reset(); } }}><DialogContent><DialogHeader><DialogTitle>Limpiar {editing?.nombre}</DialogTitle><DialogDescription>Esta acción es permanente y no se puede deshacer. Revisa cuidadosamente la empresa seleccionada.</DialogDescription></DialogHeader><div className="read-only-note"><Trash2 size={16} />Se eliminarán cuentas, personas, notas, interacciones, compromisos, catálogos, archivos y usuarios. Se conservarán el tenant, su configuración y consumo de IA y los superadministradores globales. Si el responsable no es global, quedará una invitación nueva y pendiente, sin enviarla automáticamente.</div><form className="dialog-form" onSubmit={submitLimpieza}><div><label htmlFor="cleanup-confirmation">Escribe LIMPIAR en mayúsculas para continuar</label><input id="cleanup-confirmation" value={confirmacion} onChange={event => setConfirmacion(event.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="LIMPIAR" disabled={limpieza.isPending} /><p className="field-help">Debe coincidir exactamente; cualquier otro texto mantiene bloqueada la acción.</p></div>{limpieza.error && <p role="alert" className="form-error">{limpieza.error instanceof Error ? limpieza.error.message : 'No se pudo completar la limpieza.'}</p>}<div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={limpieza.isPending} onClick={() => setCleanupOpen(false)}>Cancelar</Button><Button type="submit" variant="destructive" disabled={limpieza.isPending || confirmacion !== 'LIMPIAR'}><Trash2 />{limpieza.isPending ? 'Limpiando…' : 'Eliminar definitivamente'}</Button></div></form></DialogContent></Dialog>
  </>;
 }

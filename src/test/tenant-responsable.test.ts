@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { actualizarTenantSchema, subdominioTenantSchema, urlAccesoTenant } from '@/lib/tenants';
+import { actualizarTenantSchema, limpiarTenantSchema, subdominioTenantSchema, urlAccesoTenant } from '@/lib/tenants';
 import { guardarResponsable, conEdicionExclusiva } from '@/lib/tenants.server';
 
 const datos = { id: '10000000-0000-4000-8000-000000000001', nombre: 'Cliente piloto', sector: '', subdominio: 'cliente-piloto', fechaFinPrueba: null, estado: 'activa', responsableNombre: 'Ana Pérez', responsableCorreo: 'ANA@example.com', responsableCorreoAnterior: 'anterior@example.com' };
@@ -19,6 +19,16 @@ describe('Subdominio de acceso del tenant', () => {
  });
  it.each(['www', '-anaryon', 'anaryon-', 'anaryon_cliente', 'anaryon.en-contacto.com', 'a'.repeat(64)])('rechaza un subdominio inválido o reservado: %s', value => {
   expect(subdominioTenantSchema.safeParse(value).success).toBe(false);
+ });
+});
+
+describe('Confirmación de limpieza del tenant', () => {
+ it('solo acepta LIMPIAR escrito exactamente en mayúsculas', () => {
+  const base = { id: datos.id, confirmacion: 'LIMPIAR' };
+  expect(limpiarTenantSchema.safeParse(base).success).toBe(true);
+  for (const confirmacion of ['limpiar', 'Limpiar', ' LIMPIAR', 'LIMPIAR ', 'BORRAR', '']) {
+   expect(limpiarTenantSchema.safeParse({ ...base, confirmacion }).success).toBe(false);
+  }
  });
 });
 

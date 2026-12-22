@@ -1,11 +1,13 @@
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { actualizarTenantSchema, crearTenantSchema, invitacionTenantSchema } from './tenants';
+import type { Database } from '@/integrations/supabase/types';
+import { actualizarTenantSchema, crearTenantSchema, invitacionTenantSchema, limpiarTenantSchema, limpiezaTenantResultadoSchema } from './tenants';
 import { controlIaSchema } from './ia';
 import { validarOrigenInvitacion } from './invitacion-origen';
 
-async function validarSuperadmin(context: { supabase: any }) {
+async function validarSuperadmin(context: { supabase: SupabaseClient<Database> }) {
  const { data, error } = await context.supabase.rpc('es_superadmin');
  if (error || !data) throw new Error('Solo el superadministrador puede gestionar tenants.');
 }
@@ -82,6 +84,27 @@ export const actualizarTenant = createServerFn({ method: 'POST' }).middleware([r
   },
  });
  return { success: true };
+ });
+});
+
+export const limpiarTenant = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => limpiarTenantSchema.parse(input)).handler(async ({ data, context }) => {
+ await validarSuperadmin(context);
+ const { conEdicionExclusiva, completarLimpiezaTenant } = await import('./tenants.server');
+ const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ const operacion = crypto.randomUUID();
+ return conEdicionExclusiva(async () => {
+  const { error } = await supabaseAdmin.rpc('bloquear_edicion_tenant', { _org: data.id, _operacion: operacion });
+  if (error) throw new Error('Ya hay una edición o limpieza de este tenant en curso. Inténtalo cuando termine.');
+ }, async () => {
+  const { error } = await supabaseAdmin.rpc('liberar_edicion_tenant', { _org: data.id, _operacion: operacion });
+  if (error) throw new Error('La limpieza se procesó, pero la edición sigue bloqueada. Vuelve a abrir el tenant.');
+ }, async () => {
+  const { data: resultado, error } = await context.supabase.rpc('limpiar_tenant', { _org: data.id, _confirmacion: data.confirmacion });
+  if (error) throw new Error(error.message);
+  const parsed = limpiezaTenantResultadoSchema.safeParse(resultado);
+  if (!parsed.success) throw new Error('La limpieza se registró, pero no se pudo comprobar su resultado. Vuelve a intentarlo.');
+  await completarLimpiezaTenant(supabaseAdmin, data.id, parsed.data.perfiles);
+  return { success: true };
  });
 });
 

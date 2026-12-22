@@ -731,6 +731,36 @@ export type Database = {
           },
         ]
       }
+      ia_consumo_conservado: {
+        Row: {
+          actualizado_en: string
+          mes: string
+          organizacion_id: string
+          solicitudes: number
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          mes: string
+          organizacion_id: string
+          solicitudes: number
+        }
+        Update: {
+          actualizado_en?: string
+          mes?: string
+          organizacion_id?: string
+          solicitudes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ia_consumo_conservado_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ia_solicitudes: {
         Row: {
           costo_creditos: number | null
@@ -1822,6 +1852,33 @@ export type Database = {
           },
         ]
       }
+      tenant_limpiezas: {
+        Row: {
+          creado_en: string
+          organizacion_id: string
+          perfiles: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          creado_en?: string
+          organizacion_id: string
+          perfiles?: string[]
+        }
+        Update: {
+          creado_en?: string
+          organizacion_id?: string
+          perfiles?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_limpiezas_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: true
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transacciones: {
         Row: {
           actualizado_en: string
@@ -2274,6 +2331,7 @@ export type Database = {
         Args: { _evaluacion: string; _id: string }
         Returns: undefined
       }
+      finalizar_limpieza_tenant: { Args: { _org: string }; Returns: undefined }
       gestionar_usuario: {
         Args: {
           _activo: boolean
@@ -2340,6 +2398,10 @@ export type Database = {
       liberar_edicion_tenant: {
         Args: { _operacion: string; _org: string }
         Returns: undefined
+      }
+      limpiar_tenant: {
+        Args: { _confirmacion: string; _org: string }
+        Returns: Json
       }
       listar_catalogos_admin: {
         Args: Record<PropertyKey, never>

@@ -43,6 +43,12 @@ export const actualizarTenantSchema = tenantBaseSchema.extend({
 
 export const invitacionTenantSchema = z.object({ id: z.guid(), origen: z.url() });
 
+export const limpiarTenantSchema = z.object({
+ id: z.guid(),
+ confirmacion: z.string().refine(value => value === 'LIMPIAR', 'Escribe LIMPIAR en mayúsculas para confirmar'),
+});
+export const limpiezaTenantResultadoSchema = z.object({ perfiles: z.array(z.guid()) });
+
 export type EstadoTenant = 'activa' | 'inactiva' | 'vencida';
 export function estadoTenant(estado: string, fechaFinPrueba: string | null, hoy: string): EstadoTenant {
  if (estado !== 'activa') return 'inactiva';
