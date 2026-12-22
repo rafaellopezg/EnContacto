@@ -8,14 +8,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { conocimientoQuery } from '@/lib/conocimiento.queries';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
-import { EditarInteraccion, EditarCompromiso, RegistrarCompromiso, type InterEdit, type CompEdit } from './editar-registro';
-import { cumplirCompromiso, saveTransaccion, savePregunta, responderPregunta } from '@/lib/conocimiento.functions';
+import { EditarInteraccion, EditarCompromiso, RegistrarCompromiso, CumplirCompromiso, type InterEdit, type CompEdit } from './editar-registro';
+import { saveTransaccion, savePregunta, responderPregunta } from '@/lib/conocimiento.functions';
 import { compromisoLabel, filtrarCompromisosPersona, filtrarInteraccionesPersona, filtrarPreguntasBitacora, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
 import { formatDate } from '@/lib/contacto';
 import { hoyMx } from '@/lib/cuentas';
 import { InteraccionDialog, type InteraccionInicial } from './interaccion-dialog';
 import { NotaCard, NotaRapidaDialog } from './notas';
 import { AdjuntosPanel } from './adjuntos-panel';
+import { AudioPrivado } from './audio-privado';
 import { ordenar, type Orden } from '@/lib/pantallas';
 import { Th } from './orden';
 
@@ -33,26 +34,26 @@ export function InteraccionesTab({ cuentaId, personas, personaId }: { cuentaId: 
  return <>
   <div className="tab-actions"><p className="coverage-note">{interacciones.length} {interacciones.length === 1 ? 'interacción registrada' : 'interacciones registradas'}{personaId ? ' con esta persona.' : '.'}</p>{data.permisos.operar && <Button onClick={() => setInter({ cuentaId, ...(personaId ? { personaId } : {}) })}><MessageSquarePlus />Registrar interacción</Button>}</div>
   {interacciones.length === 0 ? <div className="empty-state"><h2>Sin interacciones</h2><p>{personaId ? 'Registra la primera conversación con esta persona: toma menos de 3 minutos.' : 'Registra la primera conversación con esta cuenta: toma menos de 3 minutos.'}</p></div> :
-  <ol className="timeline">{interacciones.map(i => <li key={i.id}><div className="timeline-date">{f(i.fecha)}<small>{interaccionLabel[i.tipo]}</small></div><div className="min-w-0"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><span className="folio">I-{i.folio}</span> <strong>{(personaId ? [personaId] : i.personas).map(p => nombre.get(p) ?? '—').join(', ')}</strong></div>{(data.permisos.plantilla || i.creado_por === data.yo) && <Button size="sm" variant="ghost" className="shrink-0" aria-label={`Editar interacción I-${i.folio}`} onClick={() => setEd({ id: i.id, folio: i.folio, fecha: i.fecha, tipo: i.tipo, que_paso: i.que_paso })}><Pencil />Editar</Button>}</div>{i.que_paso && <p className="whitespace-pre-line">{i.que_paso}</p>}{i.voz && <audio controls src={i.voz} className="h-8 mt-2" />}{i.nota_origen_id && <small className="block text-muted-foreground mt-1">A partir de la nota: {titulo.get(i.nota_origen_id) ?? 'nota'}</small>}{data.compromisos.filter(c => c.interaccion_id === i.id).map(c => <small key={c.id} className="block mt-1"><span className="folio">C-{c.folio}</span> Compromiso: {c.descripcion} · {f(c.fecha_limite)}</small>)}</div></li>)}</ol>}
+  <ol className="timeline">{interacciones.map(i => <li key={i.id}><div className="timeline-date">{f(i.fecha)}<small>{interaccionLabel[i.tipo]}</small></div><div className="min-w-0"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><span className="folio">I-{i.folio}</span> <strong>{(personaId ? [personaId] : i.personas).map(p => nombre.get(p) ?? '—').join(', ')}</strong></div>{(data.permisos.plantilla || i.creado_por === data.yo) && <Button size="sm" variant="ghost" className="shrink-0" aria-label={`Editar interacción I-${i.folio}`} onClick={() => setEd({ id: i.id, folio: i.folio, fecha: i.fecha, tipo: i.tipo, que_paso: i.que_paso })}><Pencil />Editar</Button>}</div>{i.que_paso && <p className="whitespace-pre-line">{i.que_paso}</p>}{i.nota_voz_url && <AudioPrivado ruta={i.nota_voz_url} />}{i.nota_origen_id && <small className="block text-muted-foreground mt-1">A partir de la nota: {titulo.get(i.nota_origen_id) ?? 'nota'}</small>}{data.compromisos.filter(c => c.interaccion_id === i.id).map(c => <small key={c.id} className="block mt-1"><span className="folio">C-{c.folio}</span> Compromiso: {c.descripcion} · {f(c.fecha_limite)}</small>)}</div></li>)}</ol>}
   <InteraccionDialog inicial={inter} onClose={() => setInter(null)} />
   <EditarInteraccion i={ed} onClose={() => setEd(null)} />
  </>;
 }
 
 export function CompromisosTab({ cuentaId, personaId }: { cuentaId: string; personaId?: string }) {
- const { data } = useCon(cuentaId); const { data: cat } = useSuspenseQuery(catalogosQuery); const client = useQueryClient(); const cumplir = useServerFn(cumplirCompromiso); const [ed, setEd] = useState<CompEdit | null>(null);
+ const { data } = useCon(cuentaId); const { data: cat } = useSuspenseQuery(catalogosQuery); const [ed, setEd] = useState<CompEdit | null>(null);
+ const [cumpliendo, setCumpliendo] = useState<Pick<CompEdit, 'id' | 'folio'> | null>(null);
  const [nuevo, setNuevo] = useState(false); const [orden, setOrden] = useState<Orden>(null);
  if (!data) return <Cargando />;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre]));
  const compromisos = filtrarCompromisosPersona(data.compromisos, personaId);
- async function go(id: string) { try { await cumplir({ data: { id } }); await Promise.all(['conocimiento', 'razones', 'compromisos'].map(k => client.invalidateQueries({ queryKey: [k] }))); toast.success('Compromiso cumplido.'); } catch (e) { toast.error(e instanceof Error ? e.message : 'No se pudo.'); } }
  const rows = ordenar(compromisos, orden, (c, col) => col === 'folio' ? c.folio : col === 'responsable' ? user.get(c.responsable_id) : col === 'estado' ? compromisoLabel[c.estado] : (c as Record<string, unknown>)[col] as string);
  const p = { orden, setOrden };
  return <>
   <div className="tab-actions"><p className="coverage-note">{personaId ? 'Acuerdos relacionados con esta persona, con responsable y fecha límite.' : 'Acuerdos con el cliente, con responsable y fecha límite.'}</p>{(data.permisos.operar || data.permisos.plantilla) && <Button onClick={() => setNuevo(true)}><Plus />Registrar compromiso</Button>}</div>
   {compromisos.length === 0 ? <div className="empty-state"><h2>Sin compromisos</h2><p>Registra uno aquí o al capturar una interacción.</p></div> :
-  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="folio" label="ID" {...p} /><Th col="descripcion" label="Compromiso" {...p} /><Th col="responsable" label="Responsable" {...p} /><Th col="fecha_limite" label="Fecha límite" {...p} /><Th col="estado" label="Estado" {...p} /><th></th></tr></thead><tbody>{rows.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}</td><td>{user.get(c.responsable_id) ?? '—'}</td><td>{f(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => go(c.id)}><Check />Marcar cumplido</Button>}{(data.permisos.plantilla || c.creado_por === data.yo) && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}</tbody></table></div>}
-  <EditarCompromiso c={ed} onClose={() => setEd(null)} /><RegistrarCompromiso open={nuevo} cuentaId={cuentaId} {...(personaId ? { personaId } : {})} onClose={() => setNuevo(false)} />
+  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="folio" label="ID" {...p} /><Th col="descripcion" label="Compromiso" {...p} /><Th col="responsable" label="Responsable" {...p} /><Th col="fecha_limite" label="Fecha límite" {...p} /><Th col="estado" label="Estado" {...p} /><th></th></tr></thead><tbody>{rows.map(c => <tr key={c.id}><td className="folio">C-{c.folio}</td><td className="whitespace-normal">{c.descripcion}{c.evidencia_cumplimiento && <small className="block text-muted-foreground mt-1">Evidencia: {c.evidencia_cumplimiento}</small>}</td><td>{user.get(c.responsable_id) ?? '—'}</td><td>{f(c.fecha_limite)}</td><td><span className={`commit-state ${c.estado}`}>{compromisoLabel[c.estado]}</span></td><td className="text-right">{c.estado !== 'cumplido' && c.puedeCumplir && <Button size="sm" variant="outline" onClick={() => setCumpliendo({ id: c.id, folio: c.folio })}><Check />Marcar cumplido</Button>}{(data.permisos.plantilla || c.creado_por === data.yo) && <Button size="sm" variant="ghost" aria-label={`Editar compromiso C-${c.folio}`} onClick={() => setEd({ id: c.id, folio: c.folio, descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite })}><Pencil />Editar</Button>}</td></tr>)}</tbody></table></div>}
+  <EditarCompromiso c={ed} onClose={() => setEd(null)} /><CumplirCompromiso c={cumpliendo} onClose={() => setCumpliendo(null)} /><RegistrarCompromiso open={nuevo} cuentaId={cuentaId} {...(personaId ? { personaId } : {})} onClose={() => setNuevo(false)} />
  </>;
 }
 

@@ -13,6 +13,10 @@ export const estadosTransaccion = ['cotizada', 'ganada', 'entregada', 'perdida']
 export type EstadoTransaccion = typeof estadosTransaccion[number];
 export const transaccionLabel: Record<string, string> = { cotizada: 'Cotizada', ganada: 'Ganada', entregada: 'Entregada', perdida: 'Perdida', cotizacion: 'Cotización', venta: 'Venta' };
 export const compromisoLabel: Record<string, string> = { pendiente: 'Pendiente', cumplido: 'Cumplido', vencido: 'Vencido' };
+export const cumplirCompromisoSchema = z.object({
+ id: z.guid(),
+ evidencia: z.string().trim().min(5, 'Describe la evidencia de cumplimiento').max(2000, 'La evidencia no puede superar 2000 caracteres'),
+});
 export const DIAS_DESACTUALIZADA = 90;
 
 const dia = (s: string) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));

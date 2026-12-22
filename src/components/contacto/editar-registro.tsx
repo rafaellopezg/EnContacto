@@ -4,8 +4,8 @@ import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { editarInteraccion, editarCompromiso, crearCompromiso } from '@/lib/conocimiento.functions';
-import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, interaccionLabel, tiposInteraccion } from '@/lib/conocimiento';
+import { editarInteraccion, editarCompromiso, crearCompromiso, cumplirCompromiso } from '@/lib/conocimiento.functions';
+import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, cumplirCompromisoSchema, interaccionLabel, tiposInteraccion } from '@/lib/conocimiento';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { hoyMx } from '@/lib/cuentas';
 
@@ -55,6 +55,29 @@ function FormComp({ c, onClose }: { c: CompEdit; onClose: () => void }) {
    <label><span className="mini-label">Fecha límite *</span><input type="date" value={fecha} onChange={e => setFecha(e.target.value)} /></label>
    {g.error && <p className="form-error">{g.error}</p>}
    <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" disabled={g.busy}>{g.busy ? 'Guardando…' : 'Guardar cambios'}</Button></div>
+  </form>
+ </>;
+}
+
+export function CumplirCompromiso({ c, onClose }: { c: Pick<CompEdit, 'id' | 'folio'> | null; onClose: () => void }) {
+ return <Dialog open={Boolean(c)} onOpenChange={o => { if (!o) onClose(); }}><DialogContent>{c && <FormCumplir key={c.id} c={c} onClose={onClose} />}</DialogContent></Dialog>;
+}
+function FormCumplir({ c, onClose }: { c: Pick<CompEdit, 'id' | 'folio'>; onClose: () => void }) {
+ const [evidencia, setEvidencia] = useState('');
+ const g = useGuardar(useServerFn(cumplirCompromiso), 'Compromiso cumplido con evidencia.', onClose);
+ function submit(e: FormEvent) {
+  e.preventDefault();
+  const p = cumplirCompromisoSchema.safeParse({ id: c.id, evidencia });
+  if (!p.success) { g.setError(p.error.issues[0]?.message ?? 'Describe la evidencia.'); return; }
+  void g.run(p.data);
+ }
+ return <>
+  <DialogHeader><DialogTitle>Cumplir compromiso <span className="folio">C-{c.folio}</span></DialogTitle><DialogDescription>Registra qué ocurrió para darlo por cumplido. La evidencia quedará guardada y no podrá modificarse.</DialogDescription></DialogHeader>
+  <form className="dialog-form" onSubmit={submit} noValidate>
+   <label htmlFor="evidencia-cumplimiento"><span className="mini-label">Evidencia del cumplimiento *</span><textarea id="evidencia-cumplimiento" rows={5} maxLength={2000} value={evidencia} onChange={e => setEvidencia(e.target.value)} placeholder="Ej. Propuesta enviada y aceptada por correo el 22/12/2026." /></label>
+   <p className="field-help">Describe el entregable, acuerdo o comprobante, entre 5 y 2000 caracteres.</p>
+   {g.error && <p role="alert" className="form-error">{g.error}</p>}
+   <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button><Button type="submit" disabled={g.busy || evidencia.trim().length < 5}>{g.busy ? 'Guardando…' : 'Confirmar cumplimiento'}</Button></div>
   </form>
  </>;
 }

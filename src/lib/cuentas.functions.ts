@@ -131,7 +131,7 @@ export const getPersona = createServerFn({ method: 'GET' }).middleware([requireS
  ]);
  const puede = cuentaId ? (await sb.rpc('puede_editar_cuenta', { _cuenta_id: cuentaId })).data : false;
  const gestor = ['administrador', 'director', 'analista'].some(r => roles.has(r));
- return { persona, cuentas: cuentas.data ?? [], companeros: (companeros.data ?? []).filter(p => p.id !== data.id), relaciones: rel.data ?? [], permisos: { editar: gestor || (Boolean(puede) && (!persona || persona['creado_por'] === context.userId)), relacionar: gestor || Boolean(puede) }, yo: context.userId };
+ return { persona, cuentas: cuentas.data ?? [], companeros: (companeros.data ?? []).filter(p => p.id !== data.id), relaciones: rel.data ?? [], permisos: { editar: gestor || (Boolean(puede) && (!persona || persona['creado_por'] === context.userId)), relacionar: gestor || Boolean(puede), salud: roles.has('administrador') || roles.has('director') }, yo: context.userId };
 });
 
 export const savePersona = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => personaSchema.parse(d)).handler(async ({ data, context }) => {

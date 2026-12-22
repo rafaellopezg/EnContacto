@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
 import { limitesFechasMx, rangoFechasSchema, listaInteraccionesSchema } from './listas-conocimiento';
-import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, cumplirCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -14,7 +14,6 @@ function falla(error: Db, fallback: string): never {
 }
 const auth = createServerFn;
 async function rolesDe(sb: any, id: string) { const { data } = await sb.from('usuario_roles').select('rol').eq('perfil_id', id).eq('archivado', false); return new Set<string>((data ?? []).map((r: { rol: string }) => r.rol)); }
-async function firmar(sb: any, rutas: string[]) { if (!rutas.length) return new Map<string, string>(); const { data } = await sb.storage.from('adjuntos').createSignedUrls(rutas, 3600); return new Map<string, string>((data ?? []).filter((d: any) => d.signedUrl).map((d: any) => [d.path, d.signedUrl])); }
 
 export const getRazones = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const { cargarRazones } = await import('./razones.server');
@@ -55,7 +54,7 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
  const [it, ip, cm, pr, rs, nc, ni, pe, ra, lp, opera, roles, tx] = await Promise.all([
   sb.from('interacciones').select('id,folio,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('interaccion_personas').select('interaccion_id,persona_id,interacciones!inner(cuenta_id)').eq('interacciones.cuenta_id', id).eq('archivado', false),
-  sb.from('compromisos').select('id,folio,persona_id,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
+  sb.from('compromisos').select('id,folio,persona_id,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por,evidencia_cumplimiento,cumplido_en,cumplido_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
   sb.from('preguntas').select('id,texto,origen,orden,cuenta_id').eq('archivado', false).or(`origen.eq.plantilla,origen.eq.persona,cuenta_id.eq.${id}`).order('orden'),
   sb.from('respuestas').select('id,pregunta_id,persona_id,contenido,autor_id,fecha').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('nota_cuentas').select('nota_id').eq('cuenta_id', id).eq('archivado', false),
@@ -70,11 +69,10 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
  const np = pids.length ? await sb.from('nota_personas').select('nota_id,persona_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string; persona_id: string }[] };
  const nids = [...new Set([...(nc.data ?? []), ...(ni.data ?? []), ...(np.data ?? [])].map(n => n.nota_id))];
  const notas = nids.length ? (await sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').in('id', nids).eq('archivado', false).order('creado_en', { ascending: false })).data ?? [] : [];
- const voces = await firmar(sb, (it.data ?? []).map(i => i.nota_voz_url).filter((x): x is string => Boolean(x)));
  const gestor = roles.has('administrador') || roles.has('director');
  return {
   hoy,
-  interacciones: it.data.map(i => ({ ...i, personas: (ip.data ?? []).filter(x => x.interaccion_id === i.id).map(x => x.persona_id), voz: i.nota_voz_url ? voces.get(i.nota_voz_url) ?? null : null })),
+  interacciones: it.data.map(i => ({ ...i, personas: (ip.data ?? []).filter(x => x.interaccion_id === i.id).map(x => x.persona_id) })),
   compromisos: cm.data.map(c => ({ ...c, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta.titular_id === context.userId || gestor })),
   preguntas: pr.data.map(p => ({ ...p, respuesta: rs.data.find(r => r.pregunta_id === p.id) ?? null })),
   notas: notas.map(n => ({ ...n, personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) })),
@@ -96,8 +94,8 @@ export const editarCompromiso = auth({ method: 'POST' }).middleware([requireSupa
  if (error) falla(error, 'No se pudo guardar el compromiso.'); if (!r) throw new Error('Solo puedes editar compromisos que registraste.'); return { ok: true };
 });
 
-export const cumplirCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ id: z.guid() }).parse(d)).handler(async ({ data, context }) => {
- const { error } = await context.supabase.rpc('cumplir_compromiso', { _id: data.id }); if (error) falla(error, 'No se pudo marcar como cumplido.'); return { ok: true };
+export const cumplirCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => cumplirCompromisoSchema.parse(d)).handler(async ({ data, context }) => {
+ const { error } = await context.supabase.rpc('cumplir_compromiso_con_evidencia', { _id: data.id, _evidencia: data.evidencia }); if (error) falla(error, 'No se pudo marcar como cumplido.'); return { ok: true };
 });
 
 export const saveTransaccion = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => transaccionSchema.parse(d)).handler(async ({ data, context }) => {
@@ -181,6 +179,14 @@ export const addAdjunto = auth({ method: 'POST' }).middleware([requireSupabaseAu
 const editarNotaSchema = z.object({ id: z.guid(), tipo: z.enum(tiposNota), estado: estadoNotaSchema, titulo: z.string().trim().min(2, 'Escribe un título').max(200), contenido: z.string().trim().max(8000), fuente: z.string().trim().max(200), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]), industrias: z.array(z.guid()).max(50), cuentas: z.array(z.guid()).max(200), personas: z.array(z.guid()).max(200) });
 export const editarNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => editarNotaSchema.parse(d)).handler(async ({ data, context }) => {
  const { id, industrias, cuentas, personas, ...campos } = data; const sb = context.supabase;
+ const roles = await rolesDe(sb, context.userId);
+ if (!roles.has('administrador') && !roles.has('director')) {
+  const { data: actuales, error: errorVinculos } = await sb.from('nota_personas').select('persona_id').eq('nota_id', id).eq('archivado', false);
+  if (errorVinculos) throw new Error('No se pudieron verificar las personas vinculadas.');
+  const antes = new Set((actuales ?? []).map(v => v.persona_id));
+  const iguales = antes.size === personas.length && personas.every(persona => antes.has(persona));
+  if (!iguales) throw new Error('Solo un director o administrador puede cambiar las personas vinculadas a una nota.');
+ }
  const { data: r, error } = await sb.from('notas').update({ ...campos, contenido: campos.contenido || null, fuente: campos.fuente || null, enlace: campos.enlace || null }).eq('id', id).select('id').maybeSingle();
  if (error) falla(error, 'No se pudo guardar la nota.'); if (!r) throw new Error('Solo analistas, directores o administradores pueden editar notas.');
  const { data: org } = await sb.rpc('mi_organizacion');
@@ -208,13 +214,13 @@ export const crearCompromiso = auth({ method: 'POST' }).middleware([requireSupab
 export const listCompromisos = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const sb = context.supabase; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
  const [cm, cu, roles] = await Promise.all([
-  sb.from('compromisos').select('id,folio,cuenta_id,descripcion,responsable_id,fecha_limite,estado,creado_por,creado_en,cuentas(nombre,titular_id)').eq('archivado', false).order('fecha_limite'),
+  sb.from('compromisos').select('id,folio,cuenta_id,descripcion,responsable_id,fecha_limite,estado,creado_por,creado_en,evidencia_cumplimiento,cumplido_en,cumplido_por,cuentas(nombre,titular_id)').eq('archivado', false).order('fecha_limite'),
   sb.from('cuentas').select('id,nombre').eq('archivado', false).order('nombre'), rolesDe(sb, context.userId),
  ]);
  if (cm.error) throw new Error('No fue posible cargar los compromisos.');
  const gestor = roles.has('administrador') || roles.has('director');
  return {
-  compromisos: cm.data.map(c => { const cuenta = c.cuentas as unknown as { nombre: string; titular_id: string } | null; return { id: c.id, folio: c.folio, cuenta_id: c.cuenta_id, cuenta: cuenta?.nombre ?? '—', descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite, creado_en: c.creado_en, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta?.titular_id === context.userId || gestor, puedeEditar: gestor || c.creado_por === context.userId }; }),
+  compromisos: cm.data.map(c => { const cuenta = c.cuentas as unknown as { nombre: string; titular_id: string } | null; return { id: c.id, folio: c.folio, cuenta_id: c.cuenta_id, cuenta: cuenta?.nombre ?? '—', descripcion: c.descripcion, responsable_id: c.responsable_id, fecha_limite: c.fecha_limite, creado_en: c.creado_en, evidencia_cumplimiento: c.evidencia_cumplimiento, cumplido_en: c.cumplido_en, cumplido_por: c.cumplido_por, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta?.titular_id === context.userId || gestor, puedeEditar: gestor || c.creado_por === context.userId }; }),
   cuentas: cu.data ?? [],
  };
 });

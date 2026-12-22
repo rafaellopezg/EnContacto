@@ -14,7 +14,7 @@ describe('Controles de IA por empresa', () => {
   expect(puedeConfigurarIa(false, ['administrador'], propia, otra)).toBe(false);
   expect(puedeConfigurarIa(false, ['director', 'analista', 'ejecutivo'], propia, propia)).toBe(false);
  });
- it('el superadministrador puede configurar IA de cualquier tenant', () => {
+ it('el superadministrador puede configurar IA y cuota de cualquier tenant', () => {
   expect(puedeConfigurarIa(true, [], '10000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002')).toBe(true);
  });
  it('permite la cuota inicial de 50 como parámetro por empresa', () => { expect(configuracionIaSchema.parse(config).cuota_mensual).toBe(50); expect(configuracionIaSchema.parse({...config,cuota_mensual:100}).cuota_mensual).toBe(100); expect(configuracionIaSchema.safeParse({...config,cuota_mensual:-1}).success).toBe(false); });

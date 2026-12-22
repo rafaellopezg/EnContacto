@@ -267,6 +267,20 @@
       "when": 1797979050559,
       "tag": "0037_relaciones_y_etapas_catalogos",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797982956414,
+      "tag": "0038_proteger_cuota_salud_y_cumplimiento",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797983045049,
+      "tag": "0039_evidencia_tambien_al_registrar_cumplido",
+      "breakpoints": true
     }
   ]
 }

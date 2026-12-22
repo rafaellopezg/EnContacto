@@ -5,7 +5,7 @@
 - [x] Mostrar el grupo de cada cuenta en P-20 y abrir esa lista desde el nombre del grupo en P-15 con el filtro seleccionado; navegación, resultados y limpieza verificados en la aplicación, 144 pruebas pasan.
 - [x] Invitaciones y cambios de correo admiten cualquier dominio; autorización administrativa y organización conservadas, 144 pruebas pasan y formularios verificados sin enviar correos reales.
 - [x] Nueve hallazgos seleccionados corregidos y marcados: actividad, roles, coberturas, parámetros de salud, recálculo interno, validación de notas, reasignación y fórmulas CSV; 139 pruebas pasan y pantallas/descargas verificadas.
-- [ ] Cinco hallazgos seleccionados pendientes de decisión: restringir cuota de IA, edición de personas/vínculos y exigir evidencia de cumplimiento (reglas actuales permitidas); retirar lectura directa de almacenamiento para impedir enlaces firmados exigiría cambiar también la reproducción de voz. Los adjuntos ya abren con autorización vigente pero los enlaces firmados aún posibles no se consideran corregidos.
+- [x] Cuatro problemas agrupados seleccionados corregidos: cuota de IA solo por superadministrador, cambios de salud restringidos a director/administrador, evidencia inmutable obligatoria al cumplir y adjuntos/audios sin enlaces firmados reutilizables. Permisos reales y reversión verificados, 165 pruebas pasan y aplicación comprobada sin cambios en datos reales.
 - [x] Crear Grupos P-15 en el menú principal con mantenimiento administrativo propio, retirarlo de Catálogos P-63 y conservar su uso en cuentas; alta, edición, selección, archivo, reactivación, filtros y orden verificados; 128 pruebas pasan.
 - [x] Nombres libres en Quién la conoce de P-32; guardado, recarga, fuerza, archivo y visualización en cuenta verificados. 124 pruebas pasan; registro temporal eliminado.
 - [x] Interacciones P-36 en el menú con tabla, búsqueda, filtros, ordenamiento y apertura de registro y edición verificadas.
@@ -17,7 +17,7 @@
 - [ ] Publicar las plantillas de acceso en español y completar verificación de notify.demo.en-contacto.com para activar los envíos personalizados; el resumen diario conserva su envío actual con Resend.
 - [x] Editar nombre y correo del administrador desde P-80; guardado y recarga de invitación pendiente y rechazo de duplicados verificados en la app; sincronización y compensación de acceso cubiertas por pruebas.
 - [x] Mostrar cuota, consumo mensual, activación y disponible por tenant en P-80; lectura comparada con consumo real.
-- [x] Permitir al administrador cambiar cuota y activación solo de su empresa en P-65; guardado y recarga verificados con Rafael, reglas puras probadas y valores originales restaurados.
+- [x] Mantener en P-65 la activación de IA por el administrador de su empresa y reservar la cuota al superadministrador; restricción de base verificada con administrador ordinario y campo editable confirmado para acceso global.
 - [ ] Verificar P-65 con un administrador sin acceso global: el alta temporal fue rechazada por la regla de invitación; requiere una sesión autorizada de administrador ordinario.
 - [x] Controles de IA P-65: activación por empresa y función, cuota mensual, alertas 80 %, bloqueo 100 %, registro administrativo y evaluación de utilidad; bloqueo y aislamiento verificados.
 - [x] Preparar visita en P-22 y transcribir nota de voz con revisión antes de guardar; generación, evaluación y aplicación a Qué pasó verificadas con sesión real; interacción ficticia no guardada.

@@ -50,13 +50,13 @@ export function PersonaForm({ id, cuentaId }: { id?: string; cuentaId?: string }
     <div><label htmlFor="p-dia">Cumpleaños</label><div className="inline-row"><select id="p-dia" aria-label="Día de cumpleaños" value={v['dia_nacimiento']} onChange={set('dia_nacimiento')}><option value="">Día</option>{Array.from({ length: dias }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select><select aria-label="Mes de cumpleaños" value={v['mes_nacimiento']} onChange={set('mes_nacimiento')}><option value="">Mes</option>{meses.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></div><p className="field-help">Sin año.</p></div>
    </Section>
    <Section title="Su papel en la compra" help="Cómo influye y qué espera de nosotros.">
-    <Field id="p-rol" label="Rol en la compra"><select id="p-rol" value={v['rol_compra']} onChange={set('rol_compra')}><option value="">Sin definir</option>{rolesCompra.map(r => <option key={r} value={r}>{labels[r]}</option>)}</select></Field>
+    <Field id="p-rol" label="Rol en la compra" help={id && !data.permisos.salud ? 'Solo un director o administrador puede cambiarlo en una persona existente.' : undefined}><select id="p-rol" disabled={Boolean(id) && !data.permisos.salud} value={v['rol_compra']} onChange={set('rol_compra')}><option value="">Sin definir</option>{rolesCompra.map(r => <option key={r} value={r}>{labels[r]}</option>)}</select></Field>
     <Field id="p-inf" label="Influencia"><select id="p-inf" value={v['influencia']} onChange={set('influencia')}><option value="">Sin definir</option>{influencias.map(r => <option key={r} value={r}>{labels[r]}</option>)}</select></Field>
     <Field id="p-pos" label="Postura"><select id="p-pos" value={v['postura']} onChange={set('postura')}><option value="">Sin definir</option>{posturas.map(r => <option key={r} value={r}>{labels[r]}</option>)}</select></Field>
     <Field id="p-res" label="Resultado que busca"><textarea id="p-res" rows={3} value={v['resultado_que_busca']} onChange={set('resultado_que_busca')} maxLength={2000} /></Field>
     <Field id="p-gan" label="Ganancia profesional"><textarea id="p-gan" rows={3} value={v['ganancia_profesional']} onChange={set('ganancia_profesional')} maxLength={2000} /></Field>
     <Field id="p-pref" label="Preferencias de trato"><textarea id="p-pref" rows={3} value={v['preferencias_trato']} onChange={set('preferencias_trato')} maxLength={2000} /></Field>
-    <Field id="p-estado" label="Estado"><select id="p-estado" value={v['estado']} onChange={set('estado')}>{estadosPersona.map(r => <option key={r} value={r}>{labels[r]}</option>)}</select></Field>
+    <Field id="p-estado" label="Estado" help={id && !data.permisos.salud ? 'Solo un director o administrador puede cambiarlo.' : undefined}><select id="p-estado" disabled={Boolean(id) && !data.permisos.salud} value={v['estado']} onChange={set('estado')}>{estadosPersona.map(r => <option key={r} value={r}>{labels[r]}</option>)}</select></Field>
     <Field id="p-ultimo" label="Último contacto"><input id="p-ultimo" type="date" value={v['fecha_ultimo_contacto']} onChange={set('fecha_ultimo_contacto')} /></Field>
    </Section>
   </fieldset>

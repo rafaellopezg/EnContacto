@@ -213,8 +213,11 @@ export type Database = {
           creado_en: string
           creado_por: string | null
           cuenta_id: string
+          cumplido_en: string | null
+          cumplido_por: string | null
           descripcion: string
           estado: string
+          evidencia_cumplimiento: string | null
           fecha_limite: string
           folio: number
           id: string
@@ -230,8 +233,11 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           cuenta_id: string
+          cumplido_en?: string | null
+          cumplido_por?: string | null
           descripcion: string
           estado?: string
+          evidencia_cumplimiento?: string | null
           fecha_limite: string
           folio?: number
           id?: string
@@ -246,8 +252,11 @@ export type Database = {
           creado_en?: string
           creado_por?: string | null
           cuenta_id?: string
+          cumplido_en?: string | null
+          cumplido_por?: string | null
           descripcion?: string
           estado?: string
+          evidencia_cumplimiento?: string | null
           fecha_limite?: string
           folio?: number
           id?: string
@@ -262,6 +271,20 @@ export type Database = {
             columns: ["cuenta_id"]
             isOneToOne: false
             referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromisos_cumplido_por_fkey"
+            columns: ["cumplido_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compromisos_cumplido_por_fkey"
+            columns: ["cumplido_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2428,6 +2451,10 @@ export type Database = {
         Returns: string
       }
       cumplir_compromiso: { Args: { _id: string }; Returns: undefined }
+      cumplir_compromiso_con_evidencia: {
+        Args: { _evidencia: string; _id: string }
+        Returns: undefined
+      }
       es_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       es_titular: { Args: { _cuenta_id: string }; Returns: boolean }
       estado_ia: { Args: Record<PropertyKey, never>; Returns: Json }
