@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { Orden } from './pantallas';
 
-export const catalogosAdmin = ['industrias', 'giros', 'grupos', 'zonas', 'estados_mx', 'lineas_producto', 'razones', 'preguntas'] as const;
-export const catalogosGenerales = ['industrias', 'giros', 'zonas', 'estados_mx', 'lineas_producto', 'razones', 'preguntas'] as const;
-export const catalogoLabels: Record<typeof catalogosAdmin[number], string> = { industrias: 'Industrias', giros: 'Giros', grupos: 'Grupos empresariales', zonas: 'Zonas', estados_mx: 'Estados', lineas_producto: 'Líneas de producto', razones: 'Razones de compra / no compra', preguntas: 'Preguntas plantilla' };
+export const catalogosAdmin = ['industrias', 'giros', 'grupos', 'zonas', 'estados_mx', 'lineas_producto', 'razones', 'preguntas', 'relaciones_cuenta', 'etapas_relacion'] as const;
+export const catalogosGenerales = ['industrias', 'giros', 'zonas', 'estados_mx', 'lineas_producto', 'razones', 'preguntas', 'relaciones_cuenta', 'etapas_relacion'] as const;
+export const catalogoLabels: Record<typeof catalogosAdmin[number], string> = { industrias: 'Industrias', giros: 'Giros', grupos: 'Grupos empresariales', zonas: 'Zonas', estados_mx: 'Estados', lineas_producto: 'Líneas de producto', razones: 'Razones de compra / no compra', preguntas: 'Preguntas plantilla', relaciones_cuenta: 'Relaciones', etapas_relacion: 'Etapas de la relación' };
 export const catalogoSchema = z.object({ catalogo: z.enum(catalogosAdmin), id: z.guid().nullable(), nombre: z.string().trim().min(2).max(500), archivado: z.boolean(), industria_id: z.guid().nullable(), aplica_a: z.enum(['compra', 'no_compra']).nullable(), orden: z.number().int().min(0) }).refine(d => d.catalogo !== 'giros' || Boolean(d.industria_id), 'Selecciona una industria').refine(d => d.catalogo !== 'razones' || Boolean(d.aplica_a), 'Selecciona a qué aplica la razón');
 export type CatalogoInput = z.infer<typeof catalogoSchema>;
 

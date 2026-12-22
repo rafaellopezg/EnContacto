@@ -1,6 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/integrations/supabase/types';
 import { cuentaSchema, relacionSchema, personaSchema, coberturaSchema, esMiCuenta, validarImportacion, filasAGuardar, hoyMx, type ImportContext } from './cuentas';
 
 type Db = { message: string; code?: string; details?: string } | null;
@@ -23,18 +25,30 @@ function amigable(error: Db, fallback: string): never {
 }
 async function misRoles(sb: any, userId: string) { const { data } = await sb.from('usuario_roles').select('rol').eq('perfil_id', userId).eq('archivado', false); return new Set<string>((data ?? []).map((r: { rol: string }) => r.rol)); }
 
+async function leerCatalogoCuenta(sb: SupabaseClient<Database>, tabla: 'relaciones_cuenta' | 'etapas_relacion') {
+ const registros: { id: string; nombre: string; clave: string | null; archivado: boolean }[] = [];
+ for (;;) {
+  const { data, error } = await sb.from(tabla).select('id,nombre,clave,archivado').order('id').range(registros.length, registros.length + 499);
+  if (error) throw new Error('No fue posible cargar relaciones y etapas.');
+  if (!data.length) return registros.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es-MX'));
+  registros.push(...data);
+ }
+}
+
 export const getCatalogos = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
  const sb = context.supabase;
- const [ind, gir, zon, gru, est, usr] = await Promise.all([
+ const [ind, gir, zon, gru, est, usr, relaciones, etapas] = await Promise.all([
   sb.from('industrias').select('id,nombre').eq('archivado', false).order('nombre'),
   sb.from('giros').select('id,nombre,industria_id').eq('archivado', false).order('nombre'),
   sb.from('zonas').select('id,nombre').eq('archivado', false).order('nombre'),
   sb.from('grupos').select('id,nombre').eq('archivado', false).order('nombre'),
   sb.from('estados_mx').select('id,nombre').eq('archivado', false).order('nombre'),
   sb.from('profiles').select('id,nombre,correo,activo').eq('archivado', false).order('nombre'),
+  leerCatalogoCuenta(sb, 'relaciones_cuenta'),
+  leerCatalogoCuenta(sb, 'etapas_relacion'),
  ]);
  if (ind.error || gir.error || zon.error || gru.error || est.error || usr.error) throw new Error('No fue posible cargar los catálogos.');
- return { industrias: ind.data, giros: gir.data, zonas: zon.data, grupos: gru.data, estados: est.data.map(e => e.nombre), usuarios: usr.data };
+ return { industrias: ind.data, giros: gir.data, zonas: zon.data, grupos: gru.data, estados: est.data.map(e => e.nombre), usuarios: usr.data, relaciones, etapas };
 });
 
 export const listCuentas = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
@@ -168,15 +182,16 @@ async function leerImportacion(query: any) {
  }
 }
 async function contextoImportacion(sb: any): Promise<ImportContext> {
- const [cu, pe, ind, gir, gru, zon, usr, admin] = await Promise.all([
+ const [cu, pe, ind, gir, gru, zon, usr, admin, etapas] = await Promise.all([
   leerImportacion(sb.from('cuentas').select('id,nombre,rfc,id_erp')), leerImportacion(sb.from('personas').select('correo_laboral').not('correo_laboral', 'is', null)),
   leerImportacion(sb.from('industrias').select('id,nombre').eq('archivado', false)), leerImportacion(sb.from('giros').select('id,nombre,industria_id').eq('archivado', false)),
   leerImportacion(sb.from('grupos').select('id,nombre').eq('archivado', false)), leerImportacion(sb.from('zonas').select('id,nombre').eq('archivado', false)),
   leerImportacion(sb.from('profiles').select('id,correo').eq('activo', true).eq('archivado', false)),
   sb.rpc('administrador_importacion'),
+  leerCatalogoCuenta(sb, 'etapas_relacion'),
  ]);
  if ([cu, pe, ind, gir, gru, zon, usr, admin].some(r => r.error)) throw new Error('No fue posible preparar la importación.');
- return { cuentas: cu.data, correosPersonas: pe.data.map((p: { correo_laboral: string }) => p.correo_laboral.toLowerCase()), industrias: ind.data, giros: gir.data, grupos: gru.data, zonas: zon.data, usuarios: usr.data, administrador: admin.data?.[0] ?? null };
+ return { etapas: etapas.filter(e => !e.archivado), cuentas: cu.data, correosPersonas: pe.data.map((p: { correo_laboral: string }) => p.correo_laboral.toLowerCase()), industrias: ind.data, giros: gir.data, grupos: gru.data, zonas: zon.data, usuarios: usr.data, administrador: admin.data?.[0] ?? null };
 }
 const filasSchema = z.object({ tipo: z.enum(['cuentas', 'personas']), filas: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.null()]))).max(2000) });
 async function puedeImportar(sb: any, userId: string) { const r = await misRoles(sb, userId); if (!r.has('administrador') && !r.has('analista')) throw new Error('Solo administradores y analistas pueden importar.'); }

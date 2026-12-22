@@ -50,7 +50,7 @@ export function CuentaFicha({ id }: { id: string }) {
    <div className="info"><span>Sitio web</span>{c.sitio_web ? <a href={c.sitio_web} target="_blank" rel="noopener noreferrer" className="table-link inline-flex items-center gap-1">{c.sitio_web.replace(/^https?:\/\//, '')}<ExternalLink size={12} /></a> : <strong>—</strong>}</div>
    <Info label="Industria" value={nombreDe(cat.industrias, c.industria_id)} />
    <Info label="Giro" value={c.giro ?? '—'} /><Info label="Zona" value={nombreDe(cat.zonas, c.zona_id)} /><Info label="Dirección" value={[c.calle_numero, c.colonia, c.codigo_postal ? `C. P. ${c.codigo_postal}` : null].filter(Boolean).join(', ') || '—'} /><Info label="Ubicación" value={[c.municipio, c.estado, c.pais].filter(Boolean).join(', ') || '—'} />
-   <Info label="Etapa" value={c.etapa_relacion ?? '—'} /><Info label="Valor estimado anual" value={c.valor_estimado_anual != null ? mxn.format(Number(c.valor_estimado_anual)) : '—'} /><Info label="Rango de potencial" value={c.potencial_rango ? labels[c.potencial_rango] ?? '—' : '—'} />
+   <Info label="Relación" value={nombreDe(cat.relaciones, c.relacion_id)} /><Info label="Etapa de la relación" value={c.etapa_relacion_id ? nombreDe(cat.etapas, c.etapa_relacion_id) : c.etapa_relacion ?? '—'} /><Info label="Valor estimado anual" value={c.valor_estimado_anual != null ? mxn.format(Number(c.valor_estimado_anual)) : '—'} /><Info label="Rango de potencial" value={c.potencial_rango ? labels[c.potencial_rango] ?? '—' : '—'} />
    <div className="info col-span-full"><span>Potencial</span><strong className="whitespace-pre-line font-normal">{c.potencial || '—'}</strong></div>
   </div>}
   {tab === 'Personas' && <>

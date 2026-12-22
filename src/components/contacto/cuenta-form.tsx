@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
 import { saveCuenta, crearGrupo } from '@/lib/cuentas.functions';
-import { cuentaSchema, etapas, labels, rangos } from '@/lib/cuentas';
+import { cuentaSchema, labels, rangos } from '@/lib/cuentas';
+import { opcionesCatalogo, relacionPredeterminada } from '@/lib/catalogos-cuenta';
 
 type Cuenta = Record<string, any>;
 export function Section({ title, help, children }: { title: string; help: string; children: ReactNode }) { return <section className="form-section"><div><h2>{title}</h2><p>{help}</p></div><div className="form-fields">{children}</div></section>; }
@@ -21,7 +22,7 @@ export function CuentaForm({ cuenta }: { cuenta?: Cuenta }) {
  const lockOwners = Boolean(cuenta) && !gestor;
  const [v, setV] = useState<Record<string, string>>(() => {
   const s = (k: string, d = '') => cuenta?.[k] == null ? d : String(cuenta[k]);
-  return { nombre: s('nombre'), grupo_id: s('grupo_id'), id_erp: s('id_erp'), rfc: s('rfc'), sitio_web: s('sitio_web'), industria_id: s('industria_id'), giro: s('giro'), giro_id: '', zona_id: s('zona_id'), pais: s('pais', 'México'), estado: s('estado'), municipio: s('municipio'), calle_numero: s('calle_numero'), colonia: s('colonia'), codigo_postal: s('codigo_postal'), titular_id: s('titular_id'), respaldo_id: s('respaldo_id'), etapa_relacion: s('etapa_relacion'), valor_estimado_anual: s('valor_estimado_anual'), potencial: s('potencial'), potencial_rango: s('potencial_rango', 'medio'), dias_sin_contacto: s('dias_sin_contacto', '30') };
+  return { nombre: s('nombre'), grupo_id: s('grupo_id'), id_erp: s('id_erp'), rfc: s('rfc'), sitio_web: s('sitio_web'), industria_id: s('industria_id'), giro: s('giro'), giro_id: '', zona_id: s('zona_id'), pais: s('pais', 'México'), estado: s('estado'), municipio: s('municipio'), calle_numero: s('calle_numero'), colonia: s('colonia'), codigo_postal: s('codigo_postal'), titular_id: s('titular_id'), respaldo_id: s('respaldo_id'), etapa_relacion: s('etapa_relacion'), etapa_relacion_id: s('etapa_relacion_id'), relacion_id: s('relacion_id', relacionPredeterminada(cat.relaciones)), valor_estimado_anual: s('valor_estimado_anual'), potencial: s('potencial'), potencial_rango: s('potencial_rango', 'medio'), dias_sin_contacto: s('dias_sin_contacto', '30') };
  });
  const [grupos, setGrupos] = useState(cat.grupos); const [nuevoGrupo, setNuevoGrupo] = useState<string | null>(null);
  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
@@ -63,7 +64,8 @@ export function CuentaForm({ cuenta }: { cuenta?: Cuenta }) {
   <Section title="Relación" help={lockOwners ? 'Solo un director o administrador cambia titular y respaldo.' : cuenta ? 'Quién atiende la cuenta y cómo va la relación.' : 'Propón titular y respaldo; un director puede ajustarlos después.'}>
    <Field id="c-titular" label="Titular" required><select id="c-titular" value={v['titular_id']} onChange={set('titular_id')} disabled={lockOwners} required><option value="">Selecciona al titular</option>{activos.map(u => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></Field>
    <Field id="c-respaldo" label="Respaldo" help="Debe ser distinto del titular."><select id="c-respaldo" value={v['respaldo_id']} onChange={set('respaldo_id')} disabled={lockOwners}><option value="">Sin respaldo</option>{activos.map(u => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></Field>
-   <Field id="c-etapa" label="Etapa de la relación"><select id="c-etapa" value={v['etapa_relacion']} onChange={set('etapa_relacion')}><option value="">Sin etapa</option>{[...new Set([...etapas, ...(v['etapa_relacion'] ? [v['etapa_relacion']] : [])])].map(e => <option key={e} value={e}>{e}</option>)}</select></Field>
+   <Field id="c-relacion" label="Relación" required><select id="c-relacion" value={v['relacion_id']} onChange={set('relacion_id')} required><option value="">Selecciona una relación</option>{opcionesCatalogo(cat.relaciones, v['relacion_id']).map(r => <option key={r.id} value={r.id}>{r.nombre}{r.archivado ? ' (Archivado)' : ''}</option>)}</select></Field>
+   <Field id="c-etapa" label="Etapa de la relación"><select id="c-etapa" value={v['etapa_relacion_id']} onChange={set('etapa_relacion_id')}><option value="">Sin etapa</option>{opcionesCatalogo(cat.etapas, v['etapa_relacion_id']).map(e => <option key={e.id} value={e.id}>{e.nombre}{e.archivado ? ' (Archivado)' : ''}</option>)}</select></Field>
    <Field id="c-valor" label="Valor estimado anual (MXN)"><input id="c-valor" type="number" min={0} step="1000" value={v['valor_estimado_anual']} onChange={set('valor_estimado_anual')} /></Field>
    <Field id="c-potencial" label="Potencial"><textarea id="c-potencial" rows={4} value={v['potencial']} onChange={set('potencial')} maxLength={4000} /></Field>
    <Field id="c-rango" label="Rango de potencial"><select id="c-rango" value={v['potencial_rango']} onChange={set('potencial_rango')}>{rangos.map(r => <option key={r} value={r}>{labels[r]}</option>)}</select></Field>

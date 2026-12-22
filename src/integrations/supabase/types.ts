@@ -314,6 +314,7 @@ export type Database = {
           estado: string | null
           estado_salud: string
           etapa_relacion: string | null
+          etapa_relacion_id: string | null
           fecha_ultimo_contacto: string | null
           giro: string | null
           giro_id: string | null
@@ -328,6 +329,7 @@ export type Database = {
           pais: string | null
           potencial: string | null
           potencial_rango: string | null
+          relacion_id: string | null
           respaldo_id: string | null
           rfc: string | null
           sitio_web: string | null
@@ -348,6 +350,7 @@ export type Database = {
           estado?: string | null
           estado_salud?: string
           etapa_relacion?: string | null
+          etapa_relacion_id?: string | null
           fecha_ultimo_contacto?: string | null
           giro?: string | null
           giro_id?: string | null
@@ -362,6 +365,7 @@ export type Database = {
           pais?: string | null
           potencial?: string | null
           potencial_rango?: string | null
+          relacion_id?: string | null
           respaldo_id?: string | null
           rfc?: string | null
           sitio_web?: string | null
@@ -381,6 +385,7 @@ export type Database = {
           estado?: string | null
           estado_salud?: string
           etapa_relacion?: string | null
+          etapa_relacion_id?: string | null
           fecha_ultimo_contacto?: string | null
           giro?: string | null
           giro_id?: string | null
@@ -395,6 +400,7 @@ export type Database = {
           pais?: string | null
           potencial?: string | null
           potencial_rango?: string | null
+          relacion_id?: string | null
           respaldo_id?: string | null
           rfc?: string | null
           sitio_web?: string | null
@@ -403,6 +409,13 @@ export type Database = {
           zona_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "cuentas_etapa_relacion_id_fkey"
+            columns: ["etapa_relacion_id"]
+            isOneToOne: false
+            referencedRelation: "etapas_relacion"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cuentas_giro_id_fkey"
             columns: ["giro_id"]
@@ -429,6 +442,13 @@ export type Database = {
             columns: ["organizacion_id"]
             isOneToOne: false
             referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cuentas_relacion_id_fkey"
+            columns: ["relacion_id"]
+            isOneToOne: false
+            referencedRelation: "relaciones_cuenta"
             referencedColumns: ["id"]
           },
           {
@@ -550,6 +570,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "estados_mx_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      etapas_relacion: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          clave: string | null
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          clave?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          clave?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "etapas_relacion_organizacion_id_fkey"
             columns: ["organizacion_id"]
             isOneToOne: false
             referencedRelation: "organizaciones"
@@ -1629,6 +1691,48 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "razones_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      relaciones_cuenta: {
+        Row: {
+          actualizado_en: string
+          archivado: boolean
+          clave: string | null
+          creado_en: string
+          creado_por: string | null
+          id: string
+          nombre: string
+          organizacion_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_en?: string
+          archivado?: boolean
+          clave?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre: string
+          organizacion_id: string
+        }
+        Update: {
+          actualizado_en?: string
+          archivado?: boolean
+          clave?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          id?: string
+          nombre?: string
+          organizacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relaciones_cuenta_organizacion_id_fkey"
             columns: ["organizacion_id"]
             isOneToOne: false
             referencedRelation: "organizaciones"

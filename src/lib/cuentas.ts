@@ -27,7 +27,8 @@ export const cuentaSchema = z.object({
  pais: z.string().trim().min(2).max(80).default('México'), estado: opt(80), municipio: opt(120),
  calle_numero: opt(200), colonia: opt(120), codigo_postal: opt(10),
  titular_id: z.guid('Selecciona el titular'), respaldo_id: optUuid,
- etapa_relacion: opt(80), valor_estimado_anual: z.number().nonnegative().max(1e13).nullable().optional().transform(v => v ?? null),
+ relacion_id: optUuid, etapa_relacion_id: optUuid,
+ etapa_relacion: opt(500), valor_estimado_anual: z.number().nonnegative().max(1e13).nullable().optional().transform(v => v ?? null),
  potencial: opt(4000), potencial_rango: z.enum(rangos).default('medio'),
  dias_sin_contacto: z.number().int().min(1, 'Los días sin contacto deben ser al menos 1').max(3650).default(30),
 }).refine(c => !c.respaldo_id || c.respaldo_id !== c.titular_id, { message: 'El respaldo debe ser distinto del titular', path: ['respaldo_id'] });
@@ -70,7 +71,7 @@ export const columnasCuentas = ['nombre', 'id_erp', 'rfc', 'industria', 'giro', 
 export const columnasPersonas = ['nombre_cuenta', 'nombre', 'puesto', 'area', 'correo_laboral', 'telefono_laboral', 'rol_compra', 'influencia', 'postura', 'linkedin', 'institucion_estudios', 'dia_nacimiento', 'mes_nacimiento'] as const;
 export type TipoImport = 'cuentas' | 'personas';
 type Named = { id: string; nombre: string };
-export type ImportContext = { cuentas: { id: string; nombre: string; rfc: string | null; id_erp: string | null }[]; correosPersonas: string[]; industrias: Named[]; giros: (Named & { industria_id: string })[]; grupos: Named[]; zonas: Named[]; usuarios: { id: string; correo: string }[]; administrador?: { id: string; correo: string } | null };
+export type ImportContext = { etapas?: Named[]; cuentas: { id: string; nombre: string; rfc: string | null; id_erp: string | null }[]; correosPersonas: string[]; industrias: Named[]; giros: (Named & { industria_id: string })[]; grupos: Named[]; zonas: Named[]; usuarios: { id: string; correo: string }[]; administrador?: { id: string; correo: string } | null };
 export type FilaImport = { fila: number; datos: Record<string, string>; errores: string[]; avisos: string[]; duplicado: string | null; omitible: boolean; registro: Record<string, unknown> | null };
 // Identificador exclusivo para validar catálogos pendientes; el RPC lo reemplaza antes de guardar.
 const CATALOGO_PENDIENTE = '00000000-0000-0000-0000-000000000000';
@@ -93,6 +94,8 @@ export function validarImportacion(tipo: TipoImport, filas: Record<string, unkno
    const grupo = d('grupo') ? byName(ctx.grupos, d('grupo')) : undefined;
    if (d('grupo') && (d('grupo').length < 2 || d('grupo').length > 500)) errores.push('El grupo debe tener entre 2 y 500 caracteres');
    else if (d('grupo') && !grupo) avisos.push(`Se creará el grupo "${d('grupo')}"`);
+   const etapa = d('etapa') && ctx.etapas ? byName(ctx.etapas, d('etapa')) : undefined;
+   if (d('etapa') && ctx.etapas && !etapa) errores.push(`La etapa "${d('etapa')}" no existe o está archivada; agrégala en Catálogos`);
    const zona = d('zona') ? byName(ctx.zonas, d('zona')) : undefined; if (d('zona') && !zona) errores.push(`La zona "${d('zona')}" no existe`);
    const titular = d('correo_titular') ? ctx.usuarios.find(u => key(u.correo) === key(d('correo_titular'))) : ctx.administrador;
    if (!titular) errores.push(d('correo_titular') ? `No hay un usuario activo con el correo ${d('correo_titular')}` : 'No hay un administrador activo para asignarlo como titular');
@@ -105,7 +108,7 @@ export function validarImportacion(tipo: TipoImport, filas: Record<string, unkno
    else if (rfc && (ctx.cuentas.some(c => c.rfc?.toUpperCase() === rfc) || vistos.rfc.has(rfc))) duplicado = 'Ya existe una cuenta con este RFC';
    else if (d('id_erp') && (ctx.cuentas.some(c => c.id_erp && key(c.id_erp) === key(d('id_erp'))) || vistos.erp.has(key(d('id_erp'))))) duplicado = 'Ya existe una cuenta con este ID del ERP';
    if (n) vistos.nombres.add(n); if (rfc) vistos.rfc.add(rfc); if (d('id_erp')) vistos.erp.add(key(d('id_erp')));
-   const candidato = { nombre: d('nombre'), id_erp: d('id_erp'), rfc: omitible && rfc && !RFC_REGEX.test(rfc) ? '' : rfc, industria_id: industria?.id ?? (d('industria') ? CATALOGO_PENDIENTE : ''), giro: d('giro'), giro_id: null, grupo_id: grupo?.id ?? (d('grupo') ? CATALOGO_PENDIENTE : null), sitio_web: d('sitio_web'), potencial: d('potencial'), potencial_rango: rango ?? 'medio', zona_id: zona?.id ?? null, pais: d('pais') || 'México', estado: d('estado'), municipio: d('municipio'), calle_numero: d('calle_numero'), colonia: d('colonia'), codigo_postal: d('codigo_postal'), valor_estimado_anual: num(d('valor_estimado_anual')), etapa_relacion: d('etapa'), titular_id: titular?.id ?? '', respaldo_id: respaldo?.id ?? null, dias_sin_contacto: num(d('dias_sin_contacto')) ?? 30 };
+   const candidato = { nombre: d('nombre'), id_erp: d('id_erp'), rfc: omitible && rfc && !RFC_REGEX.test(rfc) ? '' : rfc, industria_id: industria?.id ?? (d('industria') ? CATALOGO_PENDIENTE : ''), giro: d('giro'), giro_id: null, grupo_id: grupo?.id ?? (d('grupo') ? CATALOGO_PENDIENTE : null), sitio_web: d('sitio_web'), potencial: d('potencial'), potencial_rango: rango ?? 'medio', zona_id: zona?.id ?? null, pais: d('pais') || 'México', estado: d('estado'), municipio: d('municipio'), calle_numero: d('calle_numero'), colonia: d('colonia'), codigo_postal: d('codigo_postal'), valor_estimado_anual: num(d('valor_estimado_anual')), etapa_relacion: etapa?.nombre ?? d('etapa'), titular_id: titular?.id ?? '', respaldo_id: respaldo?.id ?? null, dias_sin_contacto: num(d('dias_sin_contacto')) ?? 30 };
    const parsed = cuentaSchema.safeParse(candidato);
    if (!parsed.success) for (const issue of parsed.error.issues) { const m = issue.message.startsWith('Invalid') ? `Campo ${String(issue.path[0])} inválido` : issue.message; if (!errores.includes(m) && !(issue.path[0] === 'titular_id' && !titular) && !(issue.path[0] === 'industria_id' && d('industria') && !industria)) errores.push(issue.path[0] === 'industria_id' ? 'Falta la industria' : m); }
    else registro = parsed.data;

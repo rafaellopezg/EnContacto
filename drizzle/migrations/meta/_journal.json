@@ -260,6 +260,13 @@
       "when": 1797970619106,
       "tag": "0036_limpieza_integral_tenant",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797979050559,
+      "tag": "0037_relaciones_y_etapas_catalogos",
+      "breakpoints": true
     }
   ]
 }
