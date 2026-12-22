@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Mostrar el grupo de cada cuenta en P-20 y abrir esa lista desde el nombre del grupo en P-15 con el filtro seleccionado; navegación, resultados y limpieza verificados en la aplicación, 144 pruebas pasan.
 - [x] Invitaciones y cambios de correo admiten cualquier dominio; autorización administrativa y organización conservadas, 144 pruebas pasan y formularios verificados sin enviar correos reales.
 - [x] Nueve hallazgos seleccionados corregidos y marcados: actividad, roles, coberturas, parámetros de salud, recálculo interno, validación de notas, reasignación y fórmulas CSV; 139 pruebas pasan y pantallas/descargas verificadas.
 - [ ] Cinco hallazgos seleccionados pendientes de decisión: restringir cuota de IA, edición de personas/vínculos y exigir evidencia de cumplimiento (reglas actuales permitidas); retirar lectura directa de almacenamiento para impedir enlaces firmados exigiría cambiar también la reproducción de voz. Los adjuntos ya abren con autorización vigente pero los enlaces firmados aún posibles no se consideran corregidos.
