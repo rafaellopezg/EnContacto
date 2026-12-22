@@ -246,6 +246,13 @@
       "when": 1797881050134,
       "tag": "0034_mantener_lectura_actividad_propia",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797966217219,
+      "tag": "0035_importar_cuentas_catalogos_administrador",
+      "breakpoints": true
     }
   ]
 }

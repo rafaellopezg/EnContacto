@@ -70,8 +70,10 @@ export const columnasCuentas = ['nombre', 'id_erp', 'rfc', 'industria', 'giro', 
 export const columnasPersonas = ['nombre_cuenta', 'nombre', 'puesto', 'area', 'correo_laboral', 'telefono_laboral', 'rol_compra', 'influencia', 'postura', 'linkedin', 'institucion_estudios', 'dia_nacimiento', 'mes_nacimiento'] as const;
 export type TipoImport = 'cuentas' | 'personas';
 type Named = { id: string; nombre: string };
-export type ImportContext = { cuentas: { id: string; nombre: string; rfc: string | null; id_erp: string | null }[]; correosPersonas: string[]; industrias: Named[]; giros: (Named & { industria_id: string })[]; grupos: Named[]; zonas: Named[]; usuarios: { id: string; correo: string }[] };
-export type FilaImport = { fila: number; datos: Record<string, string>; errores: string[]; duplicado: string | null; omitible: boolean; registro: Record<string, unknown> | null };
+export type ImportContext = { cuentas: { id: string; nombre: string; rfc: string | null; id_erp: string | null }[]; correosPersonas: string[]; industrias: Named[]; giros: (Named & { industria_id: string })[]; grupos: Named[]; zonas: Named[]; usuarios: { id: string; correo: string }[]; administrador?: { id: string; correo: string } | null };
+export type FilaImport = { fila: number; datos: Record<string, string>; errores: string[]; avisos: string[]; duplicado: string | null; omitible: boolean; registro: Record<string, unknown> | null };
+// Identificador exclusivo para validar catálogos pendientes; el RPC lo reemplaza antes de guardar.
+const CATALOGO_PENDIENTE = '00000000-0000-0000-0000-000000000000';
 const norm = (v: unknown) => String(v ?? '').trim();
 const key = (v: string) => v.trim().toLowerCase();
 const byName = (list: Named[], name: string) => list.find(x => key(x.nombre) === key(name));
@@ -83,13 +85,18 @@ export function validarImportacion(tipo: TipoImport, filas: Record<string, unkno
  return filas.map((raw, i) => {
   const datos: Record<string, string> = {}; for (const [k, v] of Object.entries(raw)) datos[key(k)] = norm(v);
   const d = (k: string) => datos[k] ?? '';
-  const errores: string[] = []; let duplicado: string | null = null; let omitible = false; let registro: Record<string, unknown> | null = null;
+  const errores: string[] = []; const avisos: string[] = []; let duplicado: string | null = null; let omitible = false; let registro: Record<string, unknown> | null = null;
   if (tipo === 'cuentas') {
    const industria = byName(ctx.industrias, d('industria'));
-   if (d('industria') && !industria) errores.push(`La industria "${d('industria')}" no existe`);
-   const grupo = d('grupo') ? byName(ctx.grupos, d('grupo')) : undefined; if (d('grupo') && !grupo) errores.push(`El grupo "${d('grupo')}" no existe`);
+   if (d('industria') && (d('industria').length < 2 || d('industria').length > 500)) errores.push('La industria debe tener entre 2 y 500 caracteres');
+   else if (d('industria') && !industria) avisos.push(`Se creará la industria "${d('industria')}"`);
+   const grupo = d('grupo') ? byName(ctx.grupos, d('grupo')) : undefined;
+   if (d('grupo') && (d('grupo').length < 2 || d('grupo').length > 500)) errores.push('El grupo debe tener entre 2 y 500 caracteres');
+   else if (d('grupo') && !grupo) avisos.push(`Se creará el grupo "${d('grupo')}"`);
    const zona = d('zona') ? byName(ctx.zonas, d('zona')) : undefined; if (d('zona') && !zona) errores.push(`La zona "${d('zona')}" no existe`);
-   const titular = ctx.usuarios.find(u => key(u.correo) === key(d('correo_titular'))); if (!titular) errores.push(d('correo_titular') ? `No hay un usuario activo con el correo ${d('correo_titular')}` : 'Falta el correo del titular');
+   const titular = d('correo_titular') ? ctx.usuarios.find(u => key(u.correo) === key(d('correo_titular'))) : ctx.administrador;
+   if (!titular) errores.push(d('correo_titular') ? `No hay un usuario activo con el correo ${d('correo_titular')}` : 'No hay un administrador activo para asignarlo como titular');
+   else if (!d('correo_titular')) avisos.push(`Titular: administrador ${titular.correo}`);
    const respaldo = d('correo_respaldo') ? ctx.usuarios.find(u => key(u.correo) === key(d('correo_respaldo'))) : undefined; if (d('correo_respaldo') && !respaldo) errores.push(`No hay un usuario activo con el correo ${d('correo_respaldo')}`);
    const rfc = d('rfc').toUpperCase(); if (rfc && !RFC_REGEX.test(rfc)) { errores.push('RFC con formato inválido'); omitible = true; }
    const rango = d('rango_potencial') ? fromLabel(d('rango_potencial'), rangos) : 'medio'; if (!rango) errores.push('Rango de potencial inválido (alto, medio o bajo)');
@@ -98,7 +105,7 @@ export function validarImportacion(tipo: TipoImport, filas: Record<string, unkno
    else if (rfc && (ctx.cuentas.some(c => c.rfc?.toUpperCase() === rfc) || vistos.rfc.has(rfc))) duplicado = 'Ya existe una cuenta con este RFC';
    else if (d('id_erp') && (ctx.cuentas.some(c => c.id_erp && key(c.id_erp) === key(d('id_erp'))) || vistos.erp.has(key(d('id_erp'))))) duplicado = 'Ya existe una cuenta con este ID del ERP';
    if (n) vistos.nombres.add(n); if (rfc) vistos.rfc.add(rfc); if (d('id_erp')) vistos.erp.add(key(d('id_erp')));
-   const candidato = { nombre: d('nombre'), id_erp: d('id_erp'), rfc: omitible && rfc && !RFC_REGEX.test(rfc) ? '' : rfc, industria_id: industria?.id ?? '', giro: d('giro'), giro_id: null, grupo_id: grupo?.id ?? null, sitio_web: d('sitio_web'), potencial: d('potencial'), potencial_rango: rango ?? 'medio', zona_id: zona?.id ?? null, pais: d('pais') || 'México', estado: d('estado'), municipio: d('municipio'), calle_numero: d('calle_numero'), colonia: d('colonia'), codigo_postal: d('codigo_postal'), valor_estimado_anual: num(d('valor_estimado_anual')), etapa_relacion: d('etapa'), titular_id: titular?.id ?? '', respaldo_id: respaldo?.id ?? null, dias_sin_contacto: num(d('dias_sin_contacto')) ?? 30 };
+   const candidato = { nombre: d('nombre'), id_erp: d('id_erp'), rfc: omitible && rfc && !RFC_REGEX.test(rfc) ? '' : rfc, industria_id: industria?.id ?? (d('industria') ? CATALOGO_PENDIENTE : ''), giro: d('giro'), giro_id: null, grupo_id: grupo?.id ?? (d('grupo') ? CATALOGO_PENDIENTE : null), sitio_web: d('sitio_web'), potencial: d('potencial'), potencial_rango: rango ?? 'medio', zona_id: zona?.id ?? null, pais: d('pais') || 'México', estado: d('estado'), municipio: d('municipio'), calle_numero: d('calle_numero'), colonia: d('colonia'), codigo_postal: d('codigo_postal'), valor_estimado_anual: num(d('valor_estimado_anual')), etapa_relacion: d('etapa'), titular_id: titular?.id ?? '', respaldo_id: respaldo?.id ?? null, dias_sin_contacto: num(d('dias_sin_contacto')) ?? 30 };
    const parsed = cuentaSchema.safeParse(candidato);
    if (!parsed.success) for (const issue of parsed.error.issues) { const m = issue.message.startsWith('Invalid') ? `Campo ${String(issue.path[0])} inválido` : issue.message; if (!errores.includes(m) && !(issue.path[0] === 'titular_id' && !titular) && !(issue.path[0] === 'industria_id' && d('industria') && !industria)) errores.push(issue.path[0] === 'industria_id' ? 'Falta la industria' : m); }
    else registro = parsed.data;
@@ -116,7 +123,7 @@ export function validarImportacion(tipo: TipoImport, filas: Record<string, unkno
   }
   if (errores.length && !omitible) registro = null;
   if (omitible && errores.length && errores.some(e => !e.startsWith('RFC'))) { omitible = false; registro = null; }
-  return { fila: i + 2, datos, errores, duplicado, omitible, registro };
+  return { fila: i + 2, datos, errores, avisos, duplicado, omitible, registro };
  });
 }
 /** Filas que se guardarán: sin duplicado y sin errores; las omitibles solo si el usuario decide omitir el dato inválido. */

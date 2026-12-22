@@ -35,6 +35,31 @@ describe('Coberturas', () => {
  it('fin no anterior al inicio y quien cubre distinto del ausente', () => { expect(coberturaSchema.safeParse({ ...co, fecha_fin: '2026-10-31' }).success).toBe(false); expect(coberturaSchema.safeParse({ ...co, cubre_id: A }).success).toBe(false); });
 });
 describe('Importación', () => {
+ it('acepta un grupo nuevo e indica que se creará al confirmar', () => {
+  const filas = validarImportacion('cuentas', [{ nombre: 'Grupo nuevo', industria: 'Manufactura', grupo: '  Grupo Nuevo  ', correo_titular: 'titular@empresa.com' }], ctx);
+  expect(filas[0]?.errores).toEqual([]); expect(filas[0]?.avisos).toContain('Se creará el grupo "Grupo Nuevo"'); expect(filasAGuardar(filas, false)).toHaveLength(1);
+ });
+ it('acepta una industria nueva y mantiene obligatoria la industria', () => {
+  const filas = validarImportacion('cuentas', [{ nombre: 'Industria nueva', industria: 'Servicios', correo_titular: 'titular@empresa.com' }, { nombre: 'Sin industria', industria: '', correo_titular: 'titular@empresa.com' }], ctx);
+  expect(filas[0]?.avisos).toContain('Se creará la industria "Servicios"'); expect(filasAGuardar(filas, false)).toHaveLength(1); expect(filas[1]?.errores).toContain('Falta la industria');
+ });
+ it('asigna el administrador cuando el titular está vacío, ausente o solo tiene espacios', () => {
+  const administrador = { id: B, correo: 'admin@empresa.com' };
+  const filas = validarImportacion('cuentas', [{ nombre: 'Vacío', industria: 'Manufactura', correo_titular: '' }, { nombre: 'Ausente', industria: 'Manufactura' }, { nombre: 'Espacios', industria: 'Manufactura', correo_titular: '  ' }], { ...ctx, administrador });
+  expect(filasAGuardar(filas, false)).toHaveLength(3); expect(filas.every(f => f.registro?.['titular_id'] === B && f.avisos.includes('Titular: administrador admin@empresa.com'))).toBe(true);
+ });
+ it('no sustituye un titular informado ni un correo desconocido por el administrador', () => {
+  const filas = validarImportacion('cuentas', [{ nombre: 'Titular indicado', industria: 'Manufactura', correo_titular: 'TITULAR@empresa.com' }, { nombre: 'Desconocido', industria: 'Manufactura', correo_titular: 'otro@empresa.com' }], { ...ctx, administrador: { id: B, correo: 'admin@empresa.com' } });
+  expect(filas[0]?.registro?.['titular_id']).toBe(A); expect(filas[1]?.registro).toBeNull(); expect(filas[1]?.errores).toContain('No hay un usuario activo con el correo otro@empresa.com');
+ });
+ it('reutiliza catálogos ignorando mayúsculas y espacios externos', () => {
+  const filas = validarImportacion('cuentas', [{ nombre: 'Existentes', industria: ' MANUFACTURA ', grupo: ' GRUPO UNO ', correo_titular: 'titular@empresa.com' }], { ...ctx, grupos: [{ id: C, nombre: 'Grupo Uno' }] });
+  expect(filas[0]?.avisos).toEqual([]); expect(filas[0]?.registro).toMatchObject({ industria_id: IND, grupo_id: C });
+ });
+ it('rechaza titular vacío si la empresa no tiene administrador activo', () => {
+  const filas = validarImportacion('cuentas', [{ nombre: 'Sin administrador', industria: 'Manufactura' }], { ...ctx, administrador: null });
+  expect(filas[0]?.registro).toBeNull(); expect(filasAGuardar(filas, false)).toHaveLength(0);
+ });
  it('importa un giro sin catálogo ni vínculo con industria', () => { const f = validarImportacion('cuentas', [{ nombre: 'Giro libre', industria: 'Manufactura', giro: 'Consultoría y servicios especializados', correo_titular: 'titular@empresa.com' }], ctx); expect(f[0]?.errores).toEqual([]); expect(f[0]?.registro?.['giro']).toBe('Consultoría y servicios especializados'); expect(filasAGuardar(f, false)).toHaveLength(1); });
  it('incluye y conserva los campos del domicilio al importar cuentas', () => {
   expect(columnasCuentas).toEqual(expect.arrayContaining(['calle_numero', 'colonia', 'codigo_postal']));

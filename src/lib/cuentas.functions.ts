@@ -158,15 +158,25 @@ export const archivarCobertura = createServerFn({ method: 'POST' }).middleware([
  return { ok: true };
 });
 
+async function leerImportacion(query: any) {
+ const filas: any[] = [];
+ for (;;) {
+  const { data, error } = await query.order('id').range(filas.length, filas.length + 499);
+  if (error) return { data: [], error };
+  if (!data?.length) return { data: filas, error: null };
+  filas.push(...data);
+ }
+}
 async function contextoImportacion(sb: any): Promise<ImportContext> {
- const [cu, pe, ind, gir, gru, zon, usr] = await Promise.all([
-  sb.from('cuentas').select('id,nombre,rfc,id_erp'), sb.from('personas').select('correo_laboral').not('correo_laboral', 'is', null),
-  sb.from('industrias').select('id,nombre').eq('archivado', false), sb.from('giros').select('id,nombre,industria_id').eq('archivado', false),
-  sb.from('grupos').select('id,nombre').eq('archivado', false), sb.from('zonas').select('id,nombre').eq('archivado', false),
-  sb.from('profiles').select('id,correo').eq('activo', true).eq('archivado', false),
+ const [cu, pe, ind, gir, gru, zon, usr, admin] = await Promise.all([
+  leerImportacion(sb.from('cuentas').select('id,nombre,rfc,id_erp')), leerImportacion(sb.from('personas').select('correo_laboral').not('correo_laboral', 'is', null)),
+  leerImportacion(sb.from('industrias').select('id,nombre').eq('archivado', false)), leerImportacion(sb.from('giros').select('id,nombre,industria_id').eq('archivado', false)),
+  leerImportacion(sb.from('grupos').select('id,nombre').eq('archivado', false)), leerImportacion(sb.from('zonas').select('id,nombre').eq('archivado', false)),
+  leerImportacion(sb.from('profiles').select('id,correo').eq('activo', true).eq('archivado', false)),
+  sb.rpc('administrador_importacion'),
  ]);
- if ([cu, pe, ind, gir, gru, zon, usr].some(r => r.error)) throw new Error('No fue posible preparar la importación.');
- return { cuentas: cu.data, correosPersonas: pe.data.map((p: { correo_laboral: string }) => p.correo_laboral.toLowerCase()), industrias: ind.data, giros: gir.data, grupos: gru.data, zonas: zon.data, usuarios: usr.data };
+ if ([cu, pe, ind, gir, gru, zon, usr, admin].some(r => r.error)) throw new Error('No fue posible preparar la importación.');
+ return { cuentas: cu.data, correosPersonas: pe.data.map((p: { correo_laboral: string }) => p.correo_laboral.toLowerCase()), industrias: ind.data, giros: gir.data, grupos: gru.data, zonas: zon.data, usuarios: usr.data, administrador: admin.data?.[0] ?? null };
 }
 const filasSchema = z.object({ tipo: z.enum(['cuentas', 'personas']), filas: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.null()]))).max(2000) });
 async function puedeImportar(sb: any, userId: string) { const r = await misRoles(sb, userId); if (!r.has('administrador') && !r.has('analista')) throw new Error('Solo administradores y analistas pueden importar.'); }
@@ -179,15 +189,16 @@ export const confirmarImportacion = createServerFn({ method: 'POST' }).middlewar
  const sb = context.supabase; await puedeImportar(sb, context.userId);
  const filas = validarImportacion(data.tipo, data.filas, await contextoImportacion(sb));
  const guardar = filasAGuardar(filas, data.omitirInvalidos);
- const { data: org } = await sb.rpc('mi_organizacion');
- let creadas = 0; const errores: { fila: number; mensaje: string }[] = [];
+ const { data: org, error: orgError } = await sb.rpc('mi_organizacion');
+ if (orgError || !org) throw new Error('No fue posible verificar tu empresa.');
+ let creadas = 0; const ids: string[] = []; const errores: { fila: number; mensaje: string }[] = [];
  for (const f of guardar) {
   const base = { ...f.registro, organizacion_id: org as string, creado_por: context.userId };
-  const { error } = data.tipo === 'cuentas' ? await sb.from('cuentas').insert({ ...base, estado_salud: 'verde' } as never) : await sb.from('personas').insert(base as never);
-  if (error) { try { amigable(error, 'No se pudo guardar'); } catch (e) { errores.push({ fila: f.fila, mensaje: e instanceof Error ? e.message : 'No se pudo guardar' }); } } else creadas++;
+  const { data: id, error } = data.tipo === 'cuentas' ? await sb.rpc('importar_cuenta', { _datos: f.registro as never, _industria: f.datos['industria'] ?? '', _grupo: f.datos['grupo'] ?? '', _titular_vacio: !f.datos['correo_titular'] }) : await sb.from('personas').insert(base as never);
+  if (error) { try { amigable(error, 'No se pudo guardar'); } catch (e) { errores.push({ fila: f.fila, mensaje: e instanceof Error ? e.message : 'No se pudo guardar' }); } } else { creadas++; if (typeof id === 'string') ids.push(id); }
  }
  const omitidas = filas.filter(f => f.duplicado).length;
- return { creadas, omitidas, conError: filas.length - creadas - omitidas, errores };
+ return { creadas, omitidas, conError: filas.length - creadas - omitidas, errores, ids };
 });
 
 export const listPersonas = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {

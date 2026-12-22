@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Importación de cuentas: crea grupos e industrias faltantes al confirmar y asigna el administrador principal cuando el titular está vacío; CSV, Excel, reutilización y reversión de filas fallidas verificados; 155 pruebas pasan, revisión sin hallazgos críticos o altos y registros temporales archivados.
 - [x] Mostrar el grupo de cada cuenta en P-20 y abrir esa lista desde el nombre del grupo en P-15 con el filtro seleccionado; navegación, resultados y limpieza verificados en la aplicación, 144 pruebas pasan.
 - [x] Invitaciones y cambios de correo admiten cualquier dominio; autorización administrativa y organización conservadas, 144 pruebas pasan y formularios verificados sin enviar correos reales.
 - [x] Nueve hallazgos seleccionados corregidos y marcados: actividad, roles, coberturas, parámetros de salud, recálculo interno, validación de notas, reasignación y fórmulas CSV; 139 pruebas pasan y pantallas/descargas verificadas.

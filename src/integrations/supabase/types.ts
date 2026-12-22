@@ -2203,6 +2203,13 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      administrador_importacion: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          correo: string
+          id: string
+        }[]
+      }
       bloquear_edicion_tenant: {
         Args: { _operacion: string; _org: string }
         Returns: undefined
@@ -2321,6 +2328,15 @@ export type Database = {
             Returns: undefined
           }
       hoy_mx: { Args: Record<PropertyKey, never>; Returns: string }
+      importar_cuenta: {
+        Args: {
+          _datos: Json
+          _grupo: string
+          _industria: string
+          _titular_vacio: boolean
+        }
+        Returns: string
+      }
       liberar_edicion_tenant: {
         Args: { _operacion: string; _org: string }
         Returns: undefined
