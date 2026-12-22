@@ -32,7 +32,7 @@ export const Route = createFileRoute('/api/public/jobs/resumen-diario')({
     const { razones } = await cargarRazones(sb,p.id);
     const nuevas = nuevasParaResumen(razones,logs.flatMap(l=>l.claves),true);
     if (!nuevas.length) return {enviado:false};
-    await enviarResumen({ correo: p.correo, nombre: p.nombre, razones: nuevas, origen: new URL(request.url).origin, idempotencia: `contacto-resumen-${p.id}-${hoy}` });
+    await enviarResumen({ correo: p.correo, nombre: p.nombre, razones: nuevas, idempotencia: `contacto-resumen-${p.id}-${hoy}` });
     const { error: saveError } = await sb.from('envios_resumen').insert({organizacion_id:p.organizacion_id,perfil_id:p.id,razones:nuevas.length,claves:nuevas.map(r=>r.clave)});
     if (saveError) throw new Error('Correo aceptado, pero no se pudo registrar el envío.');
     return {enviado:true};
