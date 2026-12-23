@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { visibleSections, inviteSchema, manageSchema, profileSchema, formatDate, restringePorRelacion, filtrarPorRelacionesVisibles, filtrarNotasVinculadas } from '@/lib/contacto';
+import { visibleSections, inviteSchema, manageSchema, profileSchema, formatDate, filtrarPorRelacionesVisibles, filtrarNotasVinculadas } from '@/lib/contacto';
 import { actualizarTenantSchema, crearTenantSchema, estadoTenant } from '@/lib/tenants';
 describe('Permisos y reglas de En Contacto', () => {
  it('solo administrador tiene Usuarios', () => { expect(visibleSections(['administrador']).usuarios).toBe(true); for (const role of ['director','analista','ejecutivo'] as const) expect(visibleSections([role]).usuarios).toBe(false); });
@@ -8,19 +8,17 @@ describe('Permisos y reglas de En Contacto', () => {
  it('no admite una invitación sin roles', () => { expect(inviteSchema.safeParse({ nombre:'Persona Prueba', correo:'prueba@example.com', roles:[], origen:'https://contacto.example.com' }).success).toBe(false); });
  it('no admite un rol inventado', () => { expect(manageSchema.safeParse({ id:'10000000-0000-4000-8000-000000000001', roles:['propietario'], activo:true, reasignaciones:{} }).success).toBe(false); });
  it('el perfil no contiene roles ni permite modificarlos', () => { const result = profileSchema.parse({ nombre:'Rafael López', recibe_resumen_diario:true, roles:['administrador'] }); expect('roles' in result).toBe(false); });
- it('limita por relación solo a ejecutivos y analistas sin roles gestores', () => {
-  expect(restringePorRelacion(['ejecutivo'])).toBe(true);
-  expect(restringePorRelacion(['analista'])).toBe(true);
-  expect(restringePorRelacion(['director'])).toBe(false);
-  expect(restringePorRelacion(['administrador'])).toBe(false);
-  expect(restringePorRelacion(['ejecutivo','director'])).toBe(false);
- });
- it('Todos conserva todas las cuentas y una selección deja solo sus relaciones', () => {
+ it('Todos conserva todas las cuentas y una selección múltiple deja solo sus relaciones para cualquier rol', () => {
   const cuentas = [{ id:'a', relacion_id:'cliente' }, { id:'b', relacion_id:'proveedor' }, { id:'c', relacion_id:null }];
-  expect(filtrarPorRelacionesVisibles(cuentas,['ejecutivo'],[])).toEqual(cuentas);
-  expect(filtrarPorRelacionesVisibles(cuentas,['ejecutivo'],['proveedor']).map(c => c.id)).toEqual(['b']);
-  expect(filtrarPorRelacionesVisibles(cuentas,['analista'],['cliente','proveedor']).map(c => c.id)).toEqual(['a','b']);
-  expect(filtrarPorRelacionesVisibles(cuentas,['director'],['proveedor'])).toEqual(cuentas);
+  expect(filtrarPorRelacionesVisibles(cuentas,[])).toEqual(cuentas);
+  expect(filtrarPorRelacionesVisibles(cuentas,['proveedor']).map(c => c.id)).toEqual(['b']);
+  expect(filtrarPorRelacionesVisibles(cuentas,['cliente','proveedor']).map(c => c.id)).toEqual(['a','b']);
+ });
+ it('la edición admite varias relaciones para administradores, directores y roles combinados', () => {
+  const relaciones = ['10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000003'];
+  for (const roles of [['administrador'],['director'],['administrador','ejecutivo'],['director','analista']]) {
+   expect(manageSchema.safeParse({ id:'10000000-0000-4000-8000-000000000001', roles, activo:true, reasignaciones:{}, relaciones }).success).toBe(true);
+  }
  });
  it('una nota vinculada a una cuenta restringida no entra por otra cuenta o persona', () => {
   const notas = [{ id:'visible' }, { id:'mixta' }, { id:'persona-restringida' }];

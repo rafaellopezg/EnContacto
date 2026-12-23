@@ -288,6 +288,20 @@
       "when": 1797983687981,
       "tag": "0040_visibilidad_cuentas_por_relacion",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798046096277,
+      "tag": "0041_relaciones_visibles_todos_los_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798046297945,
+      "tag": "0042_guardar_relaciones_propias_administrador",
+      "breakpoints": true
     }
   ]
 }

@@ -4,11 +4,8 @@ export type Role = typeof roles[number];
 export const roleLabels: Record<Role, string> = { administrador: 'Administrador', director: 'Director', analista: 'Analista', ejecutivo: 'Ejecutivo' };
 export const inviteSchema = z.object({ nombre: z.string().trim().min(2, 'Escribe el nombre completo').max(120), correo: z.email('Escribe un correo válido').max(254), roles: z.array(z.enum(roles)).min(1, 'Selecciona al menos un rol'), origen: z.url() });
 export const manageSchema = z.object({ id: z.guid(), roles: z.array(z.enum(roles)).min(1), activo: z.boolean(), reasignaciones: z.record(z.guid(), z.guid()), relaciones: z.array(z.guid()).min(1, 'Selecciona al menos una relación o Todos').nullable() });
-export function restringePorRelacion(userRoles: readonly Role[]) {
- return userRoles.some(r => r === 'ejecutivo' || r === 'analista') && !userRoles.some(r => r === 'administrador' || r === 'director');
-}
-export function filtrarPorRelacionesVisibles<T extends { relacion_id: string | null }>(cuentas: T[], userRoles: readonly Role[], seleccion: readonly string[]) {
- if (!restringePorRelacion(userRoles) || !seleccion.length) return cuentas;
+export function filtrarPorRelacionesVisibles<T extends { relacion_id: string | null }>(cuentas: T[], seleccion: readonly string[]) {
+ if (!seleccion.length) return cuentas;
  const permitidas = new Set(seleccion);
  return cuentas.filter(c => c.relacion_id !== null && permitidas.has(c.relacion_id));
 }
