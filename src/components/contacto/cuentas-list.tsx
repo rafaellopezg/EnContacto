@@ -19,12 +19,12 @@ export function HealthDot({ value, motivo }: { value: string; motivo?: string | 
 
 export function CuentasList() {
  const { data: cuentas } = useSuspenseQuery(cuentasQuery); const { data: cat } = useSuspenseQuery(catalogosQuery); const { data: me } = useSuspenseQuery(identityQuery);
- const { grupo: grupoId } = routeApi.useSearch();
+ const { grupo: grupoId, relacion: relacionId } = routeApi.useSearch();
  const navigate = routeApi.useNavigate();
  const soloEjecutivo = me.roles.every(r => r === 'ejecutivo');
  const [vista, setVista] = useState<'mis' | 'todas'>(soloEjecutivo ? 'mis' : 'todas');
  const [orden, setOrden] = useState<Orden>(null);
- const [q, setQ] = useState(''); const [show, setShow] = useState(Boolean(grupoId));
+ const [q, setQ] = useState(''); const [show, setShow] = useState(Boolean(grupoId || relacionId));
  const [f, setF] = useState({ industria: '', giro: '', zona: '', estado: '', rango: '', salud: '', titular: '', sinRespaldo: false });
  const nombre = useMemo(() => new Map(cat.usuarios.map(u => [u.id, u.nombre])), [cat.usuarios]);
  const industria = useMemo(() => new Map(cat.industrias.map(i => [i.id, i.nombre])), [cat.industrias]);
@@ -32,16 +32,17 @@ export function CuentasList() {
  const relaciones = useMemo(() => new Map(cat.relaciones.map(r => [r.id, r.nombre])), [cat.relaciones]);
  const term = q.trim().toLowerCase();
  const filtradas = cuentas.filter(c => (vista === 'todas' || c.mia) && (!term || c.nombre.toLowerCase().includes(term) || (c.rfc ?? '').toLowerCase().includes(term) || (c.id_erp ?? '').toLowerCase().includes(term))
-  && (!grupoId || c.grupo_id === grupoId) && (!f.industria || c.industria_id === f.industria) && (!f.giro || c.giro === f.giro) && (!f.zona || c.zona_id === f.zona) && (!f.estado || c.estado === f.estado) && (!f.rango || c.potencial_rango === f.rango) && (!f.salud || c.estado_salud === f.salud) && (!f.titular || c.titular_id === f.titular) && (!f.sinRespaldo || !c.respaldo_id));
+  && (!grupoId || c.grupo_id === grupoId) && (!relacionId || c.relacion_id === relacionId) && (!f.industria || c.industria_id === f.industria) && (!f.giro || c.giro === f.giro) && (!f.zona || c.zona_id === f.zona) && (!f.estado || c.estado === f.estado) && (!f.rango || c.potencial_rango === f.rango) && (!f.salud || c.estado_salud === f.salud) && (!f.titular || c.titular_id === f.titular) && (!f.sinRespaldo || !c.respaldo_id));
   const hoy = hoyMx();
   const rows = ordenar(filtradas, orden, (c, col) => col === 'grupo' ? grupos.get(c.grupo_id ?? '') : col === 'relacion' ? relaciones.get(c.relacion_id ?? '') : col === 'industria' ? industria.get(c.industria_id ?? '') : col === 'salud' ? ({ rojo: 0, amarillo: 1, verde: 2 } as Record<string, number>)[c.estado_salud] : col === 'titular' ? nombre.get(c.titular_id) : col === 'respaldo' ? (c.respaldo_id ? nombre.get(c.respaldo_id) : null) : col === 'contacto' ? c.fecha_ultimo_contacto : col === 'diasContacto' ? diasDesdeContacto(c.fecha_ultimo_contacto, hoy) : c.nombre);
  const op = { orden, setOrden };
- const activos = Object.values(f).filter(Boolean).length + (grupoId ? 1 : 0);
+ const activos = Object.values(f).filter(Boolean).length + (grupoId ? 1 : 0) + (relacionId ? 1 : 0);
  const set = (k: keyof typeof f, v: string | boolean) => setF({ ...f, [k]: v, ...(k === 'industria' ? { giro: '' } : {}) });
  function cambiarGrupo(valor: string) { void navigate({ to: '.', search: prev => ({ ...prev, grupo: valor }), replace: true }); }
+ function cambiarRelacion(valor: string) { void navigate({ to: '.', search: prev => ({ ...prev, relacion: valor }), replace: true }); }
  function limpiarFiltros() {
   setF({ industria: '', giro: '', zona: '', estado: '', rango: '', salud: '', titular: '', sinRespaldo: false });
-  void navigate({ to: '.', search: prev => ({ ...prev, grupo: '' }), replace: true });
+  void navigate({ to: '.', search: prev => ({ ...prev, grupo: '', relacion: '' }), replace: true });
  }
  const puedeCrear = me.roles.some(r => r !== 'ejecutivo'); const puedeImportar = me.roles.some(r => r === 'administrador' || r === 'analista');
  return <>
@@ -50,6 +51,7 @@ export function CuentasList() {
   <div className="user-toolbar"><div className="search-box"><Search /><input aria-label="Buscar cuentas" placeholder="Buscar por nombre, RFC o ID del ERP" value={q} onChange={e => setQ(e.target.value)} /></div><Button variant="outline" onClick={() => setShow(!show)} aria-expanded={show}><SlidersHorizontal />Filtros{activos ? ` (${activos})` : ''}</Button></div>
   {show && <div className="filter-grid">
    <Sel label="Grupo" value={grupoId} onChange={cambiarGrupo} options={cat.grupos.map(g => [g.id, g.nombre])} />
+   <Sel label="Relación" value={relacionId} onChange={cambiarRelacion} options={cat.relaciones.map(r => [r.id, r.nombre])} />
    <Sel label="Industria" value={f.industria} onChange={v => set('industria', v)} options={cat.industrias.map(g => [g.id, g.nombre])} />
    <Sel label="Giro" value={f.giro} onChange={v => set('giro', v)} options={[...new Set(cuentas.filter(c => !f.industria || c.industria_id === f.industria).map(c => c.giro).filter((g): g is string => Boolean(g)))].sort((a, b) => a.localeCompare(b)).map(g => [g, g])} />
    <Sel label="Zona" value={f.zona} onChange={v => set('zona', v)} options={cat.zonas.map(g => [g.id, g.nombre])} />
