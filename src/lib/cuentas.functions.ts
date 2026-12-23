@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { cuentaSchema, relacionSchema, personaSchema, coberturaSchema, esMiCuenta, validarImportacion, filasAGuardar, hoyMx, type ImportContext } from './cuentas';
+import { avisarCuentasAgregadas } from './cuentas-avisos.server';
 
 type Db = { message: string; code?: string; details?: string } | null;
 function amigable(error: Db, fallback: string): never {
@@ -99,8 +100,9 @@ export const saveCuenta = createServerFn({ method: 'POST' }).middleware([require
  }
  if (!['administrador', 'director', 'analista'].some(r => roles.has(r))) throw new Error('Solo administradores, directores y analistas dan de alta cuentas.');
  const { data: org } = await sb.rpc('mi_organizacion');
- const { data: r, error } = await sb.from('cuentas').insert({ ...campos, organizacion_id: org as string, creado_por: context.userId, estado_salud: 'verde' }).select('id').single();
+ const { data: r, error } = await sb.from('cuentas').insert({ ...campos, organizacion_id: org as string, creado_por: context.userId, estado_salud: 'verde' }).select('id,nombre').single();
  if (error || !r) amigable(error, 'No se pudo crear la cuenta.');
+ await avisarCuentasAgregadas(sb, { cuentas: [r], organizacionId: org as string, creadoPor: context.userId, origen: 'manual', claveEvento: r.id });
  return { id: r.id };
 });
 
@@ -206,12 +208,14 @@ export const confirmarImportacion = createServerFn({ method: 'POST' }).middlewar
  const guardar = filasAGuardar(filas, data.omitirInvalidos);
  const { data: org, error: orgError } = await sb.rpc('mi_organizacion');
  if (orgError || !org) throw new Error('No fue posible verificar tu empresa.');
- let creadas = 0; const ids: string[] = []; const errores: { fila: number; mensaje: string }[] = [];
+ let creadas = 0; const ids: string[] = []; const cuentasCreadas: { id: string; nombre: string }[] = []; const errores: { fila: number; mensaje: string }[] = [];
  for (const f of guardar) {
   const base = { ...f.registro, organizacion_id: org as string, creado_por: context.userId };
   const { data: id, error } = data.tipo === 'cuentas' ? await sb.rpc('importar_cuenta', { _datos: f.registro as never, _industria: f.datos['industria'] ?? '', _grupo: f.datos['grupo'] ?? '', _titular_vacio: !f.datos['correo_titular'] }) : await sb.from('personas').insert(base as never);
-  if (error) { try { amigable(error, 'No se pudo guardar'); } catch (e) { errores.push({ fila: f.fila, mensaje: e instanceof Error ? e.message : 'No se pudo guardar' }); } } else { creadas++; if (typeof id === 'string') ids.push(id); }
+  if (error) { try { amigable(error, 'No se pudo guardar'); } catch (e) { errores.push({ fila: f.fila, mensaje: e instanceof Error ? e.message : 'No se pudo guardar' }); } } else { creadas++; if (typeof id === 'string') { ids.push(id); if (data.tipo === 'cuentas') cuentasCreadas.push({ id, nombre: String(f.datos['nombre'] ?? 'Cuenta sin nombre') }); } }
  }
+ const primera = cuentasCreadas[0]; const ultima = cuentasCreadas[cuentasCreadas.length - 1];
+ if (primera && ultima) await avisarCuentasAgregadas(sb, { cuentas: cuentasCreadas, organizacionId: org as string, creadoPor: context.userId, origen: 'importacion', claveEvento: `${primera.id}-${cuentasCreadas.length}-${ultima.id}` });
  const omitidas = filas.filter(f => f.duplicado).length;
  return { creadas, omitidas, conError: filas.length - creadas - omitidas, errores, ids };
 });

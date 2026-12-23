@@ -5,7 +5,9 @@ vi.mock('@tanstack/react-start', () => ({ createServerFn: () => {
  return chain;
 } }));
 vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
+vi.mock('@/lib/cuentas-avisos.server', () => ({ avisarCuentasAgregadas: vi.fn(async () => true) }));
 import { confirmarImportacion, previsualizarImportacion } from '@/lib/cuentas.functions';
+import { avisarCuentasAgregadas } from '@/lib/cuentas-avisos.server';
 const admin = { id: '10000000-0000-4000-8000-000000000001', correo: 'admin@empresa.com' };
 function contexto(rol = 'administrador', failure = false) {
  const rpc = vi.fn(async (name: string) => ({ data: name === 'administrador_importacion' ? [admin] : name === 'importar_cuenta' ? admin.id : admin.id, error: name === 'importar_cuenta' && failure ? { code: '42501', message: 'Denegado' } : null }));
@@ -32,6 +34,8 @@ describe('Confirmación de importación de cuentas', () => {
    const result = await confirm({ data: { tipo: 'cuentas', filas: [fila], omitirInvalidos: false }, context });
    expect(result).toMatchObject({ creadas: 1, conError: 0, ids: [admin.id] });
    expect(context.rpc).toHaveBeenCalledWith('importar_cuenta', expect.objectContaining({ _industria: 'Industria nueva', _grupo: 'Grupo nuevo', _titular_vacio: true, _datos: expect.objectContaining({ titular_id: admin.id }) }));
+   expect(avisarCuentasAgregadas).toHaveBeenCalledWith(context.supabase, expect.objectContaining({ origen: 'importacion', organizacionId: admin.id, creadoPor: admin.id, cuentas: [{ id: admin.id, nombre: 'Nueva cuenta' }] }));
+   vi.mocked(avisarCuentasAgregadas).mockClear();
   }
  });
  it('no envía filas inválidas al guardado y registra fallos de permiso', async () => {
@@ -39,6 +43,7 @@ describe('Confirmación de importación de cuentas', () => {
   const result = await confirm({ data: { tipo: 'cuentas', filas: [fila, { ...fila, nombre: 'Sin industria', industria: '' }], omitirInvalidos: false }, context });
   expect(context.rpc.mock.calls.filter(call => call[0] === 'importar_cuenta')).toHaveLength(1);
   expect(result).toMatchObject({ creadas: 0, conError: 2, errores: [{ fila: 2, mensaje: 'No tienes permiso para hacer este cambio.' }] });
+  expect(avisarCuentasAgregadas).not.toHaveBeenCalled();
  });
  it('rechaza a quien no tiene permiso para importar antes de consultar el administrador', async () => {
   const context = contexto('ejecutivo');
