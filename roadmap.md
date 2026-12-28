@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Corregir el alta manual de cuentas: la regla ya no busca la cuenta nueva antes de que exista; alta real con rafael@strata.mx en STRATA verificada y deshecha, relación no asignada bloqueada y 176 pruebas aprobadas.
 - [x] Aviso en español a encontacto@strata.mx al crear cuentas: un correo por alta individual y un resumen por lote de importación, sin bloquear el guardado si el correo falla. Plantilla renderizada y 175 pruebas aprobadas.
 - [ ] Confirmar la recepción del aviso de cuentas agregadas cuando el dominio notify.demo.en-contacto.com supere la revisión de DNS en Más → Emails.
 - [x] Selección múltiple de relaciones visibles para cualquier usuario en P-62, incluidos directores, administradores y el propio administrador; Todos se conserva como valor inicial y la selección rige accesos directos, datos relacionados, archivos y resúmenes. Guardado y restauración verificados en pantalla, permisos comprobados de forma reversible y 169 pruebas aprobadas.
