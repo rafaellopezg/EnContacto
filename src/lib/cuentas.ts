@@ -117,7 +117,7 @@ export function validarImportacion(tipo: TipoImport, filas: Record<string, unkno
    const correo = key(d('correo_laboral'));
    if (correo && (ctx.correosPersonas.includes(correo) || vistos.correos.has(correo))) duplicado = 'Ya existe una persona con este correo laboral';
    if (correo) vistos.correos.add(correo);
-   const rol = d('rol_compra') ? fromLabel(d('rol_compra'), rolesCompra) : null; if (d('rol_compra') && !rol) errores.push('Rol en la compra inválido');
+   const rol = d('rol_compra') ? fromLabel(d('rol_compra'), rolesCompra) : null; if (d('rol_compra') && !rol) errores.push('Rol en la relación inválido');
    const inf = d('influencia') ? fromLabel(d('influencia'), influencias) : null; if (d('influencia') && !inf) errores.push('Influencia inválida');
    const pos = d('postura') ? fromLabel(d('postura'), posturas) : null; if (d('postura') && !pos) errores.push('Postura inválida');
    const parsed = personaSchema.safeParse({ cuenta_id: cuenta?.id ?? '', nombre: d('nombre'), puesto: d('puesto'), area: d('area'), correo_laboral: d('correo_laboral'), telefono_laboral: d('telefono_laboral'), rol_compra: rol, influencia: inf, postura: pos, linkedin_url: d('linkedin'), institucion_estudios: d('institucion_estudios'), dia_nacimiento: num(d('dia_nacimiento')), mes_nacimiento: num(d('mes_nacimiento')) });

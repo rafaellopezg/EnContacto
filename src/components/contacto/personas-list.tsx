@@ -31,14 +31,14 @@ export function PersonasList() {
     <Sel label="Cuenta" value={f.cuenta} onChange={v => set('cuenta', v)} options={cuentas} />
     <Sel label="Puesto" value={f.puesto} onChange={v => set('puesto', v)} options={opciones('puesto')} />
     <Sel label="Área" value={f.area} onChange={v => set('area', v)} options={opciones('area')} />
-    <Sel label="Rol de compra" value={f.rol} onChange={v => set('rol', v)} options={rolesCompra.map(v => [v, labels[v] ?? v])} />
+    <Sel label="Rol en la relación" value={f.rol} onChange={v => set('rol', v)} options={rolesCompra.map(v => [v, labels[v] ?? v])} />
     <Sel label="Influencia" value={f.influencia} onChange={v => set('influencia', v)} options={influencias.map(v => [v, labels[v] ?? v])} />
     <Sel label="Postura" value={f.postura} onChange={v => set('postura', v)} options={posturas.map(v => [v, labels[v] ?? v])} />
     <Sel label="Estado" value={f.estado} onChange={v => set('estado', v)} options={estadosPersona.map(v => [v, labels[v] ?? v])} />
     {activos > 0 && <Button variant="ghost" onClick={() => setF(vacios)}><X />Limpiar filtros</Button>}
    </div>}
   <div className="user-count">{rows.length} {rows.length === 1 ? 'persona' : 'personas'}</div>
-  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="nombre" label="Nombre" {...p} /><Th col="cuenta" label="Cuenta" {...p} /><Th col="puesto" label="Puesto" {...p} /><Th col="rol_compra" label="Rol de compra" {...p} /><Th col="postura" label="Postura" {...p} /><Th col="estado" label="Estado" {...p} /><Th col="fecha_ultimo_contacto" label="Último contacto" {...p} /></tr></thead><tbody>
+  <div className="table-wrap"><table className="user-table"><thead><tr><Th col="nombre" label="Nombre" {...p} /><Th col="cuenta" label="Cuenta" {...p} /><Th col="puesto" label="Puesto" {...p} /><Th col="rol_compra" label="Rol en la relación" {...p} /><Th col="postura" label="Postura" {...p} /><Th col="estado" label="Estado" {...p} /><Th col="fecha_ultimo_contacto" label="Último contacto" {...p} /></tr></thead><tbody>
    {rows.map(r => <tr key={r.id}><td><Link to="/personas/$personaId" params={{ personaId: r.id }} className="table-link">{r.nombre}</Link>{r.correo_laboral && <small className="block text-muted-foreground">{r.correo_laboral}</small>}</td><td>{r.cuenta ? <Link to="/cuentas/$cuentaId" params={{ cuentaId: r.cuenta_id }} className="table-link font-normal">{r.cuenta}</Link> : '—'}</td><td>{r.puesto ?? '—'}</td><td>{r.rol_compra ? labels[r.rol_compra] ?? r.rol_compra : '—'}</td><td>{r.postura ? labels[r.postura] ?? r.postura : '—'}</td><td>{labels[r.estado] ?? r.estado}</td><td className="text-muted-foreground">{r.fecha_ultimo_contacto ? formatDate(`${r.fecha_ultimo_contacto}T12:00:00`) : 'Sin registro'}</td></tr>)}
    {rows.length === 0 && <tr><td colSpan={7} className="text-center text-muted-foreground">No se encontraron personas.</td></tr>}
   </tbody></table></div>
