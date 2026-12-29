@@ -73,7 +73,7 @@ export const getCuenta = createServerFn({ method: 'GET' }).middleware([requireSu
  if (error) throw new Error('No fue posible cargar la cuenta.');
  if (!cuenta) return null;
  const [per, trx, cob, puede, roles] = await Promise.all([
-  sb.from('personas').select('id,nombre,puesto,rol_compra,influencia,postura,estado,foto_url').eq('cuenta_id', data.id).eq('archivado', false).order('nombre'),
+  sb.from('personas').select('id,nombre,puesto,area,rol_compra,influencia,postura,estado,foto_url').eq('cuenta_id', data.id).eq('archivado', false).order('nombre'),
   sb.from('transacciones').select('id,tipo,descripcion,monto,fecha,estado').eq('cuenta_id', data.id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('coberturas').select('id,ausente_id,cubre_id,fecha_inicio,fecha_fin,motivo,archivado').eq('archivado', false).in('ausente_id', [cuenta.titular_id, cuenta.respaldo_id].filter((x): x is string => Boolean(x))),
   sb.rpc('puede_editar_cuenta', { _cuenta_id: data.id }),
