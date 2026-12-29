@@ -330,6 +330,13 @@
       "when": 1798584304264,
       "tag": "0046_catalogos_cuestionarios_independientes",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798585191124,
+      "tag": "0047_cuestionario_cuentas_nuevos_tenants",
+      "breakpoints": true
     }
   ]
 }
