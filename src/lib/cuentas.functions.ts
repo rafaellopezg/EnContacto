@@ -133,7 +133,27 @@ export const getPersona = createServerFn({ method: 'GET' }).middleware([requireS
  ]);
  const puede = cuentaId ? (await sb.rpc('puede_editar_cuenta', { _cuenta_id: cuentaId })).data : false;
  const gestor = ['administrador', 'director', 'analista'].some(r => roles.has(r));
- return { persona, cuentas: cuentas.data ?? [], companeros: (companeros.data ?? []).filter(p => p.id !== data.id), relaciones: rel.data ?? [], permisos: { editar: gestor || (Boolean(puede) && (!persona || persona['creado_por'] === context.userId)), relacionar: gestor || Boolean(puede), salud: roles.has('administrador') || roles.has('director') }, yo: context.userId };
+ const dependientes: Pick<Database['public']['Tables']['personas']['Row'], 'id' | 'nombre' | 'area' | 'puesto' | 'rol_compra' | 'influencia' | 'postura' | 'estado' | 'foto_url'>[] = [];
+ const relacionesDependientes: Pick<Database['public']['Tables']['relaciones_internas']['Row'], 'id' | 'persona_id' | 'nombre' | 'perfil_id' | 'fuerza'>[] = [];
+ if (data.id) {
+  let offset = 0;
+  for (;;) {
+   const pagina = await sb.from('personas').select('id,nombre,area,puesto,rol_compra,influencia,postura,estado,foto_url').eq('reporta_a_id', data.id).eq('archivado', false).order('nombre').order('id').range(offset, offset + 199);
+   if (pagina.error) throw new Error('No fue posible cargar las personas que le reportan.');
+   if (!pagina.data?.length) break;
+   dependientes.push(...pagina.data);
+   let offsetRelaciones = 0;
+   for (;;) {
+     const relaciones = await sb.from('relaciones_internas').select('id,persona_id,nombre,perfil_id,fuerza').in('persona_id', pagina.data.map(p => p.id)).eq('archivado', false).order('id').range(offsetRelaciones, offsetRelaciones + 199);
+     if (relaciones.error) throw new Error('No fue posible cargar quién conoce a las personas que le reportan.');
+     if (!relaciones.data?.length) break;
+     relacionesDependientes.push(...relaciones.data);
+     offsetRelaciones += relaciones.data.length;
+   }
+   offset += pagina.data.length;
+  }
+ }
+ return { persona, cuentas: cuentas.data ?? [], companeros: (companeros.data ?? []).filter(p => p.id !== data.id), relaciones: rel.data ?? [], dependientes, relacionesDependientes, permisos: { editar: gestor || (Boolean(puede) && (!persona || persona['creado_por'] === context.userId)), relacionar: gestor || Boolean(puede), salud: roles.has('administrador') || roles.has('director') }, yo: context.userId };
 });
 
 export const savePersona = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => personaSchema.parse(d)).handler(async ({ data, context }) => {

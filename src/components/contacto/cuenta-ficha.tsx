@@ -11,10 +11,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { cuentaQuery, catalogosQuery } from '@/lib/cuentas.queries';
 import { reasignarCuenta } from '@/lib/cuentas.functions';
 import { useApertura } from './use-apertura';
-import { formatDate, initials } from '@/lib/contacto';
+import { formatDate } from '@/lib/contacto';
 import { labels } from '@/lib/cuentas';
-import { ordenar, type Orden } from '@/lib/pantallas';
-import { Th } from './orden';
+import { PersonasTabla } from './personas-tabla';
 import { HealthDot } from './cuentas-list';
 import { InteraccionesTab, CompromisosTab, ExpedienteTab, NotasTab, BitacoraTab, AdjuntosTab } from './cuenta-conocimiento';
 
@@ -25,19 +24,13 @@ const fecha = (d: string | null | undefined) => d ? formatDate(`${d}T12:00:00`) 
 export function CuentaFicha({ id }: { id: string }) {
  const { data } = useSuspenseQuery(cuentaQuery(id)); const { data: cat } = useSuspenseQuery(catalogosQuery);
  const [tab, setTab] = useState<typeof tabs[number]>('Resumen'); const [reasignar, setReasignar] = useState(false); const [inter, setInter] = useState(false);
- const [ordenPersonas, setOrdenPersonas] = useState<Orden>(null);
  useApertura('cuentas', id, Boolean(data));
  if (!data) return null;
  const { cuenta: c, personas, relaciones, coberturas, permisos } = data;
  const user = new Map(cat.usuarios.map(u => [u.id, u.nombre]));
  const nombreDe = (m: { id: string; nombre: string }[], v: string | null) => m.find(x => x.id === v)?.nombre ?? '—';
  const conRelacion = new Set(relaciones.map(r => r.persona_id));
- const personasOrdenadas = ordenar(personas, ordenPersonas, (p, col) => {
-  if (col === 'conoce') return relaciones.filter(r => r.persona_id === p.id).map(r => r.nombre ?? (r.perfil_id ? user.get(r.perfil_id) : undefined) ?? '—').join(' · ') || 'Nadie todavía';
-  if (col === 'nombre' || col === 'puesto' || col === 'area') return p[col] || '—';
-  if (col === 'rol_compra' || col === 'influencia' || col === 'postura' || col === 'estado') return labels[p[col] ?? ''] ?? p[col] ?? '—';
-  return null;
- });
+
   return <>
   <div className="page-heading"><div><div className="section-eyebrow"><Link to="/cuentas">Cuentas</Link> · {nombreDe(cat.industrias, c.industria_id)}</div><h1>{c.nombre}</h1><p className="flex items-center gap-3"><HealthDot value={c.estado_salud} motivo={c.motivo_salud} />{c.motivo_salud && <span>{c.motivo_salud}</span>}</p></div><div className="flex gap-2 flex-wrap"><PrepararVisita cuentaId={c.id} nombre={c.nombre}/>{(permisos.enCartera || permisos.reasignar) && <Button onClick={() => setInter(true)}><MessageSquarePlus />Registrar interacción</Button>}{permisos.reasignar && <Button variant="outline" onClick={() => setReasignar(true)}><UserRoundCog />Cambiar titular o respaldo</Button>}{permisos.editarCuenta && <Button variant="outline" asChild><Link to="/cuentas/$cuentaId/editar" params={{ cuentaId: c.id }}><Pencil />Editar cuenta</Link></Button>}</div></div>
   {!permisos.editarCuenta && !permisos.agregarPersona && <div className="read-only-note"><Eye size={14} />Estás viendo esta cuenta en modo lectura: no está en tu cartera ni en una cobertura vigente.</div>}
@@ -55,12 +48,7 @@ export function CuentaFicha({ id }: { id: string }) {
   </div>}
   {tab === 'Personas' && <>
    <div className="flex justify-between items-center gap-4 flex-wrap mb-5"><p className="coverage-note"><strong>{conRelacion.size} de {personas.length}</strong> personas del cliente tienen al menos una relación con nuestro equipo.</p>{permisos.agregarPersona && <Button asChild><Link to="/personas/nueva" search={{ cuenta: c.id }}><Plus />Agregar persona</Link></Button>}</div>
-   <div className="table-wrap"><table className="user-table" aria-label="Personas de la cuenta"><thead><tr>{[['nombre', 'Nombre'], ['area', 'Área'], ['puesto', 'Puesto'], ['rol_compra', 'Rol en la relación'], ['influencia', 'Influencia'], ['postura', 'Postura'], ['conoce', 'Quién la conoce'], ['estado', 'Estado']].map(([col, label]) => <Th key={col} col={col!} label={label!} orden={ordenPersonas} setOrden={setOrdenPersonas} />)}</tr></thead><tbody>{personasOrdenadas.map(p => <tr key={p.id}>
-    <td><Link to="/personas/$personaId" params={{ personaId: p.id }} className="table-link inline-flex items-center gap-3">{p.foto_url ? <img src={p.foto_url} alt="" className="avatar object-cover shrink-0" loading="lazy" /> : <span className="avatar shrink-0">{initials(p.nombre)}</span>}{p.nombre}</Link></td>
-    <td>{p.area || '—'}</td><td>{p.puesto || '—'}</td><td>{p.rol_compra ? labels[p.rol_compra] : '—'}</td><td>{p.influencia ? labels[p.influencia] : '—'}</td><td><span className={`posture ${p.postura ?? ''}`}>{p.postura ? labels[p.postura] : '—'}</span></td>
-    <td className="whitespace-normal"><div className="flex flex-col gap-1">{relaciones.filter(r => r.persona_id === p.id).length ? relaciones.filter(r => r.persona_id === p.id).map(r => <span key={r.id}>{r.nombre ?? (r.perfil_id ? user.get(r.perfil_id) : undefined) ?? '—'} <small className="text-muted-foreground">· fuerza {r.fuerza} de 5</small></span>) : <span className="text-muted-foreground">Nadie todavía</span>}</div></td>
-    <td>{labels[p.estado] ?? p.estado}</td>
-   </tr>)}{personas.length === 0 && <tr><td colSpan={8} className="text-center text-muted-foreground">Aún no hay personas. Agrega a quienes deciden, usan o influyen en esta cuenta.</td></tr>}</tbody></table></div>
+   <PersonasTabla personas={personas} relaciones={relaciones} usuarios={cat.usuarios} titulo="Personas de la cuenta" vacio="Aún no hay personas. Agrega a quienes deciden, usan o influyen en esta cuenta." />
   </>}
   {tab === 'Interacciones' && <InteraccionesTab cuentaId={c.id} personas={personas} />}
   {tab === 'Compromisos' && <CompromisosTab cuentaId={c.id} />}

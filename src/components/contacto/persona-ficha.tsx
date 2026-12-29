@@ -15,8 +15,9 @@ import { AdjuntosPanel } from './adjuntos-panel';
 import { BitacoraTab, CompromisosTab, InteraccionesTab, NotasTab } from './cuenta-conocimiento';
 import { diasDesdeContacto, hoyMx, labels, meses } from '@/lib/cuentas';
 import { formatDate, initials } from '@/lib/contacto';
+import { PersonasTabla } from './personas-tabla';
 
-const tabs = ['Resumen', 'Quién la conoce', 'Interacciones', 'Compromisos', 'Notas', 'Bitácora', 'Adjuntos'] as const;
+const tabs = ['Resumen', 'Quién la conoce', 'Le Reportan', 'Interacciones', 'Compromisos', 'Notas', 'Bitácora', 'Adjuntos'] as const;
 const fecha = (d: string | null | undefined) => (d ? formatDate(`${d}T12:00:00`) : 'Sin registro');
 
 export function PersonaFicha({ id }: { id: string }) {
@@ -54,7 +55,7 @@ export function PersonaFicha({ id }: { id: string }) {
   </div>
   {!data.permisos.editar && <div className="read-only-note"><Eye size={14} />Estás viendo esta persona en modo lectura.</div>}
   <div className="privacy-notice" role="note"><ShieldAlert size={16} />Uso exclusivo comercial. Solo foto profesional o pública. No captures año de nacimiento, familia, domicilio ni datos sensibles (LFPDPPP).</div>
-  <div className="tab-row" role="tablist" aria-label="Secciones de la persona">{tabs.map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}{t === 'Quién la conoce' && <span>{data.relaciones.length}</span>}</button>)}</div>
+  <div className="tab-row" role="tablist" aria-label="Secciones de la persona">{tabs.map(t => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>{t}{t === 'Quién la conoce' && <span>{data.relaciones.length}</span>}{t === 'Le Reportan' && <span>{data.dependientes.length}</span>}</button>)}</div>
   {tab === 'Resumen' && <div className="detail-grid">
    <Info label="Cuenta" value={cuentaNombre ?? '—'} /><Info label="Puesto" value={String(p['puesto'] ?? '—')} /><Info label="Área" value={String(p['area'] ?? '—')} />
    <Info label="Reporta a" value={p['reporta_a_id'] ? companero(String(p['reporta_a_id'])) : 'Nadie registrado'} /><Info label="Correo laboral" value={String(p['correo_laboral'] ?? '—')} /><Info label="Teléfono laboral" value={String(p['telefono_laboral'] ?? '—')} />
@@ -67,6 +68,7 @@ export function PersonaFicha({ id }: { id: string }) {
    <div className="info col-span-full"><span>Preferencias de trato</span><strong className="whitespace-pre-line font-normal">{String(p['preferencias_trato'] ?? '') || '—'}</strong></div>
   </div>}
   {tab === 'Quién la conoce' && <Relaciones personaId={id} cuentaId={cuentaId} relaciones={data.relaciones} puede={puede} todos={cat.usuarios} />}
+  {tab === 'Le Reportan' && <PersonasTabla personas={data.dependientes} relaciones={data.relacionesDependientes} usuarios={cat.usuarios} titulo="Personas que le reportan" vacio="No hay personas que le reporten" />}
   {tab === 'Interacciones' && <InteraccionesTab cuentaId={cuentaId} personaId={id} personas={[{ id, nombre: String(p['nombre'] ?? '') }]} />}
   {tab === 'Compromisos' && <CompromisosTab cuentaId={cuentaId} personaId={id} />}
   {tab === 'Notas' && <NotasTab cuentaId={cuentaId} personaId={id} nombre={String(p['nombre'] ?? '')} />}
