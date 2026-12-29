@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { aperturaFiltroSchema, aperturasFiltros, csvAperturas, catalogoSchema, catalogosGenerales } from '@/lib/administracion';
 const base = { catalogo: 'zonas', id: null, nombre: 'Zona Centro', archivado: false, industria_id: null, aplica_a: null, orden: 0 };
 describe('Mantenimiento de catálogos', () => {
+ it('permite mantener ambos cuestionarios de forma independiente', () => {
+  for (const catalogo of ['preguntas', 'preguntas_persona']) {
+   expect(catalogosGenerales).toContain(catalogo);
+   expect(catalogoSchema.safeParse({ ...base, catalogo, nombre: 'Pregunta del cuestionario', orden: 2 }).success).toBe(true);
+  }
+  expect(catalogoSchema.safeParse({ ...base, catalogo: 'preguntas_ajenas' }).success).toBe(false);
+ });
  it('mantiene Grupos fuera de los catálogos generales sin bloquear su guardado', () => { expect(catalogosGenerales).not.toContain('grupos'); expect(catalogoSchema.safeParse({ ...base, catalogo: 'grupos', nombre: 'Grupo Norte' }).success).toBe(true); });
  it('solo acepta los catálogos autorizados', () => { expect(catalogoSchema.safeParse(base).success).toBe(true); expect(catalogoSchema.safeParse({ ...base, catalogo: 'usuario_roles' }).success).toBe(false); });
  it('un giro requiere industria', () => { expect(catalogoSchema.safeParse({ ...base, catalogo: 'giros' }).success).toBe(false); expect(catalogoSchema.safeParse({ ...base, catalogo: 'giros', industria_id: '20000000-0000-0000-0000-000000000001' }).success).toBe(true); });

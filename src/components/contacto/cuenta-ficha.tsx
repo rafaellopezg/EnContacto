@@ -15,9 +15,9 @@ import { formatDate } from '@/lib/contacto';
 import { labels } from '@/lib/cuentas';
 import { PersonasTabla } from './personas-tabla';
 import { HealthDot } from './cuentas-list';
-import { InteraccionesTab, CompromisosTab, ExpedienteTab, NotasTab, BitacoraTab, AdjuntosTab } from './cuenta-conocimiento';
+import { InteraccionesTab, CompromisosTab, ExpedienteTab, NotasTab, CuestionarioTab, AdjuntosTab } from './cuenta-conocimiento';
 
-const tabs = ['Resumen', 'Personas', 'Interacciones', 'Compromisos', 'Expediente', 'Notas', 'Bitácora', 'Adjuntos'] as const;
+const tabs = ['Resumen', 'Personas', 'Interacciones', 'Compromisos', 'Expediente', 'Notas', 'Cuestionario', 'Adjuntos'] as const;
 const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const fecha = (d: string | null | undefined) => d ? formatDate(`${d}T12:00:00`) : 'Sin registro';
 
@@ -54,7 +54,7 @@ export function CuentaFicha({ id }: { id: string }) {
   {tab === 'Compromisos' && <CompromisosTab cuentaId={c.id} />}
   {tab === 'Expediente' && <ExpedienteTab cuentaId={c.id} />}
   {tab === 'Notas' && <NotasTab cuentaId={c.id} nombre={c.nombre} />}
-  {tab === 'Bitácora' && <BitacoraTab cuentaId={c.id} personas={personas} />}
+  {tab === 'Cuestionario' && <CuestionarioTab cuentaId={c.id} personas={personas} />}
   {tab === 'Adjuntos' && <AdjuntosTab cuentaId={c.id} />}
   <InteraccionDialog inicial={inter ? { cuentaId: c.id } : null} onClose={() => setInter(false)} />
   {permisos.reasignar && <ReasignarDialog open={reasignar} onClose={() => setReasignar(false)} cuenta={c} usuarios={cat.usuarios.filter(u => u.activo)} />}

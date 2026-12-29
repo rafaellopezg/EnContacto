@@ -39,7 +39,7 @@ export function filtrarInteraccionesPersona<T extends { personas: string[] }>(in
  return personaId ? interacciones.filter(i => i.personas.includes(personaId)) : interacciones;
 }
 
-/** Las bitácoras de cuenta y de persona son independientes. */
+/** Los cuestionarios de cuenta y de persona son independientes. */
 export function filtrarPreguntasBitacora<T extends { origen: string }>(preguntas: T[], personaId?: string): T[] {
  return preguntas.filter(p => personaId ? p.origen === 'persona' : p.origen !== 'persona');
 }

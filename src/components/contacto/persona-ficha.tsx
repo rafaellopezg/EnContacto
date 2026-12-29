@@ -12,12 +12,12 @@ import { identityQuery } from '@/lib/contacto.queries';
 import { InteraccionDialog } from './interaccion-dialog';
 import { NotaRapidaDialog } from './notas';
 import { AdjuntosPanel } from './adjuntos-panel';
-import { BitacoraTab, CompromisosTab, InteraccionesTab, NotasTab } from './cuenta-conocimiento';
+import { CuestionarioTab, CompromisosTab, InteraccionesTab, NotasTab } from './cuenta-conocimiento';
 import { diasDesdeContacto, hoyMx, labels, meses } from '@/lib/cuentas';
 import { formatDate, initials } from '@/lib/contacto';
 import { PersonasTabla } from './personas-tabla';
 
-const tabs = ['Resumen', 'Quién la conoce', 'Le Reportan', 'Interacciones', 'Compromisos', 'Notas', 'Bitácora', 'Adjuntos'] as const;
+const tabs = ['Resumen', 'Quién la conoce', 'Le Reportan', 'Interacciones', 'Compromisos', 'Notas', 'Cuestionario', 'Adjuntos'] as const;
 const fecha = (d: string | null | undefined) => (d ? formatDate(`${d}T12:00:00`) : 'Sin registro');
 
 export function PersonaFicha({ id }: { id: string }) {
@@ -72,7 +72,7 @@ export function PersonaFicha({ id }: { id: string }) {
   {tab === 'Interacciones' && <InteraccionesTab cuentaId={cuentaId} personaId={id} personas={[{ id, nombre: String(p['nombre'] ?? '') }]} />}
   {tab === 'Compromisos' && <CompromisosTab cuentaId={cuentaId} personaId={id} />}
   {tab === 'Notas' && <NotasTab cuentaId={cuentaId} personaId={id} nombre={String(p['nombre'] ?? '')} />}
-  {tab === 'Bitácora' && <BitacoraTab cuentaId={cuentaId} personaId={id} personas={[{ id, nombre: String(p['nombre'] ?? '') }]} />}
+  {tab === 'Cuestionario' && <CuestionarioTab cuentaId={cuentaId} personaId={id} personas={[{ id, nombre: String(p['nombre'] ?? '') }]} />}
   {tab === 'Adjuntos' && <div className="form-fields"><AdjuntosPanel tipo="personas" id={id} org={identity.profile.organizacion_id} carpeta={cuentaId} puedeAgregar={puede || analista} /></div>}
   <InteraccionDialog inicial={inter ? { cuentaId, personaId: id } : null} onClose={() => setInter(false)} />
   <NotaRapidaDialog open={nota} onClose={() => setNota(false)} cuentaId={cuentaId} personaId={id} nombre={String(p['nombre'] ?? '')} />

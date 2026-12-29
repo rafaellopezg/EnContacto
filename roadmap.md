@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Cuestionarios independientes en P-22 y P-32 con mantenimiento de preguntas en P-63; alta, edición, respuestas separadas, archivo y reactivación verificados con preguntas temporales, sin modificar preguntas ni respuestas anteriores; 184 pruebas aprobadas.
 - [x] Edición de notas en P-22, P-32 y P-40 para el ejecutivo titular o respaldo de una cuenta vinculada; formulario verificado en las tres pantallas, guardado temporal con el respaldo, permiso de titular/respaldo y rechazo de otro ejecutivo comprobados en la base; 183 pruebas aprobadas.
 - [x] Corregir el alta manual de cuentas: la regla ya no busca la cuenta nueva antes de que exista; alta real con rafael@strata.mx en STRATA verificada y deshecha, relación no asignada bloqueada y 176 pruebas aprobadas.
 - [x] Aviso en español a encontacto@strata.mx al crear cuentas: un correo por alta individual y un resumen por lote de importación, sin bloquear el guardado si el correo falla. Plantilla renderizada y 175 pruebas aprobadas.
