@@ -86,6 +86,30 @@ export const notaSchema = z.object({
  industrias: z.array(guid).default([]), cuentas: z.array(guid).default([]), personas: z.array(guid).default([]),
 }).refine(v => v.industrias.length + v.cuentas.length + v.personas.length > 0, { message: 'Liga la nota al menos a una industria, cuenta o persona', path: ['cuentas'] });
 
+export type CuentaPermisoNota = { id: string; titular_id: string; respaldo_id: string | null };
+
+/**
+ * Las cuentas y personas ya llegan filtradas por RLS. La autorización final se repite
+ * en el RPC editar_nota para que un enlace directo no pueda saltarse esta regla.
+ */
+export function puedeEditarNota(
+ roles: ReadonlySet<string>,
+ usuarioId: string,
+ nota: { cuentas?: string[]; personas?: string[] },
+ cuentas: CuentaPermisoNota[],
+ personas: { id: string; cuenta_id: string }[],
+): boolean {
+ if (roles.has('administrador') || roles.has('director') || roles.has('analista')) return true;
+ if (!roles.has('ejecutivo')) return false;
+ const propias = new Set(cuentas.filter(c => c.titular_id === usuarioId || c.respaldo_id === usuarioId).map(c => c.id));
+ if ((nota.cuentas ?? []).some(id => propias.has(id))) return true;
+ const cuentaDePersona = new Map(personas.map(p => [p.id, p.cuenta_id]));
+ return (nota.personas ?? []).some(id => {
+  const cuentaId = cuentaDePersona.get(id);
+  return cuentaId !== undefined && propias.has(cuentaId);
+ });
+}
+
 export const transaccionSchema = z.object({
  id: guid.optional(), cuenta_id: guid, tipo: z.enum(['cotizacion', 'venta']), linea_producto_id: guid.nullable(), descripcion: z.string().trim().max(2000).nullable(),
  monto: z.number({ message: 'Escribe el monto' }).min(0, 'El monto no puede ser negativo'), fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Elige la fecha'), estado: z.enum(estadosTransaccion),

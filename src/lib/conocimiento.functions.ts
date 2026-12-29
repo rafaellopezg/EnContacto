@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
 import { limitesFechasMx, rangoFechasSchema, listaInteraccionesSchema } from './listas-conocimiento';
-import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, cumplirCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, cumplirCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, puedeEditarNota, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -50,16 +50,16 @@ export const registrarInteraccion = auth({ method: 'POST' }).middleware([require
 
 export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ cuentaId: z.guid() }).parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase; const id = data.cuentaId; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
- const { data: cuenta } = await sb.from('cuentas').select('id,industria_id,titular_id').eq('id', id).maybeSingle(); if (!cuenta) throw new Error('Cuenta no encontrada.');
+ const { data: cuenta } = await sb.from('cuentas').select('id,industria_id,titular_id,respaldo_id').eq('id', id).maybeSingle(); if (!cuenta) throw new Error('Cuenta no encontrada.');
  const [it, ip, cm, pr, rs, nc, ni, pe, ra, lp, opera, roles, tx] = await Promise.all([
   sb.from('interacciones').select('id,folio,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('interaccion_personas').select('interaccion_id,persona_id,interacciones!inner(cuenta_id)').eq('interacciones.cuenta_id', id).eq('archivado', false),
   sb.from('compromisos').select('id,folio,persona_id,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por,evidencia_cumplimiento,cumplido_en,cumplido_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
   sb.from('preguntas').select('id,texto,origen,orden,cuenta_id').eq('archivado', false).or(`origen.eq.plantilla,origen.eq.persona,cuenta_id.eq.${id}`).order('orden'),
   sb.from('respuestas').select('id,pregunta_id,persona_id,contenido,autor_id,fecha').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
-  sb.from('nota_cuentas').select('nota_id').eq('cuenta_id', id).eq('archivado', false),
+  sb.from('nota_cuentas').select('nota_id,cuenta_id').eq('cuenta_id', id).eq('archivado', false),
   cuenta.industria_id ? sb.from('nota_industrias').select('nota_id').eq('industria_id', cuenta.industria_id).eq('archivado', false) : Promise.resolve({ data: [] as { nota_id: string }[], error: null }),
-  sb.from('personas').select('id').eq('cuenta_id', id),
+  sb.from('personas').select('id,cuenta_id').eq('cuenta_id', id),
   sb.from('razones').select('id,nombre,aplica_a').eq('archivado', false).order('nombre'), sb.from('lineas_producto').select('id,nombre').eq('archivado', false).order('nombre'),
   sb.rpc('puede_operar_cuenta', { _cuenta_id: id }), rolesDe(sb, context.userId),
   sb.from('transacciones').select('id,tipo,linea_producto_id,descripcion,monto,fecha,estado,razon_id,por_que_creemos,que_mas_pudo_pasar,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
@@ -75,7 +75,10 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
   interacciones: it.data.map(i => ({ ...i, personas: (ip.data ?? []).filter(x => x.interaccion_id === i.id).map(x => x.persona_id) })),
   compromisos: cm.data.map(c => ({ ...c, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta.titular_id === context.userId || gestor })),
   preguntas: pr.data.map(p => ({ ...p, respuesta: rs.data.find(r => r.pregunta_id === p.id) ?? null })),
-  notas: notas.map(n => ({ ...n, personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) })),
+  notas: notas.map(n => {
+   const vinculos = { cuentas: (nc.data ?? []).filter(x => x.nota_id === n.id).map(x => x.cuenta_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) };
+   return { ...n, ...vinculos, puedeEditar: puedeEditarNota(roles, context.userId, vinculos, [cuenta], pe.data ?? []) };
+  }),
   respuestas: rs.data ?? [], transacciones: tx.data ?? [], yo: context.userId, razones: ra.data ?? [], lineas: lp.data ?? [],
   permisos: { operar: Boolean(opera.data), plantilla: gestor, preguntaCuenta: gestor || Boolean(opera.data), notaRapida: gestor || roles.has('analista') || Boolean(opera.data), transacciones: Boolean(opera.data) },
  };
@@ -127,13 +130,18 @@ export const listNotas = auth({ method: 'GET' }).middleware([requireSupabaseAuth
  let consulta = sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').eq('archivado', false);
  if (limites.desde) consulta = consulta.gte('creado_en', limites.desde);
  if (limites.hasta) consulta = consulta.lt('creado_en', limites.hasta);
- const [no, nc, ni, np, pe, roles] = await Promise.all([
+ const [no, nc, ni, np, pe, cu, roles] = await Promise.all([
   consulta.order('creado_en', { ascending: false }).order('id').limit(300),
   sb.from('nota_cuentas').select('nota_id,cuenta_id').eq('archivado', false), sb.from('nota_industrias').select('nota_id,industria_id').eq('archivado', false), sb.from('nota_personas').select('nota_id,persona_id').eq('archivado', false),
-  sb.from('personas').select('id,nombre,cuenta_id').eq('archivado', false).order('nombre'), rolesDe(sb, context.userId),
+  sb.from('personas').select('id,nombre,cuenta_id').eq('archivado', false).order('nombre'),
+  sb.from('cuentas').select('id,titular_id,respaldo_id').eq('archivado', false), rolesDe(sb, context.userId),
  ]);
- if (no.error) throw new Error('No fue posible cargar las notas.');
- return { hoy: hoyMx(), personas: pe.data ?? [], puedeCrear: ['administrador', 'director', 'analista'].some(r => roles.has(r)), notas: no.data.map(n => ({ ...n, cuentas: (nc.data ?? []).filter(x => x.nota_id === n.id).map(x => x.cuenta_id), industrias: (ni.data ?? []).filter(x => x.nota_id === n.id).map(x => x.industria_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) })) };
+ if (no.error || cu.error) throw new Error('No fue posible cargar las notas.');
+ const cuentas = cu.data ?? []; const personas = pe.data ?? [];
+ return { hoy: hoyMx(), personas, puedeCrear: ['administrador', 'director', 'analista'].some(r => roles.has(r)), notas: no.data.map(n => {
+  const vinculos = { cuentas: (nc.data ?? []).filter(x => x.nota_id === n.id).map(x => x.cuenta_id), industrias: (ni.data ?? []).filter(x => x.nota_id === n.id).map(x => x.industria_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) };
+  return { ...n, ...vinculos, puedeEditar: puedeEditarNota(roles, context.userId, vinculos, cuentas, personas) };
+ }) };
 });
 
 export const getUsoNotas = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
@@ -178,30 +186,9 @@ export const addAdjunto = auth({ method: 'POST' }).middleware([requireSupabaseAu
 
 const editarNotaSchema = z.object({ id: z.guid(), tipo: z.enum(tiposNota), estado: estadoNotaSchema, titulo: z.string().trim().min(2, 'Escribe un título').max(200), contenido: z.string().trim().max(8000), fuente: z.string().trim().max(200), enlace: z.union([z.literal(''), z.url({ protocol: /^https?$/, message: 'El enlace debe empezar con http:// o https://' })]), industrias: z.array(z.guid()).max(50), cuentas: z.array(z.guid()).max(200), personas: z.array(z.guid()).max(200) });
 export const editarNota = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => editarNotaSchema.parse(d)).handler(async ({ data, context }) => {
- const { id, industrias, cuentas, personas, ...campos } = data; const sb = context.supabase;
- const roles = await rolesDe(sb, context.userId);
- if (!roles.has('administrador') && !roles.has('director')) {
-  const { data: actuales, error: errorVinculos } = await sb.from('nota_personas').select('persona_id').eq('nota_id', id).eq('archivado', false);
-  if (errorVinculos) throw new Error('No se pudieron verificar las personas vinculadas.');
-  const antes = new Set((actuales ?? []).map(v => v.persona_id));
-  const iguales = antes.size === personas.length && personas.every(persona => antes.has(persona));
-  if (!iguales) throw new Error('Solo un director o administrador puede cambiar las personas vinculadas a una nota.');
- }
- const { data: r, error } = await sb.from('notas').update({ ...campos, contenido: campos.contenido || null, fuente: campos.fuente || null, enlace: campos.enlace || null }).eq('id', id).select('id').maybeSingle();
- if (error) falla(error, 'No se pudo guardar la nota.'); if (!r) throw new Error('Solo analistas, directores o administradores pueden editar notas.');
- const { data: org } = await sb.rpc('mi_organizacion');
- const vinculos = [['nota_industrias', 'industria_id', industrias], ['nota_cuentas', 'cuenta_id', cuentas], ['nota_personas', 'persona_id', personas]] as const;
- for (const [tabla, col, ids] of vinculos) {
-  const { data: rows, error: e1 } = await sb.from(tabla).select(`id,archivado,${col}`).eq('nota_id', id); if (e1) falla(e1, 'No se pudieron actualizar los vínculos.');
-  const actuales = (rows ?? []) as unknown as ({ id: string; archivado: boolean } & Record<string, string | boolean>)[]; const quiero = new Set(ids);
-  const archivar = actuales.filter(x => !x.archivado && !quiero.has(x[col] as string)).map(x => x.id);
-  const reactivar = actuales.filter(x => x.archivado && quiero.has(x[col] as string)).map(x => x.id);
-  const existentes = new Set(actuales.map(x => x[col] as string)); const nuevos = ids.filter(v => !existentes.has(v));
-  if (archivar.length) { const { error: e } = await sb.from(tabla).update({ archivado: true }).in('id', archivar); if (e) falla(e, 'No se pudieron actualizar los vínculos.'); }
-  if (reactivar.length) { const { error: e } = await sb.from(tabla).update({ archivado: false }).in('id', reactivar); if (e) falla(e, 'No se pudieron actualizar los vínculos.'); }
-  if (nuevos.length) { const { error: e } = await sb.from(tabla).insert(nuevos.map(v => ({ nota_id: id, organizacion_id: org as string, creado_por: context.userId, [col]: v })) as never); if (e) falla(e, 'No se pudieron actualizar los vínculos.'); }
- }
- return { id };
+ const { error } = await context.supabase.rpc('editar_nota', { _datos: data as never });
+ if (error) falla(error, 'No se pudo guardar la nota.');
+ return { id: data.id };
 });
 
 export const crearCompromiso = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => crearCompromisoSchema.parse(d)).handler(async ({ data, context }) => {

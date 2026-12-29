@@ -309,6 +309,20 @@
       "when": 1798480021712,
       "tag": "0043_fix_account_insert_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798582833888,
+      "tag": "0044_edicion_notas_ejecutivo",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798583057270,
+      "tag": "0045_corregir_edicion_nota",
+      "breakpoints": true
     }
   ]
 }

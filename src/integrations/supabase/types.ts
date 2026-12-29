@@ -2512,6 +2512,7 @@ export type Database = {
         Args: { _evidencia: string; _id: string }
         Returns: undefined
       }
+      editar_nota: { Args: { _datos: Json }; Returns: string }
       es_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       es_titular: { Args: { _cuenta_id: string }; Returns: boolean }
       estado_ia: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -2658,6 +2659,7 @@ export type Database = {
       mi_organizacion: { Args: Record<PropertyKey, never>; Returns: string }
       notas_de_cuenta: { Args: { _id: string }; Returns: string[] }
       puede_editar_cuenta: { Args: { _cuenta_id: string }; Returns: boolean }
+      puede_editar_nota: { Args: { _nota: string }; Returns: boolean }
       puede_escribir: {
         Args: { _inserta: boolean; _registro: Json; _tabla: string }
         Returns: boolean

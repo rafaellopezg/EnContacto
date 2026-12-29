@@ -104,7 +104,7 @@ export function NotasTab({ cuentaId, nombre, personaId }: { cuentaId: string; no
  const notas = personaId ? data.notas.filter(n => n.personas.includes(personaId)) : data.notas;
  return <>
   <div className="tab-actions"><p className="coverage-note">{personaId ? 'Notas vinculadas a esta persona.' : 'Notas de la cuenta, de sus personas y de su industria.'}</p>{data.permisos.notaRapida && <Button onClick={() => setOpen(true)}><StickyNote />Nota rápida</Button>}</div>
-  {notas.length === 0 ? <div className="empty-state"><h2>Sin notas</h2><p>{personaId ? 'Guarda aquí criterios, preferencias o cambios de esta persona.' : 'Guarda aquí criterios, cambios de persona o cómo compra este cliente.'}</p></div> : <div className="note-grid">{notas.map(n => <NotaCard key={n.id} n={n} hoy={data.hoy} org={identity.profile.organizacion_id} puedeRiesgo={analista || n.creado_por === identity.profile.id} />)}</div>}
+  {notas.length === 0 ? <div className="empty-state"><h2>Sin notas</h2><p>{personaId ? 'Guarda aquí criterios, preferencias o cambios de esta persona.' : 'Guarda aquí criterios, cambios de persona o cómo compra este cliente.'}</p></div> : <div className="note-grid">{notas.map(n => <NotaCard key={n.id} n={n} hoy={data.hoy} org={identity.profile.organizacion_id} puedeRiesgo={analista || n.creado_por === identity.profile.id} puedeEditar={n.puedeEditar} />)}</div>}
   <NotaRapidaDialog open={open} onClose={() => setOpen(false)} cuentaId={cuentaId} {...(personaId ? { personaId } : {})} nombre={nombre} />
  </>;
 }

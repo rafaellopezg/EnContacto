@@ -20,7 +20,7 @@ import { useApertura } from './use-apertura';
 import { fechaFiltro, errorRangoFechas } from '@/lib/listas-conocimiento';
 const notasRoute = getRouteApi('/_authenticated/notas');
 const fecha = (d: string) => formatDate(d.length === 10 ? `${d}T12:00:00` : d);
-export type NotaVista = { id: string; tipo: string; estado: string; titulo: string; contenido: string | null; fuente: string | null; enlace: string | null; fecha_ultima_validacion: string | null; estado_riesgo: string | null; creado_por: string | null; creado_en: string; cuentas?: string[]; industrias?: string[]; personas?: string[] };
+export type NotaVista = { id: string; tipo: string; estado: string; titulo: string; contenido: string | null; fuente: string | null; enlace: string | null; fecha_ultima_validacion: string | null; estado_riesgo: string | null; creado_por: string | null; creado_en: string; puedeEditar?: boolean; cuentas?: string[]; industrias?: string[]; personas?: string[] };
 
 function Picker({ label, opciones, valor, onChange }: { label: string; opciones: { id: string; nombre: string; extra?: string | undefined }[]; valor: string[]; onChange: (v: string[]) => void }) {
  const [q, setQ] = useState(''); const sel = new Set(valor);
@@ -200,6 +200,6 @@ export function NotasPage() {
   </tbody></table></div>
   <Dialog open={nueva} onOpenChange={setNueva}><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Nueva nota</DialogTitle><DialogDescription>Liga la nota a industrias, cuentas o personas.</DialogDescription></DialogHeader>{nueva && <NotaForm personasOpc={data.personas} onSaved={() => setNueva(false)} />}</DialogContent></Dialog>
   <ImportarNotasDialog open={importar} onClose={() => setImportar(false)} industrias={cat.industrias} cuentas={cuentas.map(c => ({ id: c.id, nombre: c.nombre }))} />
-  <Dialog open={!!sel} onOpenChange={o => { if (!o) setAbierta(null); }}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle className="sr-only">Nota</DialogTitle><DialogDescription className="sr-only">Detalle de la nota</DialogDescription></DialogHeader>{sel && <NotaCard n={sel} hoy={data.hoy} org={identity.profile.organizacion_id} puedeRiesgo={analista || sel.creado_por === identity.profile.id} nombres={nombresDe(sel)} puedeEditar={data.puedeCrear} />}</DialogContent></Dialog>
+  <Dialog open={!!sel} onOpenChange={o => { if (!o) setAbierta(null); }}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle className="sr-only">Nota</DialogTitle><DialogDescription className="sr-only">Detalle de la nota</DialogDescription></DialogHeader>{sel && <NotaCard n={sel} hoy={data.hoy} org={identity.profile.organizacion_id} puedeRiesgo={analista || sel.creado_por === identity.profile.id} nombres={nombresDe(sel)} puedeEditar={sel.puedeEditar} />}</DialogContent></Dialog>
  </>;
 }
