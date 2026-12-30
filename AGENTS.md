@@ -62,3 +62,4 @@ use the editor.
 - The openings log (P-64) sorts on the server through a whitelisted column enum and exports CSV from the same filtered, sorted query (capped at 5,000 rows), so the file always matches what the administrator sees.
 - AI is opt-in per tenant: RPCs lock monthly reservations before inference; only trusted server accounting finalizes usage. Prompts/audio stay out of audit logs; suggestions require review. This prevents concurrent quota bypass and fabricated billing.
 - Tenant AI reads reuse consultar_control_ia; only superadmins change quotas or grants; org admins only toggle their own IA.
+- Account questionnaire template questions store their activity as a text prefix (`Retener:`, `Continuidad:`, `Recuperar:`), split for display by `separarActividad`; they are shown only for accounts whose relation is Cliente, and answers to archived questions stay visible read-only through `respuestasAnteriores`.

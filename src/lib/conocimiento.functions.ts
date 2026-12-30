@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hoyMx } from './cuentas';
 import { limitesFechasMx, rangoFechasSchema, listaInteraccionesSchema } from './listas-conocimiento';
-import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, cumplirCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, puedeEditarNota, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
+import { editarInteraccionSchema, editarCompromisoSchema, crearCompromisoSchema, cumplirCompromisoSchema, interaccionSchema, notaSchema, tiposNota, estadoNotaSchema, transaccionSchema, errorTransaccion, estadoCompromiso, filtrarPreguntasRelacion, puedeEditarNota, estadosRiesgo, type EstadoTransaccion } from './conocimiento';
 
 type Db = { message: string; code?: string } | null;
 function falla(error: Db, fallback: string): never {
@@ -37,10 +37,10 @@ export const getContextoInteraccion = auth({ method: 'GET' }).middleware([requir
  const [pe, pr, pu, cu] = await Promise.all([
   sb.from('personas').select('id,nombre,puesto,postura,estado').eq('cuenta_id', data.cuentaId).eq('archivado', false).order('nombre'),
   sb.from('preguntas').select('id,texto,origen,orden').eq('archivado', false).or(`origen.eq.plantilla,cuenta_id.eq.${data.cuentaId}`).order('orden'),
-  sb.rpc('puede_operar_cuenta', { _cuenta_id: data.cuentaId }), sb.from('cuentas').select('id,nombre').eq('id', data.cuentaId).maybeSingle(),
+  sb.rpc('puede_operar_cuenta', { _cuenta_id: data.cuentaId }), sb.from('cuentas').select('id,nombre,relaciones_cuenta(clave)').eq('id', data.cuentaId).maybeSingle(),
  ]);
  if (pe.error || pr.error || !cu.data) throw new Error('No fue posible preparar la interacción.');
- return { cuenta: cu.data, personas: pe.data, preguntas: pr.data, puede: Boolean(pu.data) };
+ return { cuenta: { id: cu.data.id, nombre: cu.data.nombre }, personas: pe.data, preguntas: filtrarPreguntasRelacion(pr.data, cu.data.relaciones_cuenta?.clave), puede: Boolean(pu.data) };
 });
 
 export const registrarInteraccion = auth({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => interaccionSchema.parse(d)).handler(async ({ data, context }) => {
@@ -50,12 +50,12 @@ export const registrarInteraccion = auth({ method: 'POST' }).middleware([require
 
 export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator((d: unknown) => z.object({ cuentaId: z.guid() }).parse(d)).handler(async ({ data, context }) => {
  const sb = context.supabase; const id = data.cuentaId; const hoy = hoyMx(); await sb.rpc('actualizar_vencidos');
- const { data: cuenta } = await sb.from('cuentas').select('id,industria_id,titular_id,respaldo_id').eq('id', id).maybeSingle(); if (!cuenta) throw new Error('Cuenta no encontrada.');
+ const { data: cuenta } = await sb.from('cuentas').select('id,industria_id,titular_id,respaldo_id,relaciones_cuenta(clave)').eq('id', id).maybeSingle(); if (!cuenta) throw new Error('Cuenta no encontrada.');
  const [it, ip, cm, pr, rs, nc, ni, pe, ra, lp, opera, roles, tx] = await Promise.all([
   sb.from('interacciones').select('id,folio,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('interaccion_personas').select('interaccion_id,persona_id,interacciones!inner(cuenta_id)').eq('interacciones.cuenta_id', id).eq('archivado', false),
   sb.from('compromisos').select('id,folio,persona_id,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por,evidencia_cumplimiento,cumplido_en,cumplido_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
-  sb.from('preguntas').select('id,texto,origen,orden,cuenta_id').eq('archivado', false).or(`origen.eq.plantilla,origen.eq.persona,cuenta_id.eq.${id}`).order('orden'),
+  sb.from('preguntas').select('id,texto,origen,orden,cuenta_id,archivado').or(`origen.eq.plantilla,origen.eq.persona,cuenta_id.eq.${id}`).order('orden'),
   sb.from('respuestas').select('id,pregunta_id,persona_id,contenido,autor_id,fecha').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('nota_cuentas').select('nota_id,cuenta_id').eq('cuenta_id', id).eq('archivado', false),
   cuenta.industria_id ? sb.from('nota_industrias').select('nota_id').eq('industria_id', cuenta.industria_id).eq('archivado', false) : Promise.resolve({ data: [] as { nota_id: string }[], error: null }),
@@ -65,6 +65,7 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
   sb.from('transacciones').select('id,tipo,linea_producto_id,descripcion,monto,fecha,estado,razon_id,por_que_creemos,que_mas_pudo_pasar,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
  ]);
  if (it.error || cm.error || pr.error || rs.error) throw new Error('No fue posible cargar la información de la cuenta.');
+ const preguntas = filtrarPreguntasRelacion(pr.data.filter(p => !p.archivado), cuenta.relaciones_cuenta?.clave);
  const pids = (pe.data ?? []).map(p => p.id);
  const np = pids.length ? await sb.from('nota_personas').select('nota_id,persona_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string; persona_id: string }[] };
  const nids = [...new Set([...(nc.data ?? []), ...(ni.data ?? []), ...(np.data ?? [])].map(n => n.nota_id))];
@@ -74,7 +75,7 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
   hoy,
   interacciones: it.data.map(i => ({ ...i, personas: (ip.data ?? []).filter(x => x.interaccion_id === i.id).map(x => x.persona_id) })),
   compromisos: cm.data.map(c => ({ ...c, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta.titular_id === context.userId || gestor })),
-  preguntas: pr.data.map(p => ({ ...p, respuesta: rs.data.find(r => r.pregunta_id === p.id) ?? null })),
+  preguntas: preguntas.map(p => ({ ...p, respuesta: rs.data.find(r => r.pregunta_id === p.id) ?? null })), preguntasTodas: pr.data.map(p => ({ id: p.id, texto: p.texto, origen: p.origen })),
   notas: notas.map(n => {
    const vinculos = { cuentas: (nc.data ?? []).filter(x => x.nota_id === n.id).map(x => x.cuenta_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) };
    return { ...n, ...vinculos, puedeEditar: puedeEditarNota(roles, context.userId, vinculos, [cuenta], pe.data ?? []) };
