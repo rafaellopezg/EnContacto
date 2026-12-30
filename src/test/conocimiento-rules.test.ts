@@ -44,7 +44,7 @@ describe('Compromisos', () => {
  });
  it('separa la actividad del texto y respeta las preguntas sin actividad', () => {
   expect(separarActividad('Retener: ¿Qué compromiso tenemos pendiente?')).toEqual({ actividad: 'Retener', pregunta: '¿Qué compromiso tenemos pendiente?' });
-  for (const actividad of ['Retener', 'Continuidad', 'Crecer', 'Recuperar']) expect(separarActividad(`${actividad}: ¿Qué?`)).toEqual({ actividad, pregunta: '¿Qué?' });
+  for (const actividad of ['Retener', 'Continuidad', 'Crecer', 'Recuperar', 'Poder', 'Resultados', 'Motivación', 'Relación', 'Trato', 'Trayectoria']) expect(separarActividad(`${actividad}: ¿Qué?`)).toEqual({ actividad, pregunta: '¿Qué?' });
   expect(separarActividad('Riesgo: ¿Cuál es?')).toEqual({ actividad: null, pregunta: 'Riesgo: ¿Cuál es?' });
  });
  it('conserva visibles las respuestas de preguntas archivadas sin mezclar cuenta y persona', () => {

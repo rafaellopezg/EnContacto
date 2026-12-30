@@ -50,9 +50,11 @@ export function filtrarPreguntasRelacion<T extends { origen: string }>(preguntas
 }
 
 export const actividadesCuenta = ['Retener', 'Continuidad', 'Crecer', 'Recuperar'] as const;
-/** La actividad se guarda al inicio del texto ("Retener: ¿…?") para poder editarla en Catálogos. */
-export function separarActividad(texto: string): { actividad: typeof actividadesCuenta[number] | null; pregunta: string } {
- const actividad = actividadesCuenta.find(a => texto.toLowerCase().startsWith(`${a.toLowerCase()}:`)) ?? null;
+export const temasPersona = ['Poder', 'Resultados', 'Motivación', 'Relación', 'Trato', 'Trayectoria'] as const;
+const etiquetasPregunta = [...actividadesCuenta, ...temasPersona];
+/** La actividad (cuentas) o el tema (personas) se guarda al inicio del texto ("Retener: ¿…?") para poder editarla en Catálogos. */
+export function separarActividad(texto: string): { actividad: typeof etiquetasPregunta[number] | null; pregunta: string } {
+ const actividad = etiquetasPregunta.find(a => texto.toLowerCase().startsWith(`${a.toLowerCase()}:`)) ?? null;
  return { actividad, pregunta: actividad ? texto.slice(actividad.length + 1).trim() : texto };
 }
 
