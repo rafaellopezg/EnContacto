@@ -49,7 +49,7 @@ export function filtrarPreguntasRelacion<T extends { origen: string }>(preguntas
  return !claveRelacion || claveRelacion === 'cliente' ? preguntas : preguntas.filter(p => p.origen !== 'plantilla');
 }
 
-export const actividadesCuenta = ['Retener', 'Continuidad', 'Recuperar'] as const;
+export const actividadesCuenta = ['Retener', 'Continuidad', 'Crecer', 'Recuperar'] as const;
 /** La actividad se guarda al inicio del texto ("Retener: ¿…?") para poder editarla en Catálogos. */
 export function separarActividad(texto: string): { actividad: typeof actividadesCuenta[number] | null; pregunta: string } {
  const actividad = actividadesCuenta.find(a => texto.toLowerCase().startsWith(`${a.toLowerCase()}:`)) ?? null;
