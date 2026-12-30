@@ -44,15 +44,21 @@ export function filtrarPreguntasBitacora<T extends { origen: string }>(preguntas
  return preguntas.filter(p => personaId ? p.origen === 'persona' : p.origen !== 'persona');
 }
 
-/** Las preguntas de la plantilla son para clientes; proveedores y otros solo conservan las propias de la cuenta. Una relación sin clave la creó el administrador y no se puede descartar como cliente. */
+/** Plantilla que corresponde a la relación: clientes y proveedores tienen la suya; "otros" no tiene. Una relación sin clave la creó el administrador y no se puede descartar como cliente. */
+export function plantillaDeRelacion(clave: string | null | undefined): 'plantilla' | 'proveedor' | null {
+ return !clave || clave === 'cliente' ? 'plantilla' : clave === 'proveedor' ? 'proveedor' : null;
+}
+/** Conserva las preguntas propias de la cuenta y de personas, y solo la plantilla de su relación. */
 export function filtrarPreguntasRelacion<T extends { origen: string }>(preguntas: T[], claveRelacion: string | null | undefined): T[] {
- return !claveRelacion || claveRelacion === 'cliente' ? preguntas : preguntas.filter(p => p.origen !== 'plantilla');
+ const plantilla = plantillaDeRelacion(claveRelacion);
+ return preguntas.filter(p => (p.origen !== 'plantilla' && p.origen !== 'proveedor') || p.origen === plantilla);
 }
 
 export const actividadesCuenta = ['Retener', 'Continuidad', 'Crecer', 'Recuperar'] as const;
+export const areasProveedor = ['Dependencia', 'Desempeño', 'Riesgo', 'Negociación', 'Desarrollo'] as const;
 export const temasPersona = ['Poder', 'Resultados', 'Motivación', 'Relación', 'Trato', 'Trayectoria'] as const;
-const etiquetasPregunta = [...actividadesCuenta, ...temasPersona];
-/** La actividad (cuentas) o el tema (personas) se guarda al inicio del texto ("Retener: ¿…?") para poder editarla en Catálogos. */
+const etiquetasPregunta = [...actividadesCuenta, ...areasProveedor, ...temasPersona];
+/** La actividad (clientes), el área (proveedores) o el tema (personas) se guarda al inicio del texto ("Retener: ¿…?") para poder editarla en Catálogos. */
 export function separarActividad(texto: string): { actividad: typeof etiquetasPregunta[number] | null; pregunta: string } {
  const actividad = etiquetasPregunta.find(a => texto.toLowerCase().startsWith(`${a.toLowerCase()}:`)) ?? null;
  return { actividad, pregunta: actividad ? texto.slice(actividad.length + 1).trim() : texto };

@@ -36,7 +36,7 @@ export const getContextoInteraccion = auth({ method: 'GET' }).middleware([requir
  const sb = context.supabase;
  const [pe, pr, pu, cu] = await Promise.all([
   sb.from('personas').select('id,nombre,puesto,postura,estado').eq('cuenta_id', data.cuentaId).eq('archivado', false).order('nombre'),
-  sb.from('preguntas').select('id,texto,origen,orden').eq('archivado', false).or(`origen.eq.plantilla,cuenta_id.eq.${data.cuentaId}`).order('orden'),
+  sb.from('preguntas').select('id,texto,origen,orden').eq('archivado', false).or(`origen.eq.plantilla,origen.eq.proveedor,cuenta_id.eq.${data.cuentaId}`).order('orden'),
   sb.rpc('puede_operar_cuenta', { _cuenta_id: data.cuentaId }), sb.from('cuentas').select('id,nombre,relaciones_cuenta(clave)').eq('id', data.cuentaId).maybeSingle(),
  ]);
  if (pe.error || pr.error || !cu.data) throw new Error('No fue posible preparar la interacción.');
@@ -55,7 +55,7 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
   sb.from('interacciones').select('id,folio,fecha,tipo,que_paso,nota_voz_url,nota_origen_id,creado_por').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('interaccion_personas').select('interaccion_id,persona_id,interacciones!inner(cuenta_id)').eq('interacciones.cuenta_id', id).eq('archivado', false),
   sb.from('compromisos').select('id,folio,persona_id,descripcion,responsable_id,fecha_limite,estado,interaccion_id,creado_por,evidencia_cumplimiento,cumplido_en,cumplido_por').eq('cuenta_id', id).eq('archivado', false).order('fecha_limite'),
-  sb.from('preguntas').select('id,texto,origen,orden,cuenta_id,archivado').or(`origen.eq.plantilla,origen.eq.persona,cuenta_id.eq.${id}`).order('orden'),
+  sb.from('preguntas').select('id,texto,origen,orden,cuenta_id,archivado').or(`origen.eq.plantilla,origen.eq.proveedor,origen.eq.persona,cuenta_id.eq.${id}`).order('orden'),
   sb.from('respuestas').select('id,pregunta_id,persona_id,contenido,autor_id,fecha').eq('cuenta_id', id).eq('archivado', false).order('fecha', { ascending: false }),
   sb.from('nota_cuentas').select('nota_id,cuenta_id').eq('cuenta_id', id).eq('archivado', false),
   cuenta.industria_id ? sb.from('nota_industrias').select('nota_id').eq('industria_id', cuenta.industria_id).eq('archivado', false) : Promise.resolve({ data: [] as { nota_id: string }[], error: null }),

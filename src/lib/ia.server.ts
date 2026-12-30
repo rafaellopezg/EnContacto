@@ -3,7 +3,7 @@ import { GatewayError, listModels, streamResponse, transcribeAudio, type ModelIn
 import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { MAX_AUDIO_BYTES, MAX_TEXTO_VISITA, solicitudIaSchema, validarWav } from './ia';
-import { filtrarPreguntasRelacion } from './conocimiento';
+import { plantillaDeRelacion } from './conocimiento';
 
 type Client = SupabaseClient<Database>;
 class RechazoIa extends Error { constructor(message: string, readonly status: number) { super(message); } }
@@ -27,11 +27,12 @@ async function contextoVisita(sb: Client, cuentaId: string) {
  const account = await sb.from('cuentas').select('id,nombre,industria_id,fecha_ultimo_contacto,estado_salud,motivo_salud,etapa_relacion,potencial,relaciones_cuenta(clave)').eq('id', cuentaId).eq('archivado', false).maybeSingle();
  if (account.error || !account.data) throw new RechazoIa('Cuenta no disponible.', 403);
  const { relaciones_cuenta: relacion, ...c } = account.data;
+ const plantilla = plantillaDeRelacion(relacion?.clave);
  const [personas, interacciones, compromisos, preguntas, respuestas, nc, ni] = await Promise.all([
   sb.from('personas').select('id,nombre,puesto,rol_compra,influencia,postura').eq('cuenta_id', cuentaId).eq('archivado', false).eq('estado', 'activa').limit(30),
   sb.from('interacciones').select('folio,fecha,tipo,que_paso').eq('cuenta_id', cuentaId).eq('archivado', false).order('fecha', { ascending: false }).limit(8),
   sb.from('compromisos').select('folio,descripcion,fecha_limite,estado').eq('cuenta_id', cuentaId).eq('archivado', false).neq('estado', 'cumplido').order('fecha_limite').limit(20),
-  sb.from('preguntas').select('id,texto,origen').eq('archivado', false).or(`origen.eq.plantilla,cuenta_id.eq.${cuentaId}`).order('orden').limit(20),
+  sb.from('preguntas').select('id,texto').eq('archivado', false).or(`${plantilla ? `origen.eq.${plantilla},` : ''}cuenta_id.eq.${cuentaId}`).order('orden').limit(20),
   sb.from('respuestas').select('pregunta_id').eq('cuenta_id', cuentaId).eq('archivado', false),
   sb.from('nota_cuentas').select('nota_id').eq('cuenta_id', cuentaId).eq('archivado', false),
   c.industria_id ? sb.from('nota_industrias').select('nota_id').eq('industria_id', c.industria_id).eq('archivado', false) : Promise.resolve({ data: [], error: null }),
@@ -44,7 +45,7 @@ async function contextoVisita(sb: Client, cuentaId: string) {
  const notas = ids.length ? await sb.from('notas').select('titulo,contenido,tipo,estado_riesgo,creado_en').in('id', ids).eq('archivado', false).eq('estado', 'activa').order('creado_en', { ascending: false }).limit(10) : { data: [], error: null };
  if (notas.error) throw new RechazoIa('No se pudieron consultar las notas activas.', 503);
  const respondidas = new Set((respuestas.data ?? []).map(r => r.pregunta_id));
- return JSON.stringify({ fechaHoyMexico: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date()), cuenta: c, personas: personas.data, interacciones: interacciones.data?.map(i => ({ ...i, que_paso: i.que_paso?.slice(0, 2500) })), compromisos: compromisos.data, notas: notas.data?.map(n => ({ ...n, contenido: n.contenido?.slice(0, 1800) })), preguntasSinRespuesta: filtrarPreguntasRelacion(preguntas.data ?? [], relacion?.clave).filter(p => !respondidas.has(p.id)).map(p => ({ id: p.id, texto: p.texto })) }).slice(0, MAX_TEXTO_VISITA);
+ return JSON.stringify({ fechaHoyMexico: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date()), cuenta: c, personas: personas.data, interacciones: interacciones.data?.map(i => ({ ...i, que_paso: i.que_paso?.slice(0, 2500) })), compromisos: compromisos.data, notas: notas.data?.map(n => ({ ...n, contenido: n.contenido?.slice(0, 1800) })), preguntasSinRespuesta: preguntas.data?.filter(p => !respondidas.has(p.id)) }).slice(0, MAX_TEXTO_VISITA);
 }
 
 const tarifaSchema = z.object({ tiers: z.array(z.object({ cost: z.coerce.number(), min: z.number().default(0), max: z.number().optional() })), unit: z.string().optional(), cache_read: z.object({ tiers: z.array(z.object({ cost: z.coerce.number(), min: z.number().default(0), max: z.number().optional() })) }).optional() });
