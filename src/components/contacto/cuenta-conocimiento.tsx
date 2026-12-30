@@ -10,7 +10,7 @@ import { catalogosQuery } from '@/lib/cuentas.queries';
 import { identityQuery } from '@/lib/contacto.queries';
 import { EditarInteraccion, EditarCompromiso, RegistrarCompromiso, CumplirCompromiso, type InterEdit, type CompEdit } from './editar-registro';
 import { saveTransaccion, responderPregunta } from '@/lib/conocimiento.functions';
-import { compromisoLabel, filtrarCompromisosPersona, filtrarInteraccionesPersona, filtrarPreguntasBitacora, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
+import { compromisoLabel, filtrarCompromisosPersona, filtrarInteraccionesPersona, filtrarPreguntasBitacora, respuestasAnteriores, separarActividad, interaccionLabel, transaccionLabel, transaccionSchema, errorTransaccion, estadosPosibles, type EstadoTransaccion } from '@/lib/conocimiento';
 import { formatDate } from '@/lib/contacto';
 import { hoyMx } from '@/lib/cuentas';
 import { InteraccionDialog, type InteraccionInicial } from './interaccion-dialog';
@@ -117,15 +117,17 @@ export function CuestionarioTab({ cuentaId, personas, personaId }: { cuentaId: s
  const preguntas = filtrarPreguntasBitacora(data.preguntas, personaId).map(p => ({ ...p, respuesta: personaId ? data.respuestas.find(r => r.pregunta_id === p.id && r.persona_id === personaId) ?? null : p.respuesta }));
  const refrescar = () => Promise.all(['conocimiento', 'contexto-interaccion'].map(k => client.invalidateQueries({ queryKey: [k] })));
  async function enviar(e: FormEvent, pregunta_id: string) { e.preventDefault(); try { await responder({ data: { pregunta_id, cuenta_id: cuentaId, persona_id: personaId ?? (respPersona || null), contenido: resp } }); setResp(''); setRespPersona(''); setAbierta(null); await refrescar(); toast.success('Respuesta guardada.'); } catch (err) { toast.error(err instanceof Error ? err.message : 'No se pudo.'); } }
+ const anteriores = respuestasAnteriores(data.respuestas, data.preguntas, data.preguntasTodas, personaId);
  const lista = preguntas.filter(p => !sinResp || !p.respuesta);
  return <>
   <div className="tab-actions"><label className="check-line"><input type="checkbox" checked={sinResp} onChange={e => setSinResp(e.target.checked)} />Sin responder ({preguntas.filter(p => !p.respuesta).length})</label></div>
   {lista.length === 0 ? <div className="empty-state"><h2>{sinResp ? 'Todo respondido' : 'Sin preguntas'}</h2><p>{personaId ? 'Las preguntas del perfil profesional de esta persona aparecen aquí.' : 'Las preguntas de la plantilla y las de esta cuenta aparecen aquí.'}</p></div> :
-  <ul className="question-list">{lista.map(p => <li key={p.id}>
-   <div className="question-head"><strong>{p.texto}</strong><span className="role-tag">{p.origen === 'persona' ? 'De personas' : p.origen === 'plantilla' ? 'De cuentas' : 'De esta cuenta'}</span></div>
+  <ul className="question-list">{lista.map(p => { const { actividad, pregunta } = separarActividad(p.texto); return <li key={p.id}>
+   <div className="question-head">{actividad && <span className="role-tag">{actividad}</span>}<strong>{pregunta}</strong><span className="role-tag">{p.origen === 'persona' ? 'De personas' : p.origen === 'plantilla' ? 'De cuentas' : 'De esta cuenta'}</span></div>
    {p.respuesta ? <p className="answer">{p.respuesta.contenido}<small>{user.get(p.respuesta.autor_id) ?? '—'} · {f(p.respuesta.fecha)}{p.respuesta.persona_id ? ` · ${per.get(p.respuesta.persona_id) ?? ''}` : ' · a nivel cuenta'}</small></p> : <p className="answer empty">Sin responder</p>}
    {data.permisos.operar && (abierta === p.id ? <form className="answer-form" onSubmit={e => enviar(e, p.id)}><textarea rows={2} aria-label="Respuesta" value={resp} onChange={e => setResp(e.target.value)} autoFocus /><div className="inline-row">{personaId ? <span className="field-help">Respuesta para {per.get(personaId) ?? 'esta persona'}.</span> : <select aria-label="Persona" value={respPersona} onChange={e => setRespPersona(e.target.value)}><option value="">A nivel cuenta</option>{personas.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}<Button size="sm" type="submit" disabled={!resp.trim()}>Guardar respuesta</Button><Button size="sm" variant="ghost" type="button" onClick={() => setAbierta(null)}>Cancelar</Button></div></form> : <Button size="sm" variant="ghost" onClick={() => { setAbierta(p.id); setResp(''); }}>{p.respuesta ? 'Actualizar respuesta' : 'Responder'}</Button>)}
-  </li>)}</ul>}
+  </li>; })}</ul>}
+  {anteriores.length > 0 && <details className="mt-5"><summary className="cursor-pointer text-sm">Respuestas a preguntas anteriores ({anteriores.length})</summary><ul className="question-list">{anteriores.map(r => <li key={r.id}><div className="question-head"><strong>{r.texto}</strong></div><p className="answer">{r.contenido}<small>{user.get(r.autor_id) ?? '—'} · {f(r.fecha)}{r.persona_id ? ` · ${per.get(r.persona_id) ?? ''}` : ' · a nivel cuenta'}</small></p></li>)}</ul></details>}
   <p className="field-help">Las preguntas se administran en Catálogos, en el cuestionario de cuentas o de personas.</p>
  </>;
 }

@@ -44,6 +44,26 @@ export function filtrarPreguntasBitacora<T extends { origen: string }>(preguntas
  return preguntas.filter(p => personaId ? p.origen === 'persona' : p.origen !== 'persona');
 }
 
+/** Las preguntas de la plantilla son para clientes; proveedores y otros solo conservan las propias de la cuenta. Una relación sin clave la creó el administrador y no se puede descartar como cliente. */
+export function filtrarPreguntasRelacion<T extends { origen: string }>(preguntas: T[], claveRelacion: string | null | undefined): T[] {
+ return !claveRelacion || claveRelacion === 'cliente' ? preguntas : preguntas.filter(p => p.origen !== 'plantilla');
+}
+
+export const actividadesCuenta = ['Retener', 'Continuidad', 'Crecer', 'Recuperar'] as const;
+export const temasPersona = ['Poder', 'Resultados', 'Motivación', 'Relación', 'Trato', 'Trayectoria'] as const;
+const etiquetasPregunta = [...actividadesCuenta, ...temasPersona];
+/** La actividad (cuentas) o el tema (personas) se guarda al inicio del texto ("Retener: ¿…?") para poder editarla en Catálogos. */
+export function separarActividad(texto: string): { actividad: typeof etiquetasPregunta[number] | null; pregunta: string } {
+ const actividad = etiquetasPregunta.find(a => texto.toLowerCase().startsWith(`${a.toLowerCase()}:`)) ?? null;
+ return { actividad, pregunta: actividad ? texto.slice(actividad.length + 1).trim() : texto };
+}
+
+/** Respuestas cuya pregunta ya no está vigente: se siguen mostrando, solo de lectura. */
+export function respuestasAnteriores<R extends { pregunta_id: string; persona_id: string | null }, P extends { id: string; texto: string; origen: string }>(respuestas: R[], vigentes: { id: string }[], todas: P[], personaId?: string): (R & { texto: string })[] {
+ const activas = new Set(vigentes.map(p => p.id)); const porId = new Map(filtrarPreguntasBitacora(todas, personaId).map(p => [p.id, p.texto]));
+ return respuestas.flatMap(r => { const texto = porId.get(r.pregunta_id); return texto === undefined || activas.has(r.pregunta_id) || (personaId && r.persona_id !== personaId) ? [] : [{ ...r, texto }]; });
+}
+
 const siguientes: Record<EstadoTransaccion, EstadoTransaccion[]> = { cotizada: ['ganada', 'perdida'], ganada: ['entregada'], entregada: [], perdida: [] };
 export function estadosPosibles(actual?: EstadoTransaccion | null): EstadoTransaccion[] { return actual ? [actual, ...siguientes[actual]] : [...estadosTransaccion]; }
 /** Devuelve el error de la transición o null. La razón es obligatoria al ganar o perder. */
