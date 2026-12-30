@@ -17,6 +17,12 @@ BEGIN
  IF NOT EXISTS (SELECT 1 FROM public.preguntas WHERE organizacion_id=org AND origen='persona' AND orden=1011 AND texto='Trayectoria: ¿Hay señales de que cambie de puesto o de empresa, y quién ocuparía su lugar?') THEN
   RAISE EXCEPTION 'El cuestionario de personas debe conservar el texto y orden nuevos';
  END IF;
+ IF (SELECT count(*) FROM public.preguntas WHERE organizacion_id=org AND origen='proveedor' AND cuenta_id IS NULL AND NOT archivado) <> 12 THEN
+  RAISE EXCEPTION 'Una empresa nueva debe tener doce preguntas de proveedores';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.preguntas WHERE organizacion_id=org AND origen='proveedor' AND orden=12 AND texto='Desarrollo: ¿Qué sabes de este proveedor que tu reemplazo necesitaría?') THEN
+  RAISE EXCEPTION 'El cuestionario de proveedores debe conservar el texto y orden';
+ END IF;
  IF (SELECT count(*) FROM public.industrias WHERE organizacion_id=org) <> 1 THEN
   RAISE EXCEPTION 'La inicialización debe conservar la industria inicial';
  END IF;
