@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { aperturaFiltroSchema, aperturasFiltros, csvAperturas, catalogoSchema, catalogosGenerales } from '@/lib/administracion';
 const base = { catalogo: 'zonas', id: null, nombre: 'Zona Centro', archivado: false, industria_id: null, aplica_a: null, orden: 0 };
 describe('Mantenimiento de catálogos', () => {
- it('permite mantener ambos cuestionarios de forma independiente', () => {
-  for (const catalogo of ['preguntas', 'preguntas_persona']) {
+ it('permite mantener los tres cuestionarios de forma independiente', () => {
+  for (const catalogo of ['preguntas', 'preguntas_proveedor', 'preguntas_persona']) {
    expect(catalogosGenerales).toContain(catalogo);
    expect(catalogoSchema.safeParse({ ...base, catalogo, nombre: 'Pregunta del cuestionario', orden: 2 }).success).toBe(true);
   }

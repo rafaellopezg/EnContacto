@@ -37,15 +37,23 @@ describe('Compromisos', () => {
   expect(filtrarPreguntasBitacora(preguntas).map(p => p.id)).toEqual(['cuenta', 'plantilla']);
   expect(filtrarPreguntasBitacora(preguntas, P1).map(p => p.id)).toEqual(['perfil']);
  });
- it('la plantilla de cuentas aparece solo en clientes', () => {
-  const preguntas = [{ id: 'propia', origen: 'cuenta' }, { id: 'plantilla', origen: 'plantilla' }, { id: 'perfil', origen: 'persona' }];
-  for (const clave of ['cliente', null, undefined]) expect(filtrarPreguntasRelacion(preguntas, clave)).toEqual(preguntas);
-  for (const clave of ['proveedor', 'otros']) expect(filtrarPreguntasRelacion(preguntas, clave).map(p => p.id)).toEqual(['propia', 'perfil']);
+ it('cada relación muestra solo su plantilla y conserva las preguntas propias', () => {
+  const preguntas = [{ id: 'propia', origen: 'cuenta' }, { id: 'cliente', origen: 'plantilla' }, { id: 'proveedor', origen: 'proveedor' }, { id: 'perfil', origen: 'persona' }];
+  const ids = (clave: string | null | undefined) => filtrarPreguntasRelacion(preguntas, clave).map(p => p.id);
+  for (const clave of ['cliente', null, undefined]) expect(ids(clave)).toEqual(['propia', 'cliente', 'perfil']);
+  expect(ids('proveedor')).toEqual(['propia', 'proveedor', 'perfil']);
+  expect(ids('otros')).toEqual(['propia', 'perfil']);
+ });
+ it('al cambiar de relación, lo contestado en la otra plantilla queda como respuesta anterior', () => {
+  const todas = [{ id: 'c', texto: 'Retener: ¿Qué?', origen: 'plantilla' }, { id: 'p', texto: 'Riesgo: ¿Qué?', origen: 'proveedor' }];
+  const respuestas = [{ id: 'r', pregunta_id: 'c', persona_id: null }];
+  expect(respuestasAnteriores(respuestas, filtrarPreguntasRelacion(todas, 'proveedor'), todas).map(r => r.id)).toEqual(['r']);
+  expect(respuestasAnteriores(respuestas, filtrarPreguntasRelacion(todas, 'cliente'), todas)).toEqual([]);
  });
  it('separa la actividad del texto y respeta las preguntas sin actividad', () => {
   expect(separarActividad('Retener: ¿Qué compromiso tenemos pendiente?')).toEqual({ actividad: 'Retener', pregunta: '¿Qué compromiso tenemos pendiente?' });
-  for (const actividad of ['Retener', 'Continuidad', 'Crecer', 'Recuperar', 'Poder', 'Resultados', 'Motivación', 'Relación', 'Trato', 'Trayectoria']) expect(separarActividad(`${actividad}: ¿Qué?`)).toEqual({ actividad, pregunta: '¿Qué?' });
-  expect(separarActividad('Riesgo: ¿Cuál es?')).toEqual({ actividad: null, pregunta: 'Riesgo: ¿Cuál es?' });
+  for (const actividad of ['Retener', 'Continuidad', 'Crecer', 'Recuperar', 'Dependencia', 'Desempeño', 'Riesgo', 'Negociación', 'Desarrollo', 'Poder', 'Resultados', 'Motivación', 'Relación', 'Trato', 'Trayectoria']) expect(separarActividad(`${actividad}: ¿Qué?`)).toEqual({ actividad, pregunta: '¿Qué?' });
+  expect(separarActividad('Tema libre: ¿Cuál es?')).toEqual({ actividad: null, pregunta: 'Tema libre: ¿Cuál es?' });
  });
  it('conserva visibles las respuestas de preguntas archivadas sin mezclar cuenta y persona', () => {
   const todas = [{ id: 'vieja', texto: '¿Quién decide?', origen: 'plantilla' }, { id: 'nueva', texto: 'Continuidad: ¿Quién decide?', origen: 'plantilla' }, { id: 'perfil', texto: 'Idiomas', origen: 'persona' }];
