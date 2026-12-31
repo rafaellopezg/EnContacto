@@ -2705,6 +2705,10 @@ export type Database = {
         }[]
       }
       tiene_rol: { Args: { _rol: string }; Returns: boolean }
+      trasladar_usuario_tenant: {
+        Args: { _destino: string; _perfil: string }
+        Returns: undefined
+      }
       usar_nota: {
         Args: { _accion: string; _nota: string; _persona: string }
         Returns: undefined

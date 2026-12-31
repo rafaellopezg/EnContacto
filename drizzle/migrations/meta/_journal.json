@@ -351,6 +351,13 @@
       "when": 1798656690026,
       "tag": "0049_completar_cuestionario_proveedores",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798722813920,
+      "tag": "0050_traslado_usuario_entre_tenants",
+      "breakpoints": true
     }
   ]
 }
