@@ -93,3 +93,20 @@ export const enviarResetUsuario = createServerFn({ method: 'POST' }).middleware(
  if (error) throw new Error('No se pudo enviar el correo de restablecimiento.');
  return { success: true };
 });
+
+const eliminarSchema = z.object({ id: z.guid() });
+export const eliminarInvitacionPendiente = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => eliminarSchema.parse(input)).handler(async ({ data, context }) => {
+ const { error } = await context.supabase.rpc('eliminar_invitacion_pendiente', { _invitacion: data.id });
+ if (error) throw new Error(error.message);
+ return { success: true };
+});
+export const eliminarUsuario = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => eliminarSchema.parse(input)).handler(async ({ data, context }) => {
+ const { error } = await context.supabase.rpc('eliminar_usuario', { _perfil: data.id });
+ if (error) throw new Error(error.message);
+ const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(data.id);
+ if (authError && authError.status !== 404 && authError.code !== 'user_not_found') {
+  throw new Error('El usuario fue eliminado de la organización, pero falta retirar su acceso. Avisa al superadministrador.');
+ }
+ return { success: true };
+});

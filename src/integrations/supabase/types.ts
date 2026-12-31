@@ -2513,6 +2513,11 @@ export type Database = {
         Returns: undefined
       }
       editar_nota: { Args: { _datos: Json }; Returns: string }
+      eliminar_invitacion_pendiente: {
+        Args: { _invitacion: string }
+        Returns: undefined
+      }
+      eliminar_usuario: { Args: { _perfil: string }; Returns: undefined }
       es_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
       es_titular: { Args: { _cuenta_id: string }; Returns: boolean }
       estado_ia: { Args: Record<PropertyKey, never>; Returns: Json }
