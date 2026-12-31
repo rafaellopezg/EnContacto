@@ -41,8 +41,13 @@ export const inviteUser = createServerFn({ method: 'POST' }).middleware([require
  const { data: invitation, error: insertError } = await context.supabase.from('invitaciones').insert({ organizacion_id: org, nombre: data.nombre, correo: data.correo.toLowerCase(), roles: data.roles, creado_por: context.userId }).select('id').single();
  if (insertError || !invitation) throw new Error('No se pudo preparar la invitación.');
  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
- const { error } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.correo.toLowerCase(), { redirectTo: `${origen}/invitacion` });
- if (error) {
+ const { enviarInvitacionResend } = await import('./invitaciones.server');
+ try {
+  await enviarInvitacionResend({
+   admin: supabaseAdmin, correo: data.correo.toLowerCase(), origen, tipo: 'invite',
+   idempotencia: `contacto-invitacion-${invitation.id}`,
+  });
+ } catch {
   await context.supabase.from('invitaciones').update({ estado: 'fallida', archivado: true }).eq('id', invitation.id);
   throw new Error('No se pudo enviar la invitación. Verifica el correo e inténtalo de nuevo.');
  }

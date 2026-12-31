@@ -19,9 +19,10 @@ vi.mock('@tanstack/react-start', () => ({
 vi.mock('@tanstack/react-start/server', () => ({ getRequest: () => ({ url: 'https://en-contacto.com/usuarios' }) }));
 vi.mock('@/integrations/supabase/auth-middleware', () => ({ requireSupabaseAuth: {} }));
 vi.mock('@/integrations/supabase/client.server', () => ({ supabaseAdmin: {
- auth: { admin: { inviteUserByEmail: mocks.invite, updateUserById: mocks.update } },
+ auth: { admin: { updateUserById: mocks.update } },
  from: () => ({ update: (value: unknown) => { mocks.profileUpdate(value); return { eq: async () => ({ error: null }) }; } }),
 } }));
+vi.mock('@/lib/invitaciones.server', () => ({ enviarInvitacionResend: mocks.invite }));
 
 import { inviteUser, cambiarCorreoUsuario } from '@/lib/contacto.functions';
 
@@ -56,7 +57,7 @@ describe('Usuarios con correo de cualquier dominio', () => {
   const context = contexto();
   await expect(invitar({ data: invitacion, context })).resolves.toEqual({ success: true });
   expect(context.inserts).toHaveBeenCalledWith(expect.objectContaining({ organizacion_id: org, correo: 'persona@gmail.com' }));
-  expect(mocks.invite).toHaveBeenCalledWith('persona@gmail.com', { redirectTo: 'https://en-contacto.com/invitacion' });
+  expect(mocks.invite).toHaveBeenCalledWith(expect.objectContaining({ correo: 'persona@gmail.com', origen: 'https://en-contacto.com', tipo: 'invite', idempotencia: 'contacto-invitacion-invitacion' }));
  });
  it('cambia el correo a otro dominio sin cambiar el identificador ni la organización', async () => {
   await expect(cambiar({ data: cambio, context: contexto() })).resolves.toEqual({ success: true });

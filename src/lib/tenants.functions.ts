@@ -42,8 +42,13 @@ export const crearTenant = createServerFn({ method: 'POST' }).middleware([requir
  const created = rows?.[0];
  if (error || !created) throw new Error(error?.message ?? 'No se pudo crear el tenant.');
  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
- const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(data.responsableCorreo.toLowerCase(), { redirectTo: `${origen}/invitacion` });
- if (inviteError) {
+ const { enviarInvitacionResend } = await import('./invitaciones.server');
+ try {
+  await enviarInvitacionResend({
+   admin: supabaseAdmin, correo: data.responsableCorreo.toLowerCase(), origen, tipo: 'invite',
+   idempotencia: `contacto-invitacion-${created.invitacion_id}`,
+  });
+ } catch {
   await context.supabase.rpc('marcar_invitacion_tenant', { _invitacion_id: created.invitacion_id, _estado: 'fallida' });
   return { id: created.organizacion_id, invitacionEnviada: false };
  }
@@ -123,9 +128,16 @@ export const reenviarInvitacionTenant = createServerFn({ method: 'POST' }).middl
  // El alta de Auth exige una invitación pendiente, incluso cuando el envío anterior falló.
  const { error: pendingError } = await context.supabase.rpc('marcar_invitacion_tenant', { _invitacion_id: invitation.id, _estado: 'pendiente' });
  if (pendingError) throw new Error('No se pudo preparar el reenvío.');
- const { error: inviteError } = existing
-  ? await supabaseAdmin.auth.resetPasswordForEmail(invitation.correo, { redirectTo: `${origen}/invitacion` })
-  : await supabaseAdmin.auth.admin.inviteUserByEmail(invitation.correo, { redirectTo: `${origen}/invitacion` });
+ const { enviarInvitacionResend } = await import('./invitaciones.server');
+ let inviteError = false;
+ try {
+  await enviarInvitacionResend({
+   admin: supabaseAdmin, correo: invitation.correo, origen, tipo: existing ? 'recovery' : 'invite',
+   idempotencia: `contacto-invitacion-${invitation.id}-${crypto.randomUUID()}`,
+  });
+ } catch {
+  inviteError = true;
+ }
  const { error: markError } = await context.supabase.rpc('marcar_invitacion_tenant', { _invitacion_id: invitation.id, _estado: inviteError ? 'fallida' : 'pendiente' });
  if (inviteError) throw new Error('No se pudo reenviar la invitación. Inténtalo de nuevo.');
  if (markError) throw new Error('La invitación se envió, pero no se pudo actualizar su estado.');
