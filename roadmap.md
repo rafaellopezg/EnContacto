@@ -1,4 +1,5 @@
 # En Contacto
+- [x] Guardar preparaciones de visita en P-22 con fecha/hora automática y autor: botón e historial verificados en pantalla, consulta tras recarga y duplicados sin sobrescritura, generación fallida/otra empresa/escritura directa rechazadas; sin inferencia en la prueba, registros temporales retirados, 202 pruebas y revisión sin hallazgos críticos o altos.
 - [x] Cuestionario de proveedores aplicado: doce textos exactos por empresa, mantenimiento P-63 y separación Cliente/Proveedor en P-22 verificados; nuevas empresas reciben 14/11/12 preguntas, prueba temporal eliminada, 188 pruebas aprobadas y revisión sin hallazgos críticos o altos.
 - [x] Cuestionarios actualizados en una sola migración con textos exactos: 14 de cuentas y 11 de personas. Preguntas anteriores archivadas, 9 respuestas sin cambios, pregunta particular conservada, inicialización de nuevas empresas probada con reversión, P-63/P-22/P-32 verificados y 187 pruebas aprobadas.
 - [x] Recuperar las nueve preguntas iniciales de cuentas de STRATA sin tocar sus preguntas de personas ni respuestas; P-63 y P-22 verificados, y creación de empresas ajustada para preparar ambos cuestionarios.

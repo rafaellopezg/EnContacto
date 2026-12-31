@@ -1628,6 +1628,73 @@ export type Database = {
           },
         ]
       }
+      preparaciones_visita: {
+        Row: {
+          contenido: string
+          cuenta_id: string
+          guardado_en: string
+          id: string
+          organizacion_id: string
+          perfil_id: string
+          usuario_nombre: string
+        }
+        ComputedFields: never
+        Insert: {
+          contenido: string
+          cuenta_id: string
+          guardado_en?: string
+          id: string
+          organizacion_id: string
+          perfil_id: string
+          usuario_nombre: string
+        }
+        Update: {
+          contenido?: string
+          cuenta_id?: string
+          guardado_en?: string
+          id?: string
+          organizacion_id?: string
+          perfil_id?: string
+          usuario_nombre?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preparaciones_visita_cuenta_id_fkey"
+            columns: ["cuenta_id"]
+            isOneToOne: false
+            referencedRelation: "cuentas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preparaciones_visita_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "ia_solicitudes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preparaciones_visita_organizacion_id_fkey"
+            columns: ["organizacion_id"]
+            isOneToOne: false
+            referencedRelation: "organizaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preparaciones_visita_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "preparaciones_visita_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           activo: boolean
@@ -2556,6 +2623,10 @@ export type Database = {
           _nombre: string
           _orden?: number
         }
+        Returns: string
+      }
+      guardar_preparacion_visita: {
+        Args: { _contenido: string; _cuenta: string; _solicitud: string }
         Returns: string
       }
       guardar_tenant_responsable:

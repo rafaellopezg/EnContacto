@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link } from '@tanstack/react-router';
 import { ExternalLink, Pencil, Plus, UserRoundCog, Eye, MessageSquarePlus } from 'lucide-react';
 import { InteraccionDialog } from './interaccion-dialog';
 import { PrepararVisita } from './preparar-visita';
+import { PreparacionesTab } from './preparaciones-tab';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -17,7 +18,7 @@ import { PersonasTabla } from './personas-tabla';
 import { HealthDot } from './cuentas-list';
 import { InteraccionesTab, CompromisosTab, ExpedienteTab, NotasTab, CuestionarioTab, AdjuntosTab } from './cuenta-conocimiento';
 
-const tabs = ['Resumen', 'Personas', 'Interacciones', 'Compromisos', 'Expediente', 'Notas', 'Cuestionario', 'Adjuntos'] as const;
+const tabs = ['Resumen', 'Personas', 'Interacciones', 'Compromisos', 'Expediente', 'Notas', 'Cuestionario', 'Preparaciones de visita', 'Adjuntos'] as const;
 const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const fecha = (d: string | null | undefined) => d ? formatDate(`${d}T12:00:00`) : 'Sin registro';
 
@@ -55,6 +56,7 @@ export function CuentaFicha({ id }: { id: string }) {
   {tab === 'Expediente' && <ExpedienteTab cuentaId={c.id} />}
   {tab === 'Notas' && <NotasTab cuentaId={c.id} nombre={c.nombre} />}
   {tab === 'Cuestionario' && <CuestionarioTab cuentaId={c.id} personas={personas} />}
+  {tab === 'Preparaciones de visita' && <Suspense fallback={<p>Cargando preparaciones…</p>}><PreparacionesTab cuentaId={c.id}/></Suspense>}
   {tab === 'Adjuntos' && <AdjuntosTab cuentaId={c.id} />}
   <InteraccionDialog inicial={inter ? { cuentaId: c.id } : null} onClose={() => setInter(false)} />
   {permisos.reasignar && <ReasignarDialog open={reasignar} onClose={() => setReasignar(false)} cuenta={c} usuarios={cat.usuarios.filter(u => u.activo)} />}
