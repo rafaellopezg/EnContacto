@@ -69,7 +69,15 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
  const pids = (pe.data ?? []).map(p => p.id);
  const np = pids.length ? await sb.from('nota_personas').select('nota_id,persona_id').in('persona_id', pids).eq('archivado', false) : { data: [] as { nota_id: string; persona_id: string }[] };
  const nids = [...new Set([...(nc.data ?? []), ...(ni.data ?? []), ...(np.data ?? [])].map(n => n.nota_id))];
- const notas = nids.length ? (await sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').in('id', nids).eq('archivado', false).order('creado_en', { ascending: false })).data ?? [] : [];
+ // El editor reemplaza el conjunto completo de vínculos: no basta con los de esta cuenta.
+ const [notasResult, vnc, vni, vnp] = nids.length ? await Promise.all([
+  sb.from('notas').select('id,tipo,titulo,estado,contenido,fuente,enlace,fecha_ultima_validacion,estado_riesgo,creado_por,creado_en').in('id', nids).eq('archivado', false).order('creado_en', { ascending: false }),
+  sb.from('nota_cuentas').select('nota_id,cuenta_id').in('nota_id', nids).eq('archivado', false),
+  sb.from('nota_industrias').select('nota_id,industria_id').in('nota_id', nids).eq('archivado', false),
+  sb.from('nota_personas').select('nota_id,persona_id').in('nota_id', nids).eq('archivado', false),
+ ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+ if (notasResult.error || vnc.error || vni.error || vnp.error) throw new Error('No fue posible cargar las notas y sus vínculos.');
+ const notas = notasResult.data ?? [];
  const gestor = roles.has('administrador') || roles.has('director');
  return {
   hoy,
@@ -77,7 +85,7 @@ export const getConocimientoCuenta = auth({ method: 'GET' }).middleware([require
   compromisos: cm.data.map(c => ({ ...c, estado: estadoCompromiso(c.estado, c.fecha_limite, hoy), puedeCumplir: c.responsable_id === context.userId || cuenta.titular_id === context.userId || gestor })),
   preguntas: preguntas.map(p => ({ ...p, respuesta: rs.data.find(r => r.pregunta_id === p.id) ?? null })), preguntasTodas: pr.data.map(p => ({ id: p.id, texto: p.texto, origen: p.origen })),
   notas: notas.map(n => {
-   const vinculos = { cuentas: (nc.data ?? []).filter(x => x.nota_id === n.id).map(x => x.cuenta_id), personas: (np.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) };
+   const vinculos = { cuentas: (vnc.data ?? []).filter(x => x.nota_id === n.id).map(x => x.cuenta_id), industrias: (vni.data ?? []).filter(x => x.nota_id === n.id).map(x => x.industria_id), personas: (vnp.data ?? []).filter(x => x.nota_id === n.id).map(x => x.persona_id) };
    return { ...n, ...vinculos, puedeEditar: puedeEditarNota(roles, context.userId, vinculos, [cuenta], pe.data ?? []) };
   }),
   respuestas: rs.data ?? [], transacciones: tx.data ?? [], yo: context.userId, razones: ra.data ?? [], lineas: lp.data ?? [],
