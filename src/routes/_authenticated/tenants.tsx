@@ -10,6 +10,6 @@ export const Route = createFileRoute('/_authenticated/tenants')({
   if (!identity.superadmin) throw redirect({ to: '/inicio' });
  },
  loader: ({ context }) => context.queryClient.ensureQueryData(tenantsQuery),
- head: () => pageHead('Tenants', 'Crea y administra espacios aislados para las pruebas de tus clientes en En Contacto.'),
+ head: () => pageHead('Tenants', 'Crea y administra espacios aislados para las pruebas de tus clientes en En Contexto.'),
  component: TenantsPage,
 });

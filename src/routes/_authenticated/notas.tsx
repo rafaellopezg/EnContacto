@@ -5,7 +5,7 @@ import { notasRangoQuery } from '@/lib/conocimiento.queries';
 import { catalogosQuery } from '@/lib/cuentas.queries';
 import { notasSearchSchema, fechaFiltro } from '@/lib/listas-conocimiento';
 export const Route = createFileRoute('/_authenticated/notas')({
- head: () => pageHead('Notas', 'Notas de tu organización en En Contacto.'),
+ head: () => pageHead('Notas', 'Notas de tu organización en En Contexto.'),
  validateSearch: notasSearchSchema,
  loaderDeps: ({ search }) => ({ desde: fechaFiltro(search.desde), hasta: fechaFiltro(search.hasta) }),
  loader: ({ context, deps }) => Promise.all([context.queryClient.ensureQueryData(notasRangoQuery(deps.desde, deps.hasta)), context.queryClient.ensureQueryData(catalogosQuery)]),

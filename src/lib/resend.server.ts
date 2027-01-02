@@ -24,7 +24,7 @@ async function enviarCorreo(input: { correo: string; asunto: string; html: strin
 export async function enviarResumen(input: { correo: string; nombre: string; razones: Razon[]; idempotencia: string }) {
  return enviarCorreo({
   correo: input.correo,
-  asunto: 'En Contacto · Tus razones para contactar hoy',
+  asunto: 'En Contexto · Tus razones para contactar hoy',
   html: correoResumen(input.nombre, input.razones),
   idempotencia: input.idempotencia,
  });
@@ -32,13 +32,13 @@ export async function enviarResumen(input: { correo: string; nombre: string; raz
 
 export async function enviarInvitacion(input: { correo: string; origen: string; enlace: string; idempotencia: string }) {
  const html = await render(React.createElement(InviteEmail, {
-  siteName: 'En Contacto',
+  siteName: 'En Contexto',
   siteUrl: input.origen,
   confirmationUrl: input.enlace,
  }));
  return enviarCorreo({
   correo: input.correo,
-  asunto: 'En Contacto · Invitación para acceder',
+  asunto: 'En Contexto · Invitación para acceder',
   html,
   idempotencia: input.idempotencia,
  });

@@ -6,6 +6,6 @@ import { pageHead } from '@/lib/contacto';
 export const Route = createFileRoute('/_authenticated/cuentas/')({
  validateSearch: z.object({ grupo: z.string().default('').catch(''), relacion: z.string().default('').catch('') }),
  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(cuentasQuery), context.queryClient.ensureQueryData(catalogosQuery)]),
- head: () => pageHead('Cuentas', 'Cuentas clave de tu organización en En Contacto.'),
+ head: () => pageHead('Cuentas', 'Cuentas clave de tu organización en En Contexto.'),
  component: CuentasList,
 });

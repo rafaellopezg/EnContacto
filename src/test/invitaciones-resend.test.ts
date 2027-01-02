@@ -17,7 +17,7 @@ function prepararAdmin(actionLink: string | null) {
 
 function prepararEnvio() {
  process.env['RESEND_API_KEY'] = 'clave-de-prueba';
- process.env['RESEND_FROM'] = 'En Contacto <encontacto@strata.mx>';
+ process.env['RESEND_FROM'] = 'En Contexto <encontacto@strata.mx>';
  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'correo-1' }) });
  vi.stubGlobal('fetch', fetchMock);
  return fetchMock;
@@ -42,8 +42,8 @@ describe('Invitaciones enviadas por Resend', () => {
   const request = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined;
   const body = JSON.parse(String(request?.body)) as { to: string[]; subject: string; html: string; from: string };
   expect(body.to).toEqual([correo]);
-  expect(body.from).toBe('En Contacto <encontacto@strata.mx>');
-  expect(body.subject).toBe('En Contacto · Invitación para acceder');
+  expect(body.from).toBe('En Contexto <encontacto@strata.mx>');
+  expect(body.subject).toBe('En Contexto · Invitación para acceder');
   expect(body.html).toContain('Aceptar invitación');
   expect(body.html).toContain(enlace.replaceAll('&', '&amp;'));
   expect(request?.headers).toMatchObject({ 'Idempotency-Key': 'invitacion-1' });
@@ -66,7 +66,7 @@ describe('Invitaciones enviadas por Resend', () => {
  it('no expone el detalle del proveedor cuando el envío falla', async () => {
   const { admin } = prepararAdmin(enlace);
   process.env['RESEND_API_KEY'] = 'clave-de-prueba';
-  process.env['RESEND_FROM'] = 'En Contacto <encontacto@strata.mx>';
+  process.env['RESEND_FROM'] = 'En Contexto <encontacto@strata.mx>';
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, text: async () => 'detalle privado' }));
   await expect(enviarInvitacionResend({ admin, correo, origen, tipo: 'invite', idempotencia: 'invitacion-4' })).rejects.toThrow('No se pudo enviar la invitación por correo.');
  });

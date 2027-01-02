@@ -5,7 +5,7 @@ import { interaccionesQuery } from '@/lib/conocimiento.queries';
 import { catalogosQuery, cuentasQuery } from '@/lib/cuentas.queries';
 import { interaccionesSearchSchema, filtrosInteracciones } from '@/lib/listas-conocimiento';
 export const Route = createFileRoute('/_authenticated/interacciones')({
- head: () => pageHead('Interacciones', 'Conversaciones con cuentas y personas de tu organización en En Contacto.'),
+ head: () => pageHead('Interacciones', 'Conversaciones con cuentas y personas de tu organización en En Contexto.'),
  validateSearch: interaccionesSearchSchema,
  loaderDeps: ({ search }) => filtrosInteracciones(search),
  loader: ({ context, deps }) => Promise.all([context.queryClient.ensureQueryData(interaccionesQuery(deps)), context.queryClient.ensureQueryData(catalogosQuery), context.queryClient.ensureQueryData(cuentasQuery)]),

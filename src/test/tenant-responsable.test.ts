@@ -5,7 +5,7 @@ import { guardarResponsable, conEdicionExclusiva } from '@/lib/tenants.server';
 const datos = { id: '10000000-0000-4000-8000-000000000001', nombre: 'Cliente piloto', sector: '', subdominio: 'cliente-piloto', fechaFinPrueba: null, estado: 'activa', responsableNombre: 'Ana Pérez', responsableCorreo: 'ANA@example.com', responsableCorreoAnterior: 'anterior@example.com' };
 
 describe('Subdominio de acceso del tenant', () => {
- it('normaliza el nombre y construye la dirección de En Contacto', () => {
+ it('normaliza el nombre y construye la dirección de En Contexto', () => {
   expect(subdominioTenantSchema.parse(' Anaryon ')).toBe('anaryon');
   expect(urlAccesoTenant('anaryon')).toBe('https://anaryon.en-contacto.com');
  });

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { visibleSections, inviteSchema, manageSchema, profileSchema, formatDate, filtrarPorRelacionesVisibles, filtrarNotasVinculadas } from '@/lib/contacto';
 import { actualizarTenantSchema, crearTenantSchema, estadoTenant } from '@/lib/tenants';
-describe('Permisos y reglas de En Contacto', () => {
+describe('Permisos y reglas de En Contexto', () => {
  it('solo administrador tiene Usuarios', () => { expect(visibleSections(['administrador']).usuarios).toBe(true); for (const role of ['director','analista','ejecutivo'] as const) expect(visibleSections([role]).usuarios).toBe(false); });
  it('administrador y director tienen Administración', () => { expect(visibleSections(['administrador']).administracion).toBe(true); expect(visibleSections(['director']).administracion).toBe(true); expect(visibleSections(['analista']).administracion).toBe(false); expect(visibleSections(['ejecutivo']).administracion).toBe(false); });
  it('roles múltiples conservan los permisos del administrador', () => { expect(visibleSections(['ejecutivo','administrador']).usuarios).toBe(true); });

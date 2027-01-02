@@ -1,4 +1,6 @@
-# En Contacto
+# En Contexto
+- [x] Nombre visible cambiado a En Contexto en pantallas, títulos, aviso de privacidad y textos/asuntos de correos, conservando en-contacto.com y todas las direcciones; 203 pruebas pasan, compilación correcta y acceso/Inicio verificados en el navegador.
+- [ ] Segundo paso: cambiar el dominio de acceso sólo después de confirmar el control de en-contexto.com o elegir otro dominio disponible; no se ha modificado ningún dominio.
 - [x] Guardar preparaciones de visita en P-22 con fecha/hora automática y autor: botón e historial verificados en pantalla, consulta tras recarga y duplicados sin sobrescritura, generación fallida/otra empresa/escritura directa rechazadas; sin inferencia en la prueba, registros temporales retirados, 202 pruebas y revisión sin hallazgos críticos o altos.
 - [x] Cuestionario de proveedores aplicado: doce textos exactos por empresa, mantenimiento P-63 y separación Cliente/Proveedor en P-22 verificados; nuevas empresas reciben 14/11/12 preguntas, prueba temporal eliminada, 188 pruebas aprobadas y revisión sin hallazgos críticos o altos.
 - [x] Cuestionarios actualizados en una sola migración con textos exactos: 14 de cuentas y 11 de personas. Preguntas anteriores archivadas, 9 respuestas sin cambios, pregunta particular conservada, inicialización de nuevas empresas probada con reversión, P-63/P-22/P-32 verificados y 187 pruebas aprobadas.
@@ -23,7 +25,7 @@
 - [ ] Conectar en-contacto.com como dominio base: el dominio y www ya están conectados; falta marcar en-contacto.com como primario y revisar los dominios de los correos de acceso.
 - [x] Subdominios por tenant en P-80: alta, edición, enlace, recarga y rechazo de duplicados verificados; empresas ficticias archivadas.
 - [ ] Conectar en Dominios cada subdominio real que se asigne y comprobar después su apertura e invitaciones en internet; guardarlo en P-80 no lo activa.
-- [x] Preparar los seis correos de autenticación con asuntos, textos y botones en español y nombre En Contacto; vistas previas verificadas y acceso sin autorización bloqueado; 98 pruebas pasan.
+- [x] Preparar los seis correos de autenticación con asuntos, textos y botones en español y nombre En Contexto; vistas previas verificadas y acceso sin autorización bloqueado; 98 pruebas pasan.
 - [ ] Publicar las plantillas de acceso en español y completar verificación de notify.demo.en-contacto.com para activar los envíos personalizados; el resumen diario conserva su envío actual con Resend.
 - [x] Editar nombre y correo del administrador desde P-80; guardado y recarga de invitación pendiente y rechazo de duplicados verificados en la app; sincronización y compensación de acceso cubiertas por pruebas.
 - [x] Mostrar cuota, consumo mensual, activación y disponible por tenant en P-80; lectura comparada con consumo real.

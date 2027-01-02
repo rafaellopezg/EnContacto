@@ -26,10 +26,10 @@ const CuentasAgregadasEmail = ({
   return (
     <Html lang="es-MX" dir="ltr">
       <Head />
-      <Preview>{titulo} en En Contacto</Preview>
+      <Preview>{titulo} en En Contexto</Preview>
       <Body style={main}>
         <Container style={container}>
-          <Text style={brand}>En Contacto</Text>
+          <Text style={brand}>En Contexto</Text>
           <Heading style={heading}>{titulo}</Heading>
           <Text style={text}>
             {origen === 'importacion'
@@ -49,7 +49,7 @@ const CuentasAgregadasEmail = ({
             <Text key={`${indice}-${nombre}`} style={account}>• {nombre}</Text>
           ))}
           {restantes > 0 && <Text style={more}>Y {restantes} cuenta{restantes === 1 ? '' : 's'} más.</Text>}
-          <Button style={button} href="https://en-contacto.com/cuentas">Abrir En Contacto</Button>
+          <Button style={button} href="https://en-contacto.com/cuentas">Abrir En Contexto</Button>
           <Text style={footer}>Somos Personas que atienden Personas.</Text>
         </Container>
       </Body>
@@ -60,8 +60,8 @@ const CuentasAgregadasEmail = ({
 export const template = {
   component: CuentasAgregadasEmail,
   subject: (data: Record<string, any>) => data['total'] === 1
-    ? 'En Contacto · Nueva cuenta agregada'
-    : `En Contacto · ${Number(data['total'] ?? 0)} cuentas agregadas`,
+    ? 'En Contexto · Nueva cuenta agregada'
+    : `En Contexto · ${Number(data['total'] ?? 0)} cuentas agregadas`,
   displayName: 'Aviso de cuentas agregadas',
   to: 'encontacto@strata.mx',
   previewData: {

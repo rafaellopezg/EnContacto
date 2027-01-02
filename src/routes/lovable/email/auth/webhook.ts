@@ -9,7 +9,7 @@ import { EmailChangeEmail } from '@/lib/email-templates/email-change'
 import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 
 // Configuration
-const SITE_NAME = "En Contacto"
+const SITE_NAME = "En Contexto"
 const SENDER_DOMAIN = "notify.demo.en-contacto.com"
 const ROOT_DOMAIN = "demo.en-contacto.com"
 const FROM_DOMAIN = "notify.demo.en-contacto.com"
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
           sendUrl: process.env['LOVABLE_SEND_URL'],
           emails: {
             signup: {
-              subject: 'En Contacto · Confirma tu correo',
+              subject: 'En Contexto · Confirma tu correo',
               render: (data) =>
                 React.createElement(SignupEmail, {
                   siteName: SITE_NAME,
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             invite: {
-              subject: "En Contacto · Invitación para acceder",
+              subject: "En Contexto · Invitación para acceder",
               render: (data) =>
                 React.createElement(InviteEmail, {
                   siteName: SITE_NAME,
@@ -47,7 +47,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             magiclink: {
-              subject: 'En Contacto · Tu enlace de acceso',
+              subject: 'En Contexto · Tu enlace de acceso',
               render: (data) =>
                 React.createElement(MagicLinkEmail, {
                   siteName: SITE_NAME,
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             recovery: {
-              subject: 'En Contacto · Restablece tu contraseña',
+              subject: 'En Contexto · Restablece tu contraseña',
               render: (data) =>
                 React.createElement(RecoveryEmail, {
                   siteName: SITE_NAME,
@@ -63,7 +63,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             email_change: {
-              subject: 'En Contacto · Confirma tu nuevo correo',
+              subject: 'En Contexto · Confirma tu nuevo correo',
               render: (data) =>
                 React.createElement(EmailChangeEmail, {
                   siteName: SITE_NAME,
@@ -74,7 +74,7 @@ export const Route = createFileRoute("/lovable/email/auth/webhook")({
                 }),
             },
             reauthentication: {
-              subject: 'En Contacto · Tu código de verificación',
+              subject: 'En Contexto · Tu código de verificación',
               render: (data) =>
                 React.createElement(ReauthenticationEmail, { token: data.token ?? '' }),
             },
