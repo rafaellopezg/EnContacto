@@ -85,10 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "En Contexto — Somos Personas que atienden Personas" },
+      { title: "En Contexto — Conoce tus cuentas clave" },
       { name: "description", content: "El conocimiento y las relaciones de tus cuentas clave, en un solo lugar." },
       { property: "og:title", content: "En Contexto" },
-      { property: "og:description", content: "Somos Personas que atienden Personas." },
+      { property: "og:description", content: "Conoce tus cuentas clave." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },

@@ -50,7 +50,7 @@ const CuentasAgregadasEmail = ({
           ))}
           {restantes > 0 && <Text style={more}>Y {restantes} cuenta{restantes === 1 ? '' : 's'} más.</Text>}
           <Button style={button} href="https://en-contacto.com/cuentas">Abrir En Contexto</Button>
-          <Text style={footer}>Somos Personas que atienden Personas.</Text>
+          <Text style={footer}>Conoce tus cuentas clave.</Text>
         </Container>
       </Body>
     </Html>
